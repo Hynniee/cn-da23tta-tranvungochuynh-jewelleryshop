@@ -2,6 +2,10 @@
 
 Bộ khởi đầu để fine-tune **mô hình trò chuyện**; độc lập với Logistic Regression trong `scr/ml` và chưa thay Gemini trong website.
 
+**Built with Qwen**
+
+Ngày **29/11/2026**, một lần chạy mới trên Colab Tesla T4 hoàn thành **1 epoch / 23 bước huấn luyện**. Test loss giảm từ **2,7213 xuống 1,6025** trên bộ dữ liệu tổng hợp. Xem [báo cáo lần chạy](training_results/2026-11-29-t4/REPORT.md) và [ZIP adapter](mira_qlora_adapter1.zip).
+
 Đã chạy đủ **3 epochs / 69 optimizer steps trên Colab Tesla T4 ngày 14/11/2026**. Xem [báo cáo thực nghiệm](training_results/2026-11-14-t4/REPORT.md), [notebook có output](Jewelry_QLoRA_Colab_executed.ipynb) và `mira_qlora_adapter.zip`. Test loss giảm 2,7213 → 1,5610, nhưng còn lỗi trả lời và overfit từ epoch 2; chưa phù hợp triển khai tư vấn thực tế.
 
 ## Bước 1: chạy trên Colab

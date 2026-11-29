@@ -9,7 +9,7 @@ export default function Advisor() {
   const [message, setMessage] = useState("");
   const [manual, setManual] = useState(false),
     [weights, setWeights] = useState<Record<string, number>>(defaultWeights);
-  const { messages, data, busy, error, send, reset } = useAdvisorConversation();
+  const { data, busy, error, send, reset } = useAdvisorConversation();
   useEffect(() => {
     if (!data || data.conversationReset) {
       setManual(false);
@@ -31,10 +31,7 @@ export default function Advisor() {
         <Bot />
         <span>TƯ VẤN TRANG SỨC MIRA</span>
         <h1>Tìm thiết kế dành riêng cho bạn</h1>
-        <p>
-          Chia sẻ nhu cầu, bổ sung hoặc thay đổi tiêu chí trong cùng cuộc trò
-          chuyện
-        </p>
+        <p>Nhập loại trang sức và ngân sách để xem gợi ý phù hợp</p>
       </header>
       <div className="decision-actions">
         <button
@@ -42,24 +39,13 @@ export default function Advisor() {
           onClick={() => {
             reset();
             setManual(false);
+            setMessage("");
           }}
         >
-          Hội thoại mới
+          Bắt đầu lại
         </button>
         <Link to="/diamond-dss">Công cụ kim cương 4Cs</Link>
       </div>
-      <section
-        className="advisor-history"
-        aria-label="Lịch sử tư vấn"
-        aria-live="polite"
-      >
-        {messages.map((item, index) => (
-          <article key={index} className={`advisor-turn ${item.from}`}>
-            <b>{item.from === "user" ? "Bạn" : "MIRA"}</b>
-            <p>{item.text}</p>
-          </article>
-        ))}
-      </section>
       {data?.intent && Object.keys(data.intent).length > 0 && (
         <section className="advisor-criteria">
           <h2>Nhu cầu đã ghi nhận</h2>
@@ -141,8 +127,11 @@ export default function Advisor() {
           </p>
         )}
       </form>
+      <div className="advisor-feedback" role="status">
+        {data?.answer && <p>{data.answer}</p>}
+      </div>
       {!!data?.products?.length && (
-        <section className="smart-result">
+        <section className="smart-result advisor-products-result">
           <h2>Top-{data.products.length} theo DSS</h2>
           <p>
             Điểm thể hiện mức phù hợp theo tiêu chí, không phải xác suất hài
@@ -165,11 +154,16 @@ export default function Advisor() {
                   </span>
                   <strong>{product.dssScore}/100 điểm DSS</strong>
                 </Link>
-                <ul>
-                  {product.reasons?.map((reason: string) => (
-                    <li key={reason}>{reason}</li>
-                  ))}
-                </ul>
+                {!!product.reasons?.length && (
+                  <details>
+                    <summary>Lý do gợi ý</summary>
+                    <ul>
+                      {product.reasons.map((reason: string) => (
+                        <li key={reason}>{reason}</li>
+                      ))}
+                    </ul>
+                  </details>
+                )}
               </article>
             ))}
           </div>

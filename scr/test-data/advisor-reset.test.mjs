@@ -151,7 +151,7 @@ try {
   check(
     changed.conversationId === initial.conversationId &&
       changed.intent.category === "Nhẫn" &&
-      changed.intent.material === "Bạc 925" &&
+      changed.intent.material === "Bạc" &&
       changed.intent.budgetMax === 700000 &&
       !changed.conversationReset,
     "real follow-ups retain prior context and update only the requested criterion",
@@ -206,7 +206,7 @@ try {
     newRequest.intent.category === "Bông tai" &&
       newRequest.intent.stone === "Ngọc trai" &&
       newRequest.conversationId === initial.conversationId &&
-      newRequest.intent.material === "Bạc 925" &&
+      newRequest.intent.material === "Bạc" &&
       newRequest.intent.budgetMax === 700000 &&
       newRequest.intent.weights &&
       context.criteria.budgetMax === 700000 &&
@@ -235,7 +235,11 @@ try {
       requests.push(request.postDataJSON());
   });
   await page.goto(`${web}/advisor`);
+  await expect(page.locator(".mira-ai-launcher, .advisor-history")).toHaveCount(
+    0,
+  );
   const input = page.getByLabel("Nhu cầu tư vấn trang sức");
+  const feedback = page.locator(".advisor-feedback");
   async function send(text) {
     await input.fill(text);
     await page
@@ -245,7 +249,7 @@ try {
   await send("Nhẫn bạc dưới 1 triệu");
   await expect(page.locator(".smart-products article")).toHaveCount(1);
   const firstId = requests.at(-1).conversationId;
-  await page.getByLabel("Tự điều chỉnh trọng số trang sức").check();
+  await page.goto(web);
   await page.getByRole("button", { name: "Hỏi MIRA", exact: true }).click();
   const panel = page.locator(".mira-ai-panel");
   await expect(panel.locator(".mira-chat-product-card")).toHaveCount(1);
@@ -255,24 +259,24 @@ try {
     "Bạn muốn mình hỗ trợ thêm",
   );
   await expect(panel.locator(".mira-chat-product-card")).toHaveCount(1);
+  await panel
+    .getByRole("link", { name: "So sánh & điều chỉnh tiêu chí" })
+    .click();
   await expect(page.locator(".smart-products article")).toHaveCount(0);
   await expect(page.locator(".advisor-criteria")).toContainText("1.000.000");
-  await expect(
-    page.getByLabel("Tự điều chỉnh trọng số trang sức"),
-  ).toBeChecked();
+  await expect(page.locator(".mira-ai-launcher, .advisor-history")).toHaveCount(
+    0,
+  );
   check(
     requests.at(-1).conversationId !== firstId &&
       requests.at(-1).conversationId &&
       requests.at(-1).weights === undefined,
-    "floating greeting submits the existing session and preserves both histories and criteria",
+    "the storefront chat shares criteria with the advisor page and disappears on navigation",
   );
   const activeId = requests.at(-1).conversationId;
-  await panel.getByRole("button", { name: "Đóng", exact: true }).click();
   await page.reload();
   await expect(page.locator(".smart-products article")).toHaveCount(0);
-  await expect(page.locator(".advisor-history")).toContainText(
-    "Nhẫn bạc dưới 1 triệu",
-  );
+  await expect(feedback).toContainText("Bạn muốn mình hỗ trợ thêm");
   await send("rẻ hơn");
   assert.equal(requests.at(-1).conversationId, activeId);
   await expect(page.locator(".smart-products article")).toHaveCount(1);
@@ -287,61 +291,168 @@ try {
   await expect(page.getByRole("alert")).toContainText("Test send failure");
   await expect(page.locator(".smart-products article")).toHaveCount(1);
   await expect(page.locator(".advisor-criteria")).toHaveCount(1);
-  await expect(page.locator(".advisor-history")).toContainText(
-    "Nhẫn bạc dưới 1 triệu",
-  );
-  check(true, "failed sends preserve the conversation, history and results");
+  await expect(feedback).toContainText("là lựa chọn phù hợp nhất");
+  check(true, "failed sends preserve the latest recommendation and results");
   await page.unroute("**/api/assistant");
   await page.setViewportSize({ width: 390, height: 844 });
   await send("hello");
-  await expect(page.locator(".advisor-history")).toContainText(
-    "Bạn muốn mình hỗ trợ thêm",
-  );
+  await expect(feedback).toContainText("Bạn muốn mình hỗ trợ thêm");
   check(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
     "retained conversation UI fits mobile",
   );
-  // The visible history must survive more than the previous 25-message cap.
+  // The saved storefront chat history must survive the previous 25-message cap.
   for (let index = 0; index < 13; index++) {
     await send("hi");
     await expect(
-      page.getByRole("button", { name: "Hội thoại mới", exact: true }),
+      page.getByRole("button", { name: "Bắt đầu lại", exact: true }),
     ).toBeEnabled();
   }
-  await expect(page.locator(".advisor-history")).toContainText(
-    "Nhẫn bạc dưới 1 triệu",
-  );
   const saved = await page.evaluate(() =>
     JSON.parse(localStorage.getItem("mira_advisor:guest")),
   );
   check(
-    saved.messages.length > 25 && saved.conversationId === activeId,
+    saved.messages.length > 25 &&
+      saved.conversationId === activeId &&
+      saved.messages.some(
+        (message) => message.text === "Nhẫn bạc dưới 1 triệu",
+      ),
     "long history remains saved without truncation or automatic session changes",
   );
   const reopened = await page.context().newPage();
-  await reopened.goto(`${web}/advisor`);
-  await expect(reopened.locator(".advisor-history")).toContainText(
+  await reopened.goto(web);
+  await reopened.getByRole("button", { name: "Hỏi MIRA", exact: true }).click();
+  await expect(reopened.locator(".mira-ai-messages")).toContainText(
     "Nhẫn bạc dưới 1 triệu",
   );
   await reopened.close();
-  await page
-    .getByRole("button", { name: "Hội thoại mới", exact: true })
-    .click();
-  await expect(page.locator(".advisor-history article")).toHaveCount(1);
+  await page.getByRole("button", { name: "Bắt đầu lại", exact: true }).click();
+  await expect(feedback).toBeEmpty();
   await expect(page.locator(".advisor-criteria")).toHaveCount(0);
   await send("Bông tai ngọc trai");
   assert.equal(requests.at(-1).conversationId, undefined);
-  await expect(page.locator(".advisor-history")).toContainText(
-    "Ngân sách tối đa",
+  await expect(feedback).toContainText("Ngân sách tối đa");
+  check(
+    true,
+    "starting over clears criteria and the latest answer before the next request",
   );
-  await expect(page.locator(".advisor-history")).not.toContainText(
-    "Nhẫn bạc dưới 1 triệu",
+  await Product.create([
+    {
+      name: "Nhẫn bạc trong danh mục",
+      slug: "advisor-catalog-silver",
+      category: "Nhẫn",
+      material: "Bạc",
+      price: 3070000,
+      stock: 4,
+    },
+    {
+      name: "Nhẫn vàng dưới hai triệu",
+      slug: "advisor-catalog-gold",
+      category: "Nhẫn",
+      material: "Vàng 14K",
+      price: 1500000,
+      stock: 2,
+    },
+    {
+      name: "Nhẫn vàng trắng",
+      slug: "advisor-catalog-white-gold",
+      category: "Nhẫn",
+      material: "Vàng Trắng 14K",
+      price: 3200000,
+      stock: 2,
+    },
+    {
+      name: "Nhẫn vàng hồng",
+      slug: "advisor-catalog-rose-gold",
+      category: "Nhẫn",
+      material: "Vàng Hồng 18K",
+      price: 3950000,
+      stock: 2,
+    },
+  ]);
+  const sterling = await api("Nhẫn bạc 925 dưới 5 triệu");
+  check(
+    sterling.intent.material === "Bạc 925" &&
+      sterling.products.map((product) => product.slug).join() === "reset-ring",
+    "explicit silver purity excludes products with unspecified purity",
+  );
+  await page.getByRole("button", { name: "Bắt đầu lại", exact: true }).click();
+  await send("Tôi muốn tìm nhẫn bạc dưới 5 triệu.");
+  const results = page.locator(".smart-products article");
+  await expect(results).toHaveCount(2);
+  await expect(page.locator(".smart-products")).toContainText(
+    "Nhẫn bạc trong danh mục",
+  );
+  await page.goto(web);
+  await page.locator(".mira-ai-launcher").click();
+  await panel.locator("form input").fill("Chất liệu nào cũng được.");
+  await panel.getByRole("button", { name: "Gửi", exact: true }).click();
+  const cards = panel
+    .locator(".mira-msg.ai")
+    .last()
+    .locator(".mira-chat-product-card");
+  await expect(cards).toHaveCount(5);
+  const topName = await cards.first().locator("b").innerText();
+  await expect(
+    panel.locator(".mira-msg.ai").last().locator(".mira-bubble"),
+  ).toHaveText(
+    `Chào bạn, mình là tư vấn viên MIRA. Dựa trên ngân sách và tiêu chí của bạn, mình thấy “${topName}” là lựa chọn phù hợp nhất.`,
+  );
+  const chatLinks = await cards
+    .locator(".mira-chat-detail-btn")
+    .evaluateAll((links) => links.map((link) => link.getAttribute("href")));
+  await panel
+    .getByRole("link", { name: "So sánh & điều chỉnh tiêu chí" })
+    .click();
+  await expect(results).toHaveCount(5);
+  await page.setViewportSize({ width: 1440, height: 960 });
+  const resultRows = () =>
+    results.evaluateAll(
+      (items) =>
+        new Set(items.map((item) => item.getBoundingClientRect().top)).size,
+    );
+  assert.equal(await resultRows(), 1);
+  const reasons = results.first().locator("details");
+  await reasons.locator("summary").click();
+  await expect(reasons.locator("li").first()).toBeVisible();
+  await reasons.locator("summary").click();
+  await page.setViewportSize({ width: 390, height: 844 });
+  assert.equal(await resultRows(), 3);
+  check(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+    "the five DSS cards fit one desktop row and wrap without overflow on mobile",
+  );
+  assert.deepEqual(
+    chatLinks,
+    await results
+      .getByRole("link")
+      .evaluateAll((links) => links.map((link) => link.getAttribute("href"))),
   );
   check(
     true,
-    "only the New conversation button clears context; the next request starts fresh",
+    "floating chat shows all five ranked products in the same order as the advisor page",
+  );
+  await expect(page.locator(".advisor-criteria")).not.toContainText(
+    "Chất liệu",
+  );
+  await send("Giảm ngân sách xuống 2 triệu.");
+  await expect(page.locator(".advisor-criteria")).toContainText(
+    "Loại: Nhẫn · Tối đa: 2.000.000",
+  );
+  await expect(results).toHaveCount(2);
+  await expect(page.locator(".smart-products")).toContainText(
+    "Nhẫn vàng dưới hai triệu",
+  );
+  await expect(page.locator(".smart-products")).not.toContainText(
+    "Nhẫn bạc trong danh mục",
+  );
+  check(
+    true,
+    "Chrome shows general silver matches, clears material, and retains the cleared filter on a budget follow-up",
   );
   console.log(`Advisor reset: ${checks} checks passed.`);
 } finally {

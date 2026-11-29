@@ -83,7 +83,7 @@ export default function MiraAIChat() {
                 <div className="mira-bubble">{m.text}</div>
                 {m.reply?.products?.length ? (
                   <div className="mira-chat-products">
-                    {m.reply.products.slice(0, 4).map((p) => (
+                    {m.reply.products.map((p) => (
                       <article className="mira-chat-product-card" key={p._id}>
                         <Link
                           className="mira-chat-product-main"
@@ -122,7 +122,7 @@ export default function MiraAIChat() {
                 ) : null}
                 {m.reply?.diamonds?.length ? (
                   <div className="mira-chat-diamonds">
-                    {m.reply.diamonds.slice(0, 4).map((d) => (
+                    {m.reply.diamonds.map((d) => (
                       <article key={d._id}>
                         <Link
                           to={`/diamond/${d._id}`}

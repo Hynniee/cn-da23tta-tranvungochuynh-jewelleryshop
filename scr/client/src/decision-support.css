@@ -136,27 +136,8 @@
   margin-top: 24px;
   padding-top: 20px;
 }
-.advisor-history {
-  max-height: 440px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  margin: 20px 0;
-  padding: 4px;
-}
-.advisor-turn {
-  padding: 16px 20px;
-  margin: 12px 0;
-  background: #fffdf9;
-  border: 1px solid #e5dacc;
-  border-radius: 10px;
-}
-.advisor-turn.user {
-  margin-left: clamp(0px, 8vw, 80px);
-  background: #f2eadf;
-}
-.advisor-turn p {
-  margin: 8px 0 0;
-  white-space: pre-wrap;
+.advisor-feedback p {
+  margin: 18px 0;
 }
 .advisor-criteria {
   border-left: 3px solid #9a7746;
@@ -179,18 +160,77 @@
   width: 100%;
   min-width: 0;
 }
-.advisor-page .smart-products article {
+.advisor-products-result {
+  max-width: none;
+  padding: clamp(12px, 3vw, 26px);
+}
+.advisor-products-result .smart-products {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(10px, 1.5vw, 16px);
+  margin-top: 20px;
+  align-items: start;
+}
+.advisor-products-result .smart-products article {
   min-width: 0;
+  padding: clamp(8px, 1.2vw, 12px);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-raised);
 }
-.advisor-page .smart-products article a {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+.advisor-products-result .smart-products img {
+  aspect-ratio: 1;
 }
-.advisor-page .smart-products li {
+.advisor-products-result .smart-products b {
+  min-block-size: 2.8em;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.advisor-products-result .smart-products strong {
+  align-self: flex-start;
+  padding: 3px 8px;
+  border-radius: 5px;
+  background: #f2e9dc;
+}
+.advisor-products-result .smart-products details {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
   font-size: 12px;
-  margin: 8px 0;
   line-height: 1.6;
+}
+.advisor-products-result .smart-products summary {
+  cursor: pointer;
+}
+.advisor-products-result .smart-products ul {
+  margin: 6px 0 0;
+  padding-inline-start: 16px;
+  overflow-wrap: anywhere;
+}
+.advisor-products-result .product-comparison {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+@media (min-width: 1050px) {
+  .advisor-products-result .smart-products {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+@media (max-width: 740px) {
+  .advisor-products-result .smart-products {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .advisor-products-result .smart-products b {
+    min-block-size: 4.2em;
+  }
+}
+@media (max-width: 350px) {
+  .advisor-products-result .smart-products {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .advisor-products-result .smart-products b {
+    min-block-size: 0;
+  }
 }
 .chat-actions {
   margin: 0;

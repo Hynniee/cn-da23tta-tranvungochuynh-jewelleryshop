@@ -1,10 +1,11 @@
-import { Outlet, ScrollRestoration } from "react-router-dom";
+import { Outlet, ScrollRestoration, useMatch } from "react-router-dom";
 import Header from "./Header";
 import Footer from "./Footer";
 import MiraAIChat from "./MiraAIChat";
 import { useEffect } from "react";
 import { trackBehavior } from "../lib/behavior";
 export default function Layout() {
+  const isAdvisorPage = useMatch("/advisor");
   useEffect(() => {
     const click = (event: MouseEvent) => {
       const anchor =
@@ -29,7 +30,7 @@ export default function Layout() {
         <Outlet />
       </div>
       <Footer />
-      <MiraAIChat />
+      {!isAdvisorPage && <MiraAIChat />}
       <ScrollRestoration
         getKey={(location) => location.pathname + location.search}
       />

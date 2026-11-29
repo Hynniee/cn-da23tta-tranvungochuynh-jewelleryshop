@@ -1,0 +1,3 @@
+Qwen is licensed under the Qwen RESEARCH LICENSE AGREEMENT, Copyright (c) Alibaba Cloud. All Rights Reserved.
+
+Built with Qwen. MIRA created the LoRA adapter through fine-tuning Qwen2.5-3B-Instruct. The archive includes tokenizer files exported from the pinned Qwen base model for research and evaluation.

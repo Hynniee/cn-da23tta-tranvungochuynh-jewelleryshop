@@ -1,4 +1,4 @@
-function normalize(message: string) {
+export function normalizeAdvisorText(message: string) {
   return message
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
@@ -7,6 +7,13 @@ function normalize(message: string) {
     .replace(/[^a-z0-9\s]/g, " ")
     .replace(/\s+/g, " ")
     .trim();
+}
+
+export function clearsAdvisorMaterial(message: string) {
+  const text = normalizeAdvisorText(message);
+  return /\b(?:(?:bo|khong can|khong gioi han|khong rang buoc)(?: gioi han| rang buoc| tieu chi)?(?: ve)? chat lieu|chat lieu(?: nao)? (?:cung duoc|khong quan trong|khong bat buoc)|(?:bat ky|tuy y) chat lieu)\b/.test(
+    text,
+  );
 }
 
 const greeting =
@@ -31,7 +38,7 @@ export function classifyAdvisorMessage(message: string): {
   kind: "continue" | "restart" | "unrelated";
   hasRequest: boolean;
 } {
-  let text = normalize(message);
+  let text = normalizeAdvisorText(message);
   let startsFresh = false;
   // Consume repeated salutations, optional names and explicit restart commands.
   for (let count = 0; count < 5; count++) {
@@ -54,7 +61,7 @@ export function classifyAdvisorMessage(message: string): {
 }
 
 export function freshAdvisorAnswer(message: string) {
-  const text = normalize(message);
+  const text = normalizeAdvisorText(message);
   if (/\b(?:cam on|thank you|thanks|thank u)\b/.test(text))
     return "Rất vui được hỗ trợ bạn! Bạn có thể hỏi thêm hoặc điều chỉnh nhu cầu ngay trong cuộc trò chuyện này";
   if (/\b(?:ban la ai|mira la ai|who are you)\b/.test(text))
@@ -62,6 +69,10 @@ export function freshAdvisorAnswer(message: string) {
   if (/\b(?:tam biet|bye|goodbye)\b/.test(text))
     return "Tạm biệt bạn! Khi quay lại, bạn có thể tiếp tục cuộc trò chuyện này nhé";
   if (restart.test(text))
-    return "Để bắt đầu lại với tiêu chí mới, bạn hãy bấm nút Hội thoại mới. Mình vẫn giữ nội dung cuộc trò chuyện hiện tại cho đến khi bạn bấm nút đó.";
+    return "Để đặt lại tiêu chí, bạn hãy bấm nút bắt đầu lại phía trên.";
   return "Xin chào! Mình là MIRA AI. Bạn muốn mình hỗ trợ thêm điều gì về trang sức?";
+}
+
+export function advisorRecommendationAnswer(name: string) {
+  return `Chào bạn, mình là tư vấn viên MIRA. Dựa trên ngân sách và tiêu chí của bạn, mình thấy “${name}” là lựa chọn phù hợp nhất.`;
 }

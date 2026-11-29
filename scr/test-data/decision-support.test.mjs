@@ -222,7 +222,7 @@ try {
     },
   });
   check(
-    initial.products.length === 3 && initial.intent.material === "Bạc 925",
+    initial.products.length === 3 && initial.intent.material === "Bạc",
     "guest multi-turn conversation merges criteria and excludes out-of-stock products",
   );
   const changed = await api("/assistant", {
@@ -234,7 +234,7 @@ try {
   });
   check(
     changed.intent.category === "Nhẫn" &&
-      changed.intent.material === "Bạc 925" &&
+      changed.intent.material === "Bạc" &&
       changed.intent.budgetMax === 700000 &&
       changed.products.length === 2,
     "budget follow-up preserves category, material and style",
@@ -468,7 +468,8 @@ try {
       type: "PURCHASE",
     })) === 1 &&
       preference.categories["Nhẫn"] >= 22 &&
-      preference.materials["Bạc 925"] >= 22,
+      preference.materials["Bạc 925"] >= 21 &&
+      preference.materials["Bạc"] === 1,
     "completed purchase is recorded once and all six behavior types update preferences",
   );
   const customerStats = await api(
@@ -495,9 +496,7 @@ try {
               content: {
                 parts: [
                   {
-                    text: body.generationConfig
-                      ? JSON.stringify({ style: "Tối giản" })
-                      : "Giải thích từ điểm DSS đã cung cấp.",
+                    text: JSON.stringify({ style: "Tối giản" }),
                   },
                 ],
               },
@@ -510,7 +509,7 @@ try {
     return originalFetch(url, options);
   };
   try {
-    await api("/assistant", {
+    const refined = await api("/assistant", {
       method: "POST",
       body: {
         conversationId: initial.conversationId,
@@ -518,13 +517,11 @@ try {
       },
     });
     check(
-      prompts[0].includes("Ngữ cảnh:") &&
+      prompts.length === 1 &&
+        prompts[0].includes("Ngữ cảnh:") &&
         prompts[0].includes("Nhẫn") &&
-        prompts.some(
-          (prompt) =>
-            prompt.includes("scoreParts") && prompt.includes("weights"),
-        ),
-      "Gemini receives prior conversation criteria and DSS component scores for grounded explanations",
+        refined.answer.includes(`“${refined.products[0].name}”`),
+      "Gemini reads conversation criteria while the reply names the top ranked product",
     );
     globalThis.fetch = async (url, options) =>
       String(url).startsWith("https://generativelanguage.googleapis.com/")
@@ -535,8 +532,9 @@ try {
       body: { message: "Nhẫn bạc dưới 1 triệu" },
     });
     check(
-      fallback.products.length === 3 && fallback.answer.includes("DSS"),
-      "Gemini failures retain local extraction and deterministic DSS explanation",
+      fallback.products.length === 3 &&
+        fallback.answer.includes(`“${fallback.products[0].name}”`),
+      "Gemini failures retain local extraction and the short recommendation",
     );
   } finally {
     globalThis.fetch = originalFetch;
@@ -576,7 +574,9 @@ try {
   await page
     .getByRole("button", { name: "Lưu thông tin", exact: true })
     .click();
-  await expect(page.getByText("Đã lưu thông tin khách hàng.")).toBeVisible();
+  await expect(
+    page.getByText("Đã lưu thông tin khách hàng", { exact: true }),
+  ).toBeVisible();
   await expect(page.getByText("DSS-PURCHASE", { exact: true })).toBeVisible();
   await fs.mkdir(path.join(root, "scr/test-data/results"), { recursive: true });
   await page.screenshot({
@@ -662,20 +662,22 @@ try {
     fullPage: true,
   });
   await page.reload();
-  await expect(page.locator(".advisor-history")).toContainText(
-    "Giảm xuống 700 nghìn",
+  await expect(page.locator(".advisor-criteria")).toContainText("700.000");
+  await expect(page.locator(".mira-ai-launcher, .advisor-history")).toHaveCount(
+    0,
   );
   check(
     true,
     "advisor browser keeps follow-up criteria after reload and compares real DSS results",
   );
+  await page.goto(web);
   await page.getByRole("button", { name: "Hỏi MIRA" }).click();
   await expect(page.locator(".mira-ai-messages")).toContainText(
     "Giảm xuống 700 nghìn",
   );
   await page
     .locator(".mira-ai-panel")
-    .getByRole("button", { name: "Đóng", exact: true })
+    .getByRole("link", { name: "So sánh & điều chỉnh tiêu chí" })
     .click();
   check(true, "floating chat and advisor page share conversation context");
   await page.getByLabel("Tự điều chỉnh trọng số trang sức").check();

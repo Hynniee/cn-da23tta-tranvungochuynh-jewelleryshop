@@ -1,11 +1,7 @@
 import type { RequestHandler } from "express";
 import { randomUUID } from "node:crypto";
 import { AuthRequest } from "../middleware/auth.js";
-import {
-  extractIntent,
-  explain,
-  mergeIntent,
-} from "../services/gemini.service.js";
+import { extractIntent, mergeIntent } from "../services/gemini.service.js";
 import { recommend } from "../services/recommendation.service.js";
 import { rebuildPreference } from "../services/preference.service.js";
 import { rankDiamonds, diamondCriteria } from "../services/diamond.service.js";
@@ -13,7 +9,9 @@ import AIConversation from "../models/AIConversation.js";
 import AdvisorSession from "../models/AdvisorSession.js";
 import { resolveWeights } from "../services/dss.service.js";
 import {
+  advisorRecommendationAnswer,
   classifyAdvisorMessage,
+  clearsAdvisorMaterial,
   freshAdvisorAnswer,
 } from "../services/advisor-message.js";
 
@@ -113,8 +111,8 @@ export const chat: RequestHandler = async (req: AuthRequest, res, next) => {
     const mode = isDiamond ? "diamond" : "advisor";
     const switched = mode !== session.mode;
     const intent: any = mergeIntent(switched ? {} : previous, extracted);
+    if (clearsAdvisorMaterial(message)) delete intent.material;
     const removable: Record<string, string[]> = {
-      "chất liệu": ["material"],
       "phong cách": ["style"],
       "loại đá": ["stone", "excludeStone"],
       dịp: ["occasion"],
@@ -153,12 +151,14 @@ export const chat: RequestHandler = async (req: AuthRequest, res, next) => {
     } else if (isDiamond) {
       diamonds = await rankDiamonds({ ...intent, limit: 5 });
       answer = diamonds.length
-        ? await explain(JSON.stringify(intent), diamonds)
+        ? advisorRecommendationAnswer(`Kim cương ${diamonds[0].code}`)
         : "Không có kim cương phù hợp. Bạn có thể tăng ngân sách hoặc điều chỉnh carat";
     } else {
       if (req.user?.id) await rebuildPreference(req.user.id);
       products = await recommend(req.user?.id || "", 5, intent);
-      answer = await explain(JSON.stringify(intent), products);
+      answer = products.length
+        ? advisorRecommendationAnswer(products[0].name)
+        : "Chưa có sản phẩm khớp nhu cầu hiện tại. Bạn có thể tăng ngân sách hoặc thử chất liệu, loại đá khác";
     }
     session.mode = mode;
     session.intent = intent;

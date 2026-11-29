@@ -7,6 +7,22 @@ import {
   promotedProduct,
 } from "./promotion.service.js";
 import { clamp, resolveWeights, scoreCriteria } from "./dss.service.js";
+import { normalizeAdvisorText } from "./advisor-message.js";
+
+function matchesMaterial(material: string, requested: string) {
+  const criterion = normalizeAdvisorText(requested);
+  if (criterion !== "bac" && criterion !== "bac 925")
+    return normalizeAdvisorText(material) === criterion;
+
+  return material.split("/").some((part) => {
+    const label = normalizeAdvisorText(part);
+    if (criterion === "bac 925")
+      return /^(?:bac\s*925|(?:925 |sterling )silver|silver 925)\b/.test(label);
+    return /^(?:bac(?:\b|(?=925\b))|(?:(?:925|sterling) )?silver\b)/.test(
+      label,
+    );
+  });
+}
 
 const norm = (map: any, key: string) => {
   const values = map instanceof Map ? Object.fromEntries(map) : map || {};
@@ -48,7 +64,8 @@ export async function recommend(userId: string, limit = 8, criteria: any = {}) {
         (!criteria.budgetMin ||
           (p.salePrice ?? p.price) >= criteria.budgetMin) &&
         (!criteria.category || p.category === criteria.category) &&
-        (!criteria.material || p.material === criteria.material) &&
+        (!criteria.material ||
+          matchesMaterial(p.material, criteria.material)) &&
         (!criteria.stone || p.stone === criteria.stone) &&
         (!criteria.excludeStone || p.stone !== criteria.excludeStone),
     )
@@ -64,7 +81,7 @@ export async function recommend(userId: string, limit = 8, criteria: any = {}) {
         ? Number(p.category === criteria.category)
         : norm(pref?.categories, p.category);
       const materialMatch = criteria.material
-        ? Number(p.material === criteria.material)
+        ? 1
         : norm(pref?.materials, p.material);
       const styleMatch = criteria.style
         ? Number(p.style === criteria.style)
