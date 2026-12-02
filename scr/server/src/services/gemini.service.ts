@@ -11,11 +11,15 @@ export type Intent = {
   budgetMax?: number;
   priorities?: string[];
 };
+const goldMaterial = /vàng(?: (trắng|hồng|vàng))?(?:\s+(\d{2})\s*k\b)?/i;
+
 const fallback = (message: string): Intent => {
   const m = message.toLowerCase();
   const normalized = normalizeAdvisorText(message);
   const nums = [
-    ...m.matchAll(/(\d+(?:[.,]\d+)?)\s*(triệu|tr\b|m\b|nghìn|ngàn|k\b)/g),
+    ...m
+      .replace(goldMaterial, "")
+      .matchAll(/(\d+(?:[.,]\d+)?)\s*(triệu|tr\b|m\b|nghìn|ngàn|k\b)/g),
   ].map(
     (x) =>
       Number(x[1].replace(",", ".")) *
@@ -24,6 +28,22 @@ const fallback = (message: string): Intent => {
   const lowerOnly =
     nums.length === 1 && /(?:trên|từ)\s*\d/i.test(m) && !/dưới|tối đa/.test(m);
   const withoutDiamond = /không(?:\s+\S+){0,2}\s+kim cương/.test(m);
+  const gold = m.match(goldMaterial);
+  let material: string | undefined;
+  if (/\bbac(?:\b|(?=925\b))/.test(normalized)) {
+    material = /\bbac\s*925\b/.test(normalized) ? "Bạc 925" : "Bạc";
+  } else if (/\b(?:platinum|bach kim)\b/.test(normalized)) {
+    material = /\b950\b/.test(m) ? "Platinum 950" : "Bạch kim";
+  } else if (gold) {
+    const [, color, purity] = gold;
+    material = [
+      "Vàng",
+      color && color[0].toUpperCase() + color.slice(1),
+      purity && `${purity}K`,
+    ]
+      .filter(Boolean)
+      .join(" ");
+  }
   return {
     category: m.includes("bộ trang sức")
       ? "Bộ trang sức"
@@ -40,23 +60,7 @@ const fallback = (message: string): Intent => {
                 : m.includes("bông tai") || m.includes("hoa tai")
                   ? "Bông tai"
                   : undefined,
-    material: /\bbac\b/.test(normalized)
-      ? /\bbac\s*925\b/.test(normalized)
-        ? "Bạc 925"
-        : "Bạc"
-      : m.includes("platinum") || m.includes("bạch kim")
-        ? "Platinum 950"
-        : m.includes("vàng trắng")
-          ? /14\s*k/.test(m)
-            ? "Vàng Trắng 14K"
-            : "Vàng Trắng 18K"
-          : m.includes("vàng hồng")
-            ? "Vàng Hồng 18K"
-            : /vàng.*14\s*k/.test(m)
-              ? "Vàng 14K"
-              : /vàng.*18\s*k/.test(m)
-                ? "Vàng Vàng 18K"
-                : undefined,
+    material,
     stone: m.includes("ngọc trai")
       ? "Ngọc trai"
       : m.includes("ruby") || m.includes("hồng ngọc")
@@ -182,8 +186,9 @@ export function mergeIntent(previous: Intent, next: Intent): Intent {
     delete merged.budgetMin;
   if (next.budgetMin !== undefined && next.budgetMax === undefined)
     delete merged.budgetMax;
-  if (next.excludeStone) delete merged.stone;
-  else if (next.stone) delete merged.excludeStone;
+  if (next.excludeStone) {
+    if (!next.stone || next.excludeStone === next.stone) delete merged.stone;
+  } else if (next.stone) delete merged.excludeStone;
   return merged;
 }
 export async function extractIntent(

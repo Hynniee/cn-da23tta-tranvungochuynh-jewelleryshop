@@ -2,7 +2,7 @@ import type { RequestHandler } from "express";
 import { randomUUID } from "node:crypto";
 import { AuthRequest } from "../middleware/auth.js";
 import { extractIntent, mergeIntent } from "../services/gemini.service.js";
-import { recommend } from "../services/recommendation.service.js";
+import { recommendForAdvisor } from "../services/recommendation.service.js";
 import { rebuildPreference } from "../services/preference.service.js";
 import { rankDiamonds, diamondCriteria } from "../services/diamond.service.js";
 import AIConversation from "../models/AIConversation.js";
@@ -76,7 +76,9 @@ export const chat: RequestHandler = async (req: AuthRequest, res, next) => {
             ? !session.intent?.targetCarat
               ? ["targetCarat"]
               : []
-            : !session.intent?.category
+            : !session.intent?.category &&
+                !session.intent?.material &&
+                !session.intent?.stone
               ? ["category"]
               : []),
           ...(!session.intent?.budgetMax ? ["budgetMax"] : []),
@@ -134,11 +136,13 @@ export const chat: RequestHandler = async (req: AuthRequest, res, next) => {
       intent.weights = req.body.weights;
     if (!isDiamond) resolveWeights(intent);
     const missingCriteria: string[] = [];
-    if (!isDiamond && !intent.category) missingCriteria.push("category");
+    if (!isDiamond && !intent.category && !intent.material && !intent.stone)
+      missingCriteria.push("category");
     if (!intent.budgetMax) missingCriteria.push("budgetMax");
     if (isDiamond && !intent.targetCarat) missingCriteria.push("targetCarat");
     let products: any[] = [],
       diamonds: any[] = [],
+      alternativeProducts = false,
       answer: string;
     if (missingCriteria.length) {
       const questions: Record<string, string> = {
@@ -155,10 +159,26 @@ export const chat: RequestHandler = async (req: AuthRequest, res, next) => {
         : "Không có kim cương phù hợp. Bạn có thể tăng ngân sách hoặc điều chỉnh carat";
     } else {
       if (req.user?.id) await rebuildPreference(req.user.id);
-      products = await recommend(req.user?.id || "", 5, intent);
-      answer = products.length
-        ? advisorRecommendationAnswer(products[0].name)
-        : "Chưa có sản phẩm khớp nhu cầu hiện tại. Bạn có thể tăng ngân sách hoặc thử chất liệu, loại đá khác";
+      const recommendations = await recommendForAdvisor(
+        req.user?.id || "",
+        5,
+        intent,
+      );
+      products = recommendations.products;
+      alternativeProducts = recommendations.similar;
+      const exactPrice =
+        recommendations.closestPrice === undefined
+          ? ""
+          : `Mẫu còn hàng khớp với tiêu chí của bạn có giá từ ${recommendations.closestPrice.toLocaleString("vi-VN")} ₫.`;
+      if (alternativeProducts)
+        answer = `${exactPrice || "Mình chưa tìm được mẫu khớp đủ tiêu chí."} Các mẫu dưới đây cùng loại và trong ngân sách, với chất liệu hoặc đá khác để bạn tham khảo.`;
+      else if (products.length)
+        answer = advisorRecommendationAnswer(products[0].name);
+      else if (exactPrice)
+        answer = `${exactPrice} Bạn muốn điều chỉnh ngân sách hay đổi tiêu chí?`;
+      else
+        answer =
+          "Danh mục hiện chưa có mẫu còn hàng đáp ứng các tiêu chí này. Bạn muốn đổi loại trang sức, chất liệu hay loại đá?";
     }
     session.mode = mode;
     session.intent = intent;
@@ -191,6 +211,7 @@ export const chat: RequestHandler = async (req: AuthRequest, res, next) => {
       answer,
       products,
       diamonds,
+      ...(alternativeProducts ? { alternativeProducts } : {}),
     });
   } catch (error: any) {
     if (error.name === "VersionError")

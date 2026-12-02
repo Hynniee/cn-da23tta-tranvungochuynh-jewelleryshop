@@ -9,6 +9,7 @@ export type AdvisorReply = {
   optionalCriteria?: string[];
   answer: string;
   products: any[];
+  alternativeProducts?: boolean;
   diamonds: any[];
 };
 export type AdvisorMessage = {

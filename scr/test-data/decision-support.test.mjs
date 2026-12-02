@@ -724,6 +724,85 @@ try {
     errors.length === 0,
     `new browser flows have no JavaScript errors: ${errors.join("; ")}`,
   );
+  await Product.collection.insertMany([
+    {
+      slug: "legacy-bracelet",
+      name: "Lắc tay cũ",
+      category: "Lắc tay",
+      metals: ["Bạc 950"],
+      gemstone: "Không",
+      price: 850000,
+      stock: 2,
+    },
+    {
+      slug: "gold-pearl",
+      name: "Bông tai vàng ngọc trai",
+      category: "Bông tai",
+      material: "Vàng Trắng 14K",
+      stone: "Ngọc trai, kim cương",
+      price: 1690000,
+      stock: 2,
+    },
+    {
+      slug: "silver-studs",
+      name: "Bông tai bạc",
+      category: "Bông tai",
+      material: "Bạc 925",
+      stone: "Không",
+      price: 720000,
+      stock: 2,
+    },
+    {
+      slug: "hidden-pearl",
+      name: "Bông tai ẩn",
+      category: "Bông tai",
+      material: "Vàng 14K",
+      stone: "Ngọc trai",
+      price: 750000,
+      stock: 2,
+      visible: false,
+    },
+  ]);
+  const ask = (message, conversationId) =>
+    api("/assistant", {
+      method: "POST",
+      body: { message, conversationId },
+    });
+  const legacy = await ask("Lắc tay bạc không đính đá dưới 1 triệu");
+  check(
+    legacy.products[0]?.slug === "legacy-bracelet",
+    "advisor matches legacy bracelet categories and stone labels",
+  );
+  const broad = await ask("Trang sức bạc dưới 1 triệu");
+  check(
+    !broad.missingCriteria.length &&
+      broad.products.some((p) => p.slug === "legacy-bracelet"),
+    "advisor can search across categories when given material and budget",
+  );
+  const below = await ask("Bông tai ngọc trai vàng 14K dưới 1 triệu");
+  check(
+    below.alternativeProducts &&
+      below.products.map((p) => p.slug).join() === "silver-studs" &&
+      below.answer.includes("1.690.000") &&
+      below.intent.budgetMin === undefined,
+    "advisor reports the lowest exact price and shows only visible in-budget substitutes",
+  );
+  const raised = await ask("Tăng lên 2 triệu", below.conversationId);
+  check(
+    !raised.alternativeProducts &&
+      raised.products.map((p) => p.slug).join() === "gold-pearl" &&
+      raised.intent.stone === "Ngọc trai",
+    "increasing budget finds the exact multi-stone item without dropping the original criteria",
+  );
+  const noDiamond = await ask(
+    "Bông tai ngọc trai dưới 2 triệu không chọn kim cương",
+  );
+  check(
+    noDiamond.intent.stone === "Ngọc trai" &&
+      noDiamond.alternativeProducts &&
+      noDiamond.products.map((p) => p.slug).join() === "silver-studs",
+    "a stone exclusion applies to multi-stone products",
+  );
   console.log(`\n${count} decision-support checks passed.`);
 } finally {
   if (browser) await browser.close();

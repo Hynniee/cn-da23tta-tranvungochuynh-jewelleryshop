@@ -11,15 +11,38 @@ import { normalizeAdvisorText } from "./advisor-message.js";
 
 function matchesMaterial(material: string, requested: string) {
   const criterion = normalizeAdvisorText(requested);
-  if (criterion !== "bac" && criterion !== "bac 925")
-    return normalizeAdvisorText(material) === criterion;
-
   return material.split("/").some((part) => {
     const label = normalizeAdvisorText(part);
+    if (label === criterion) return true;
     if (criterion === "bac 925")
       return /^(?:bac\s*925|(?:925 |sterling )silver|silver 925)\b/.test(label);
-    return /^(?:bac(?:\b|(?=925\b))|(?:(?:925|sterling) )?silver\b)/.test(
-      label,
+    if (criterion === "bac")
+      return /^(?:bac(?:\b|(?=\d))|(?:(?:925|sterling) )?silver\b)/.test(label);
+    if (/^vang(?: (?:trang|hong|vang))?$/.test(criterion))
+      return label.startsWith(`${criterion} `);
+    const goldPurity = criterion.match(/^vang (\d+k)$/)?.[1];
+    if (goldPurity)
+      return new RegExp(`^vang(?: trang| hong| vang)? ${goldPurity}$`).test(
+        label,
+      );
+    if (criterion === "bach kim" || criterion === "platinum")
+      return /^(?:bach kim|platinum)(?:\s|$)/.test(label);
+    return false;
+  });
+}
+
+function categoryKey(category: string) {
+  const label = normalizeAdvisorText(category);
+  return label === "lac tay" ? "vong tay" : label;
+}
+
+function matchesStone(stone: string, requested: string) {
+  const criterion = normalizeAdvisorText(requested);
+  return stone.split(/[,/;+]/).some((part) => {
+    const label = normalizeAdvisorText(part);
+    return (
+      label === criterion ||
+      (criterion === "khong dinh da" && label === "khong")
     );
   });
 }
@@ -31,7 +54,7 @@ const norm = (map: any, key: string) => {
         Math.max(1, ...Object.values(values).map(Number))
     : 0.5;
 };
-export async function recommend(userId: string, limit = 8, criteria: any = {}) {
+async function recommendationCandidates(userId: string, criteria: any) {
   for (const key of ["budgetMin", "budgetMax"]) {
     if (
       criteria[key] !== undefined &&
@@ -48,28 +71,109 @@ export async function recommend(userId: string, limit = 8, criteria: any = {}) {
       status: 400,
     });
   const weights = resolveWeights(criteria);
-  const [pref, products] = await Promise.all([
+  const [pref, products, promotions] = await Promise.all([
     mongoose.isValidObjectId(userId)
       ? UserPreference.findOne({ user: userId }).lean()
       : Promise.resolve(null),
-    Product.find({ stock: { $gt: 0 } }).lean(),
+    Product.find({ stock: { $gt: 0 }, visible: { $ne: false } }).lean(),
+    activeProductPromotions(),
   ]);
-  const promotions = await activeProductPromotions();
+  return {
+    pref,
+    products: products.map((p) => promotedProduct(p, promotions)),
+    weights,
+  };
+}
+
+const priceOf = (product: any) => product.salePrice ?? product.price;
+
+function withinBudget(product: any, criteria: any) {
+  return (
+    (criteria.budgetMax == null || priceOf(product) <= criteria.budgetMax) &&
+    (criteria.budgetMin == null || priceOf(product) >= criteria.budgetMin)
+  );
+}
+
+function matchesRequestedDetails(product: any, criteria: any) {
+  return (
+    (!criteria.material ||
+      matchesMaterial(product.material, criteria.material)) &&
+    (!criteria.stone || matchesStone(product.stone, criteria.stone))
+  );
+}
+
+function matchesCategoryAndExclusions(product: any, criteria: any) {
+  return (
+    (!criteria.category ||
+      categoryKey(product.category) === categoryKey(criteria.category)) &&
+    (!criteria.excludeStone ||
+      !matchesStone(product.stone, criteria.excludeStone))
+  );
+}
+
+export async function recommend(userId: string, limit = 8, criteria: any = {}) {
+  const { products, pref, weights } = await recommendationCandidates(
+    userId,
+    criteria,
+  );
+  const matches = products.filter(
+    (p) =>
+      matchesCategoryAndExclusions(p, criteria) &&
+      withinBudget(p, criteria) &&
+      matchesRequestedDetails(p, criteria),
+  );
+  return rankRecommendations(matches, pref, weights, criteria, limit);
+}
+
+export async function recommendForAdvisor(
+  userId: string,
+  limit: number,
+  criteria: any,
+) {
+  const { products, pref, weights } = await recommendationCandidates(
+    userId,
+    criteria,
+  );
+  const eligible = products.filter((p) =>
+    matchesCategoryAndExclusions(p, criteria),
+  );
+  const within = eligible.filter((p) => withinBudget(p, criteria));
+  const matches = within.filter((p) => matchesRequestedDetails(p, criteria));
+  // Offer substitutes in the requested category and budget when no exact item is available.
+  const similar =
+    !matches.length && Boolean(criteria.category) && within.length > 0;
+  const closestPrice = matches.length
+    ? undefined
+    : eligible.reduce<number | undefined>((closest, p) => {
+        const price = priceOf(p);
+        return matchesRequestedDetails(p, criteria) &&
+          price > criteria.budgetMax &&
+          (closest === undefined || price < closest)
+          ? price
+          : closest;
+      }, undefined);
+  return {
+    products: rankRecommendations(
+      similar ? within : matches,
+      pref,
+      weights,
+      criteria,
+      limit,
+    ),
+    similar,
+    closestPrice,
+  };
+}
+
+function rankRecommendations(
+  products: any[],
+  pref: Awaited<ReturnType<typeof recommendationCandidates>>["pref"],
+  weights: ReturnType<typeof resolveWeights>,
+  criteria: any,
+  limit: number,
+) {
   return products
-    .map((p) => promotedProduct(p, promotions))
-    .filter(
-      (p: any) =>
-        (!criteria.budgetMax ||
-          (p.salePrice ?? p.price) <= criteria.budgetMax) &&
-        (!criteria.budgetMin ||
-          (p.salePrice ?? p.price) >= criteria.budgetMin) &&
-        (!criteria.category || p.category === criteria.category) &&
-        (!criteria.material ||
-          matchesMaterial(p.material, criteria.material)) &&
-        (!criteria.stone || p.stone === criteria.stone) &&
-        (!criteria.excludeStone || p.stone !== criteria.excludeStone),
-    )
-    .map((p: any) => {
+    .map((p) => {
       const price = p.salePrice ?? p.price;
       const target = criteria.budgetMax
         ? (Number(criteria.budgetMin || 0) + criteria.budgetMax) / 2
@@ -78,10 +182,10 @@ export async function recommend(userId: string, limit = 8, criteria: any = {}) {
         1 - Math.abs(price - target) / Math.max(target, 1),
       );
       const categoryMatch = criteria.category
-        ? Number(p.category === criteria.category)
+        ? 1
         : norm(pref?.categories, p.category);
       const materialMatch = criteria.material
-        ? 1
+        ? Number(matchesMaterial(p.material, criteria.material))
         : norm(pref?.materials, p.material);
       const styleMatch = criteria.style
         ? Number(p.style === criteria.style)

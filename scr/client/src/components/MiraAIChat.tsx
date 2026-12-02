@@ -6,9 +6,9 @@ import { token } from "../lib/api";
 import { useAdvisorConversation } from "../controllers/useAdvisorConversation";
 
 const suggestions = [
-  "Trang sức bạc dưới 1 triệu",
-  "Bông tai ngọc trai dưới 1 triệu",
-  "Nhẫn ruby vàng 14K dưới 6 triệu",
+  "Trang sức bạc dưới 2 triệu",
+  "Bông tai ngọc trai dưới 2 triệu",
+  "Lắc tay bạc dưới 3 triệu",
   "Nhẫn cầu hôn dưới 30 triệu",
 ];
 
@@ -102,10 +102,18 @@ export default function MiraAIChat() {
                               )}
                               ₫
                             </span>
-                            {p.score != null && (
+                            {m.reply?.alternativeProducts ? (
                               <small>
-                                Phù hợp {p.score}% với nhu cầu của bạn
+                                {[p.material, p.stone]
+                                  .filter(Boolean)
+                                  .join(" · ")}
                               </small>
+                            ) : (
+                              p.score != null && (
+                                <small>
+                                  Phù hợp {p.score}% với nhu cầu của bạn
+                                </small>
+                              )
                             )}
                           </div>
                         </Link>
