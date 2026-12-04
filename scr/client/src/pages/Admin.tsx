@@ -4,6 +4,7 @@ import Image from "../components/Image";
 import AdminPromotions from "../components/AdminPromotions";
 import AdminCustomers from "../components/AdminCustomers";
 import AdminMessages from "../components/AdminMessages";
+import AdminReports from "../components/AdminReports";
 import { defaultProductSizes } from "../lib/product-sizes";
 import { readStoredObject } from "../lib/storage";
 import { notify } from "../lib/notifications";
@@ -20,7 +21,6 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
   BarChart3,
   ChevronDown,
-  Boxes,
   Gem,
   LayoutDashboard,
   LogOut,
@@ -116,6 +116,21 @@ const EMPTY_PRODUCT: ProductForm = {
   image: "",
 };
 const ORDER_LABEL = orderLabels;
+const ORDER_FILTERS = [
+  { id: "pending_payment", label: "Chờ thanh toán" },
+  { id: "pending", label: "Chờ xác nhận" },
+  { id: "confirmed", label: "Chờ giao hàng" },
+  { id: "shipping", label: "Đang giao" },
+  { id: "delivered", label: "Đã giao" },
+  { id: "completed", label: "Hoàn tất" },
+  { id: "cancelled", label: "Đã hủy" },
+  { id: "refunded", label: "Đã hoàn tiền" },
+];
+const matchesOrder = (order: Order, filter: string) =>
+  !filter ||
+  (filter === "refunded"
+    ? order.paymentStatus === "REFUNDED"
+    : order.status === filter);
 
 const money = (value: number) =>
   `${Number(value || 0).toLocaleString("vi-VN")}₫`;
@@ -142,11 +157,21 @@ export default function Admin() {
   const [tab, setTab] = useState<Tab>("overview");
   const navigationRef = useRef<HTMLElement>(null);
   useEffect(() => {
-    if (!window.matchMedia("(max-width: 760px)").matches) return;
     const navigation = navigationRef.current;
-    const active = navigation?.querySelector<HTMLElement>("button.active");
-    if (navigation && active)
-      navigation.scrollLeft = active.offsetLeft - navigation.offsetLeft - 16;
+    if (!navigation) return;
+    const revealActive = () => {
+      if (!window.matchMedia("(max-width: 760px)").matches) return;
+      const active = navigation.querySelector<HTMLElement>("button.active");
+      if (!active) return;
+      const container = navigation.getBoundingClientRect();
+      const button = active.getBoundingClientRect();
+      if (button.left < container.left || button.right > container.right)
+        navigation.scrollLeft += button.left - container.left - 12;
+    };
+    revealActive();
+    const observer = new ResizeObserver(revealActive);
+    observer.observe(navigation);
+    return () => observer.disconnect();
   }, [tab]);
   useEffect(() => {
     const requested = params.get("tab");
@@ -204,6 +229,23 @@ export default function Admin() {
   const orderVersion = useRef(0);
   const refreshing = useRef(false);
   const [search, setSearch] = useState("");
+  const [orderSearch, setOrderSearch] = useState("");
+  const orderFilter = params.get("status") || "";
+  const detailOrder = params.get("order");
+  const stockFilter = params.get("stock") || "";
+  const shownOrders = orders.filter((order) => {
+    if (detailOrder) return order._id === detailOrder;
+    const query = orderSearch.trim().toLocaleLowerCase("vi-VN");
+    return (
+      matchesOrder(order, orderFilter) &&
+      [
+        order.orderCode,
+        order._id,
+        order.customer?.name,
+        order.customer?.phone,
+      ].some((value) => value?.toLocaleLowerCase("vi-VN").includes(query))
+    );
+  });
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<ProductForm>(EMPTY_PRODUCT);
@@ -256,7 +298,18 @@ export default function Admin() {
   const [expandedInventory, setExpandedInventory] = useState<string | null>(
     null,
   );
-  const [analytics, setAnalytics] = useState<any>(null);
+  const [analytics, setAnalytics] = useState<{
+    commerce: {
+      statusCounts: { _id: string; count: number }[];
+      monthlyRevenue: { _id: string; orders: number; revenue: number }[];
+    };
+    events: number;
+    recommendations: number;
+    recommendationCTR: number;
+    aiConversations: number;
+    paidOrders: number;
+    paymentMismatches: number;
+  } | null>(null);
   const productFormRef = useRef<HTMLFormElement>(null);
   useEffect(() => {
     if (!showForm) return;
@@ -362,18 +415,16 @@ export default function Admin() {
     };
   }, [tab]);
 
-  const revenue = useMemo(
-    () =>
-      orders
-        .filter((o) => o.status === "completed")
-        .reduce((sum, o) => sum + Number(o.total || 0), 0),
-    [orders],
-  );
   const lowStock = useMemo(
     () => products.filter((p) => Number(p.stock) <= 5).length,
     [products],
   );
   const visibleProducts = products
+    .filter((p) =>
+      stockFilter === "empty"
+        ? p.stock <= 0
+        : stockFilter !== "low" || p.stock <= 5,
+    )
     .filter((p) => p.name.toLowerCase().includes(search.toLowerCase()))
     .sort(compareProductStock);
 
@@ -731,40 +782,47 @@ export default function Admin() {
         )}
         {tab === "overview" && (
           <>
-            <div className="admin-stats">
-              <Stat
-                icon={<Gem />}
-                label="Sản phẩm"
-                value={String(products.length)}
-                note={`${lowStock} sản phẩm sắp hết`}
-              />
-              <Stat
-                icon={<ShoppingBag />}
-                label="Tổng đơn hàng"
-                value={String(orders.length)}
-                note={`${orders.filter((o) => o.status === "pending").length} đơn chờ xác nhận`}
-              />
-              <Stat
-                icon={<PackageCheck />}
-                label="Đơn hoàn tất"
-                value={String(
-                  orders.filter((o) => o.status === "completed").length,
-                )}
-                note="Đã bàn giao khách hàng"
-              />
-              <Stat
-                icon={<BarChart3 />}
-                label="Doanh thu hoàn tất"
-                value={money(revenue)}
-                note="Từ các đơn đã hoàn tất"
-              />
-            </div>
+            <AdminReports key="overview" overview>
+              <section className="admin-card mira-admin-work">
+                <CardTitle title="Thao tác nhanh" />
+                <div className="mira-admin-shortcuts">
+                  <Link to="/admin?tab=products">
+                    <Tags size={17} /> Bảng giá
+                  </Link>
+                  <Link to="/admin?tab=products&stock=low">
+                    <Gem size={17} /> Kiểm tồn kho
+                  </Link>
+                  <Link to="/admin?tab=orders&status=shipping">
+                    <ShoppingBag size={17} /> Đơn đang giao
+                  </Link>
+                  <Link to="/admin?tab=orders&status=refunded">
+                    <PackageCheck size={17} /> Đơn đã hoàn tiền
+                  </Link>
+                </div>
+                <h3>Trạng thái đơn hàng</h3>
+                <div className="mira-admin-queues">
+                  {ORDER_FILTERS.filter(
+                    ({ id }) => id !== "delivered" && id !== "completed",
+                  ).map(({ id, label }) => (
+                    <Link key={id} to={`/admin?tab=orders&status=${id}`}>
+                      <span>{label}</span>
+                      <b>
+                        {
+                          orders.filter((order) => matchesOrder(order, id))
+                            .length
+                        }
+                      </b>
+                    </Link>
+                  ))}
+                </div>
+              </section>
+            </AdminReports>
             <div className="admin-grid">
               <section className="admin-card">
                 <CardTitle
                   title="Đơn hàng gần đây"
                   action="Xem tất cả"
-                  onClick={() => setTab("orders")}
+                  onClick={() => setParams({ tab: "orders" })}
                 />{" "}
                 <OrderTable
                   orders={orders.slice(0, 6)}
@@ -776,7 +834,7 @@ export default function Admin() {
                 <CardTitle
                   title="Tồn kho cần chú ý"
                   action="Quản lý"
-                  onClick={() => setTab("products")}
+                  onClick={() => setParams({ tab: "products", stock: "low" })}
                 />
                 {products
                   .filter((p) => p.stock <= 5)
@@ -827,6 +885,22 @@ export default function Admin() {
                   placeholder="Tìm theo tên sản phẩm..."
                 />
               </div>
+              <select
+                className="mira-admin-filter"
+                aria-label="Lọc tồn kho"
+                value={stockFilter}
+                onChange={(event) =>
+                  setParams(
+                    event.target.value
+                      ? { tab: "products", stock: event.target.value }
+                      : { tab: "products" },
+                  )
+                }
+              >
+                <option value="">Tất cả tồn kho</option>
+                <option value="low">Tồn thấp (≤ 5)</option>
+                <option value="empty">Hết hàng</option>
+              </select>
               <button
                 className="admin-primary"
                 onClick={() => {
@@ -972,27 +1046,58 @@ export default function Admin() {
                 </Fragment>
               ))}
             </div>
+            {!visibleProducts.length && (
+              <p className="admin-empty">Không có sản phẩm phù hợp.</p>
+            )}
           </section>
         )}
 
         {tab === "orders" && (
           <section className="admin-card admin-full">
-            <CardTitle title={`${orders.length} đơn hàng`} />
+            <CardTitle title={`${shownOrders.length} đơn hàng`} />
+            {!detailOrder && (
+              <div className="admin-toolbar">
+                <div className="admin-search">
+                  <Search size={15} />
+                  <input
+                    aria-label="Tìm đơn hàng"
+                    placeholder="Mã đơn, tên hoặc số điện thoại"
+                    value={orderSearch}
+                    onChange={(event) => setOrderSearch(event.target.value)}
+                  />
+                </div>
+                <select
+                  className="mira-admin-filter"
+                  aria-label="Lọc trạng thái đơn"
+                  value={orderFilter}
+                  onChange={(event) =>
+                    setParams(
+                      event.target.value
+                        ? { tab: "orders", status: event.target.value }
+                        : { tab: "orders" },
+                    )
+                  }
+                >
+                  <option value="">Tất cả trạng thái</option>
+                  {ORDER_FILTERS.map(({ id, label }) => (
+                    <option key={id} value={id}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
             <p className="admin-order-help">
               Chọn trạng thái mới rồi bấm Cập nhật ở từng đơn. Với đơn chuyển
               khoản chờ thanh toán, xác nhận đã nhận đủ tiền để chuyển sang Đã
               xác nhận.
             </p>
             <OrderTable
-              orders={
-                params.get("order")
-                  ? orders.filter((order) => order._id === params.get("order"))
-                  : orders
-              }
+              orders={shownOrders}
               onStatus={updateOrder}
               updatingOrders={updatingOrders}
             />
-            {params.get("order") && (
+            {detailOrder && (
               <Link className="tool-back" to="/admin?tab=orders">
                 Xem tất cả đơn hàng →
               </Link>
@@ -1000,40 +1105,11 @@ export default function Admin() {
           </section>
         )}
         {tab === "analytics" && (
-          <section className="admin-card admin-full">
-            <CardTitle title="Thống kê kinh doanh" />
-            {analytics ? (
-              <>
-                <p>
-                  Toàn bộ thời gian · Doanh thu gồm phí giao hàng, sau giảm giá;
-                  chỉ tính đơn đã thanh toán và chưa hủy
-                </p>
-                <div className="admin-stats">
-                  <Stat
-                    icon={<ShoppingBag />}
-                    label="Tổng đơn hàng"
-                    value={String(analytics.commerce?.totalOrders || 0)}
-                    note="Tất cả trạng thái"
-                  />
-                  <Stat
-                    icon={<BarChart3 />}
-                    label="Doanh thu đã thanh toán"
-                    value={money(analytics.commerce?.revenue || 0)}
-                    note={`${analytics.commerce?.revenueOrders || 0} đơn được ghi nhận`}
-                  />
-                  <Stat
-                    icon={<PackageCheck />}
-                    label="Giá trị trung bình đơn"
-                    value={money(analytics.commerce?.averageOrderValue || 0)}
-                    note="Trên đơn ghi nhận doanh thu"
-                  />
-                  <Stat
-                    icon={<Boxes />}
-                    label="Tổng tồn kho"
-                    value={String(analytics.commerce?.inventory?.units || 0)}
-                    note={`${analytics.commerce?.inventory?.lowStock || 0} sản phẩm còn ≤ 5; ${analytics.commerce?.inventory?.soldOut || 0} hết hàng`}
-                  />
-                </div>
+          <>
+            <AdminReports key="analytics" />
+            {analytics && (
+              <details className="admin-card mira-report-history">
+                <summary>Thống kê toàn thời gian</summary>
                 <div className="commerce-reports">
                   <section>
                     <h3>Đơn hàng theo trạng thái</h3>
@@ -1041,20 +1117,20 @@ export default function Admin() {
                       <div className="report-row" key={status}>
                         <span>{label}</span>
                         <b>
-                          {analytics.commerce?.statusCounts?.find(
-                            (row: any) => row._id === status,
-                          )?.count || 0}
+                          {analytics.commerce.statusCounts.find(
+                            (row) => row._id === status,
+                          )?.count ?? 0}
                         </b>
                       </div>
                     ))}
                   </section>
                   <section>
-                    <h3>Doanh thu theo tháng</h3>
+                    <h3>Tiền thu theo tháng</h3>
                     <small>
-                      12 tháng tạo đơn gần nhất có doanh thu · Giờ Việt Nam
+                      12 tháng có giao dịch gần nhất · Bao gồm phí giao hàng
                     </small>
-                    {analytics.commerce?.monthlyRevenue?.length ? (
-                      analytics.commerce.monthlyRevenue.map((row: any) => (
+                    {analytics.commerce.monthlyRevenue.length ? (
+                      analytics.commerce.monthlyRevenue.map((row) => (
                         <div className="report-row" key={row._id}>
                           <span>
                             {row._id} · {row.orders} đơn
@@ -1063,63 +1139,42 @@ export default function Admin() {
                         </div>
                       ))
                     ) : (
-                      <p>Chưa có doanh thu</p>
-                    )}
-                  </section>
-                  <section>
-                    <h3>Sản phẩm bán chạy</h3>
-                    <small>
-                      Theo số lượng trong đơn đã hoàn tất · Doanh số sản phẩm
-                      trước voucher và phí giao hàng
-                    </small>
-                    {analytics.commerce?.bestSellers?.length ? (
-                      analytics.commerce.bestSellers.map((row: any) => (
-                        <div className="report-row" key={row._id}>
-                          <span>
-                            {row.name} · {row.quantity} SP
-                          </span>
-                          <b>{money(row.revenue)}</b>
-                        </div>
-                      ))
-                    ) : (
-                      <p>Chưa có đơn hoàn tất</p>
+                      <p>Chưa có giao dịch đã thanh toán.</p>
                     )}
                   </section>
                 </div>
-              </>
-            ) : (
-              <p role="status">
-                Chưa tải được thống kê. Vui lòng tải lại trang
-              </p>
+              </details>
             )}
-            <h3>Hiệu quả hệ thống thông minh</h3>
-            <div className="admin-stats">
-              <Stat
-                icon={<BarChart3 />}
-                label="Lượt tương tác"
-                value={String(analytics?.events || 0)}
-                note="Dữ liệu hành vi đã ghi nhận"
-              />
-              <Stat
-                icon={<Gem />}
-                label="Lượt gợi ý sản phẩm"
-                value={String(analytics?.recommendations || 0)}
-                note={`CTR ${((analytics?.recommendationCTR || 0) * 100).toFixed(1)}%`}
-              />
-              <Stat
-                icon={<Users />}
-                label="Lượt tư vấn AI"
-                value={String(analytics?.aiConversations || 0)}
-                note="Lượt tư vấn Gemini"
-              />
-              <Stat
-                icon={<PackageCheck />}
-                label="Đơn đã thanh toán"
-                value={String(analytics?.paidOrders || 0)}
-                note={`${analytics?.paymentMismatches || 0} giao dịch cần đối soát`}
-              />
-            </div>
-          </section>
+            <section className="admin-card admin-full mira-report-system">
+              <h3>Hiệu quả hệ thống thông minh</h3>
+              <div className="admin-stats">
+                <Stat
+                  icon={<BarChart3 />}
+                  label="Lượt tương tác"
+                  value={String(analytics?.events || 0)}
+                  note="Dữ liệu hành vi đã ghi nhận"
+                />
+                <Stat
+                  icon={<Gem />}
+                  label="Lượt gợi ý sản phẩm"
+                  value={String(analytics?.recommendations || 0)}
+                  note={`CTR ${((analytics?.recommendationCTR || 0) * 100).toFixed(1)}%`}
+                />
+                <Stat
+                  icon={<Users />}
+                  label="Lượt tư vấn AI"
+                  value={String(analytics?.aiConversations || 0)}
+                  note="Lượt tư vấn Gemini"
+                />
+                <Stat
+                  icon={<PackageCheck />}
+                  label="Đơn đã thanh toán"
+                  value={String(analytics?.paidOrders || 0)}
+                  note={`${analytics?.paymentMismatches || 0} giao dịch cần đối soát`}
+                />
+              </div>
+            </section>
+          </>
         )}
       </section>
 

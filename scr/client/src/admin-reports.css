@@ -1,0 +1,360 @@
+.mira-reports {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  margin-bottom: 16px;
+  --report-primary: #93564d;
+  --report-secondary: #75617c;
+}
+.mira-reports :is(h2, h3),
+.mira-admin-work h3 {
+  margin: 0;
+  color: var(--ink);
+}
+.mira-reports h2 {
+  font-size: 1.28rem;
+}
+.mira-reports h3,
+.mira-admin-work h3 {
+  font-size: 1rem;
+  line-height: 1.4;
+}
+.mira-report-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.mira-report-heading p,
+.mira-report-note,
+.mira-report-message {
+  color: var(--muted);
+  font-size: 0.82rem;
+  line-height: 1.55;
+}
+.mira-report-heading p {
+  margin: 6px 0 0;
+}
+.mira-report-note {
+  margin: 12px 0 0;
+}
+.mira-report-link,
+.mira-admin-shortcuts a {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 38px;
+  color: #78443c;
+  font: inherit;
+  font-size: 0.83rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+button.mira-report-link {
+  background: var(--cream);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 0 10px;
+  cursor: pointer;
+}
+.mira-report-link:hover,
+.mira-admin-shortcuts a:hover {
+  text-decoration: underline;
+}
+.mira-report-controls {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.mira-report-controls label {
+  display: grid;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+.mira-reports select,
+.mira-admin-filter {
+  min-height: 39px;
+  max-width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 6px 10px;
+  background: var(--white);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.82rem;
+}
+.mira-report-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin: 16px 0 20px;
+}
+.mira-report-metrics button {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  min-width: 0;
+  text-align: left;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--cream);
+  padding: 12px;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+.mira-report-metrics button[aria-pressed="true"] {
+  background: #f8ebe8;
+  border-color: var(--rose);
+  box-shadow: inset 0 2px var(--report-primary);
+}
+.mira-report-metrics button > span,
+.mira-report-metrics small,
+.mira-report-products small {
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+.mira-report-metrics strong,
+.mira-report-inventory strong {
+  font-size: clamp(0.96rem, 1.65vw, 1.36rem);
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.mira-report-metrics small {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.mira-report-metrics small svg,
+.mira-admin-shortcuts svg {
+  flex-shrink: 0;
+}
+.mira-report-metrics .mira-report-up {
+  color: #386650;
+}
+.mira-report-metrics .mira-report-down {
+  color: #993f3b;
+}
+.mira-report-readout {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 5px 16px;
+  padding: 12px 0;
+  color: var(--muted);
+  font-size: 0.76rem;
+}
+.mira-report-readout > span {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+}
+.mira-report-readout i {
+  width: 12px;
+  border-top: 2px solid var(--report-primary);
+}
+.mira-report-readout i.is-secondary {
+  border-top: 2px dashed var(--report-secondary);
+}
+.mira-report-readout b,
+.mira-report-products b {
+  color: var(--ink);
+}
+.mira-report-plot {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 6px 8px;
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+.mira-report-axis {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  text-align: right;
+}
+.mira-report-canvas {
+  position: relative;
+  height: clamp(138px, 19vw, 208px);
+}
+.mira-report-canvas svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.mira-report-gridline,
+.mira-report-guide,
+.mira-report-line,
+.mira-report-point {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+}
+.mira-report-gridline {
+  stroke: var(--line);
+}
+.mira-report-guide {
+  stroke: var(--rose);
+  opacity: 0.55;
+}
+.mira-report-line,
+.mira-report-point {
+  stroke: var(--report-primary);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.mira-report-point {
+  stroke-width: 7;
+}
+.is-secondary .mira-report-line,
+.is-secondary .mira-report-point {
+  stroke: var(--report-secondary);
+}
+.is-secondary .mira-report-line {
+  stroke-dasharray: 5 4;
+}
+.mira-report-scrubber {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: crosshair;
+}
+.mira-report-canvas:focus-within {
+  outline: 2px solid var(--report-primary);
+  outline-offset: 3px;
+}
+.mira-report-dates {
+  grid-column: 2;
+  display: flex;
+  justify-content: space-between;
+}
+.mira-report-details,
+.mira-report-inventory {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  gap: 16px;
+}
+.mira-report-details.is-overview {
+  grid-template-columns: minmax(0, 1fr);
+}
+.mira-report-inventory {
+  grid-column: 1 / -1;
+}
+.mira-report-inventory strong {
+  display: block;
+  margin-top: 8px;
+}
+.mira-report-products {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.mira-report-products li {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+  font-size: 0.82rem;
+}
+.mira-report-products img {
+  display: block;
+  width: 42px;
+  height: 42px;
+  border-radius: 7px;
+  background: var(--cream);
+  object-fit: cover;
+}
+.mira-report-products li > span {
+  overflow-wrap: anywhere;
+}
+.mira-report-products li > div {
+  text-align: right;
+}
+.mira-report-products small {
+  display: block;
+}
+.mira-report-system {
+  margin-top: 16px;
+}
+.mira-report-history summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.mira-report-history .commerce-reports {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 285px), 1fr));
+  margin-top: 14px;
+}
+.mira-admin-work {
+  min-width: 0;
+}
+.mira-admin-shortcuts,
+.mira-admin-queues {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 135px), 1fr));
+  gap: 8px;
+}
+.mira-admin-shortcuts {
+  margin-bottom: 18px;
+}
+.mira-admin-queues {
+  margin-top: 10px;
+}
+.mira-admin-shortcuts a,
+.mira-admin-queues a {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 10px;
+  background: var(--cream);
+}
+.mira-admin-queues a {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink);
+  font-size: 0.82rem;
+  text-decoration: none;
+}
+.mira-admin-queues a:hover {
+  border-color: var(--rose);
+}
+.mira-admin-filter {
+  flex-shrink: 0;
+}
+@media (max-width: 1050px) {
+  .mira-report-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 760px) {
+  .mira-report-details,
+  .mira-report-inventory {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 420px) {
+  .mira-report-metrics button {
+    padding: 9px;
+  }
+  .mira-report-products li {
+    grid-template-columns: 34px minmax(0, 1fr) auto;
+    gap: 6px;
+  }
+  .mira-report-products img {
+    width: 34px;
+    height: 34px;
+  }
+  .mira-report-products b {
+    font-size: 0.76rem;
+  }
+}

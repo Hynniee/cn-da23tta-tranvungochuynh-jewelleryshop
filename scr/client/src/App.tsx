@@ -14,7 +14,6 @@ import Checkout from "./pages/Checkout";
 import ThankYou from "./pages/ThankYou";
 import Auth from "./pages/Auth";
 import Account from "./pages/Account";
-import Admin from "./pages/Admin";
 import Advisor from "./pages/Advisor";
 import Recommendations from "./pages/Recommendations";
 import DiamondDSS from "./pages/DiamondDSS";
@@ -65,7 +64,11 @@ const router = createBrowserRouter([
       },
     ],
   },
-  { path: "/admin", element: <Admin /> },
+  {
+    path: "/admin",
+    lazy: async () => ({ Component: (await import("./pages/Admin")).default }),
+    hydrateFallbackElement: <p role="status">Đang tải trang quản trị…</p>,
+  },
 ]);
 export default function App() {
   return <RouterProvider router={router} />;
