@@ -65,6 +65,7 @@ export default function Footer() {
         </div>
         <div>
           <b>KHÁM PHÁ MIRA</b>
+          <Link to="/about">Về MIRA</Link>
           <p>Khám phá các thiết kế trong bộ sưu tập hiện tại</p>
           <a href="/shop">Xem bộ sưu tập →</a>
         </div>

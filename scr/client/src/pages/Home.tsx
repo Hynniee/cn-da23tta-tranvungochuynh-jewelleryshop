@@ -109,9 +109,9 @@ export default function Home() {
             <Link to="/products" className="gold-btn">
               Khám phá bộ sưu tập <ArrowRight size={15} />
             </Link>
-            <a href="#atelier" className="ghost-btn">
+            <Link to="/about" className="ghost-btn">
               Về MIRA
-            </a>
+            </Link>
           </div>
         </div>
         <div className="hero-values">
@@ -312,9 +312,9 @@ export default function Home() {
               <small>Hồ sơ giám định và thông tin sản phẩm rõ ràng</small>
             </div>
           </div>
-          <a href="/about">
+          <Link to="/about">
             Tìm hiểu về MIRA <ArrowRight size={14} />
-          </a>
+          </Link>
         </div>
       </section>
       <section className="home-testimonials home-section">

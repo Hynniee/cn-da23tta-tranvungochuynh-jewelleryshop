@@ -20,7 +20,8 @@ import DiamondDSS from "./pages/DiamondDSS";
 import DiamondDetail from "./pages/DiamondDetail";
 import Appointment from "./pages/Appointment";
 import AppointmentConfirmation from "./pages/AppointmentConfirmation";
-import { About, Wishlist } from "./pages/Simple";
+import About from "./pages/About";
+import { Wishlist } from "./pages/Simple";
 const router = createBrowserRouter([
   {
     element: <Layout />,
