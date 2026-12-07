@@ -145,8 +145,39 @@
   max-height: 230px;
   overflow-y: auto;
   border: 1px solid #e2d9c8;
-  padding: 12px;
+  padding: 6px 10px;
   margin: 10px 0;
+}
+.promotion-product-row {
+  display: flex;
+  min-height: 52px;
+  padding: 6px 2px;
+  border-bottom: 1px solid #f0ece5;
+  cursor: pointer;
+}
+.promotion-product-row:last-child {
+  border-bottom: 0;
+}
+.promotion-product-image {
+  flex: 0 0 40px;
+  width: 40px;
+  height: 40px;
+  object-fit: cover;
+  border-radius: 3px;
+  background: #f5f2ec;
+}
+.promotion-product-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.promotion-product-price {
+  flex: 0 0 auto;
+  color: #8d692f;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
 }
 .promotion-actions {
   display: flex;

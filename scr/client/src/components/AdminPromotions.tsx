@@ -1,6 +1,7 @@
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { request } from "../lib/api";
 import { notify } from "../lib/notifications";
+import Image from "./Image";
 
 type Kind = "voucher" | "discount" | "flash_sale";
 type Promotion = {
@@ -45,7 +46,13 @@ const money = (value: number) => value.toLocaleString("vi-VN") + "₫";
 export default function AdminPromotions({
   products,
 }: {
-  products: { _id: string; name: string }[];
+  products: {
+    _id: string;
+    name: string;
+    price: number;
+    salePrice?: number;
+    images?: string[];
+  }[];
 }) {
   const [list, setList] = useState<Promotion[]>([]);
   const [kind, setKind] = useState<Kind>("voucher");
@@ -366,7 +373,10 @@ export default function AdminPromotions({
                               .includes(search.toLocaleLowerCase("vi")),
                           )
                           .map((p) => (
-                            <label className="promotion-checkbox" key={p._id}>
+                            <label
+                              className="promotion-checkbox promotion-product-row"
+                              key={p._id}
+                            >
                               <input
                                 type="checkbox"
                                 checked={form.productIds.includes(p._id)}
@@ -381,7 +391,18 @@ export default function AdminPromotions({
                                   })
                                 }
                               />
-                              {p.name}
+                              <Image
+                                className="promotion-product-image"
+                                src={p.images?.[0] || "/placeholder.svg"}
+                                alt={p.name}
+                                loading="lazy"
+                              />
+                              <span className="promotion-product-name">
+                                {p.name}
+                              </span>
+                              <span className="promotion-product-price">
+                                {money(p.salePrice ?? p.price)}
+                              </span>
                             </label>
                           ))}
                       </div>
