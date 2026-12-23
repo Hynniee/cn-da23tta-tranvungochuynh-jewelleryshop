@@ -170,7 +170,14 @@ try {
     name: "Test Customer",
     email: "buyer@example.com",
     password: "Test123456",
+    privacyAccepted: true,
   };
+  const withoutConsent = await api("/auth/register", {
+    method: "POST",
+    body: { ...credentials, privacyAccepted: false },
+    status: 400,
+  });
+  assert.equal(withoutConsent.code, "PRIVACY_CONSENT_REQUIRED");
   await api("/auth/register", {
     method: "POST",
     body: { ...credentials, password: "123" },
@@ -290,7 +297,11 @@ try {
     total: 1,
     paymentMethod: "COD",
   };
-  await api("/orders", { method: "POST", body, status: 401 });
+  await api("/orders", {
+    method: "POST",
+    body: { ...body, customer: { ...customer, email: "" } },
+    status: 400,
+  });
   await api("/orders", {
     method: "POST",
     body: { ...body, items: [] },
@@ -811,7 +822,7 @@ try {
     .getByLabel("Địa chỉ cụ thể", { exact: true })
     .fill(customer.addressLine);
   await page.getByRole("button", { name: /XÁC NHẬN ĐƠN HÀNG/ }).click();
-  await page.waitForURL("**/account");
+  await page.waitForURL(/\/account(?:\?|$)/);
   check(
     (await api("/orders/mine", { token })).length === 4,
     "browser checkout creates order and navigates to account",
@@ -887,7 +898,7 @@ try {
     .getByLabel("Địa chỉ cụ thể", { exact: true })
     .fill(customer.addressLine);
   await page.getByRole("button", { name: /XÁC NHẬN ĐƠN HÀNG/ }).click();
-  await page.waitForURL("**/account");
+  await page.waitForURL(/\/account(?:\?|$)/);
   check(
     (await api("/orders/mine", { token: other.token })).some((o) =>
       o.items.some((i) => i.name === "Bông tai ngọc trai Nacre"),

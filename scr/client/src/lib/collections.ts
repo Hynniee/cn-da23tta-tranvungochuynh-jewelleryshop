@@ -13,7 +13,7 @@ export const collections: Record<
   cuoi: {
     title: "Trang sức cưới",
     description: "Nhẫn cưới và thiết kế cầu hôn dành cho lời hứa đồng hành",
-    note: "Chọn size tại trang sản phẩm hoặc đặt lịch để được tư vấn và đo size trực tiếp",
+    note: "Chọn kích cỡ tại trang sản phẩm hoặc đặt lịch để được tư vấn và đo kích cỡ trực tiếp",
   },
   bac: {
     title: "Trang sức bạc 925",

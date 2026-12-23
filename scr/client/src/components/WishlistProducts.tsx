@@ -26,7 +26,8 @@ export default function WishlistProducts() {
       });
     const update = () => setIds(getWishlist());
     const syncStorage = (event: StorageEvent) => {
-      if (event.key === "mira_wishlist" || event.key === null) update();
+      if (event.key?.startsWith("mira_wishlist") || event.key === null)
+        update();
     };
     window.addEventListener("wishlistchange", update);
     window.addEventListener("storage", syncStorage);
@@ -53,9 +54,7 @@ export default function WishlistProducts() {
           </button>
         </div>
       )}
-      {!loading && !error && !shown.length && (
-        <p>Chưa có sản phẩm yêu thích</p>
-      )}
+      {!loading && !error && !shown.length && <p>Chưa có sản phẩm yêu thích</p>}
       <Link className="btn" to="/shop">
         Khám phá sản phẩm
       </Link>

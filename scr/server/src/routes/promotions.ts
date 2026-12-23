@@ -7,6 +7,7 @@ import {
 import * as controller from "../controllers/promotions.controller.js";
 const router = Router();
 router.use(requireDatabase);
+router.get("/available", controller.available);
 router.post("/quote", controller.quote);
 router.use(auth, admin);
 router.get("/", controller.list);

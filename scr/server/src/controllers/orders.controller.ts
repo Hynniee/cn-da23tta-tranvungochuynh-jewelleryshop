@@ -1,3 +1,4 @@
+import Payment from "../models/Payment.js";
 import {
   reserveInventory,
   restoreInventory,
@@ -19,6 +20,10 @@ export const createOrder: RequestHandler = async (req: AuthRequest, res) => {
   const { items, paymentMethod, addressId } = req.body;
   let customer = req.body.customer;
   if (addressId != null) {
+    if (!req.user)
+      return res
+        .status(401)
+        .json({ message: "Vui lòng đăng nhập để dùng địa chỉ đã lưu" });
     if (typeof addressId !== "string" || !addressId || addressId.length > 100)
       return res.status(400).json({ message: "Địa chỉ đã lưu không hợp lệ" });
     const user = await User.findById(req.user!.id)
@@ -50,17 +55,23 @@ export const createOrder: RequestHandler = async (req: AuthRequest, res) => {
     return res.status(400).json({ message: "Thông tin đơn hàng không hợp lệ" });
   }
   if (typeof customer.name !== "string" || !customer.name.trim())
+    return res.status(400).json({ message: "Vui lòng nhập họ tên người nhận" });
+  if (
+    typeof customer.phone !== "string" ||
+    !/^0\d{9}$/.test(customer.phone.trim())
+  )
     return res
       .status(400)
-      .json({ message: "Vui lòng nhập họ tên người nhận" });
-  if (typeof customer.phone !== "string" || !customer.phone.trim())
-    return res
-      .status(400)
-      .json({ message: "Vui lòng nhập số điện thoại người nhận" });
+      .json({ message: "Số điện thoại phải gồm 10 chữ số, bắt đầu bằng 0" });
   if (customer.email != null && typeof customer.email !== "string")
     return res
       .status(400)
       .json({ message: "Email không hợp lệ. Bạn có thể để trống trường này" });
+  if (
+    (!req.user || customer.email?.trim()) &&
+    !/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(customer.email?.trim() || "")
+  )
+    return res.status(400).json({ message: "Vui lòng nhập email hợp lệ" });
   const deliveryAddress = shippingAddress(customer);
   if (paymentMethod === "BANK_QR" && !bankTransferAvailable())
     return res.status(503).json({
@@ -103,6 +114,9 @@ export const createOrder: RequestHandler = async (req: AuthRequest, res) => {
     throw new PromotionError(
       "Đơn hàng miễn phí không cần chuyển khoản. Vui lòng chọn thanh toán khi nhận hàng",
     );
+  const newsletterVoucher =
+    voucher?.singleUse && voucher.discount > 0 ? voucher.id : undefined;
+  if (newsletterVoucher) await Order.init();
   const reserved: { id: string; size: string; quantity: number }[] = [];
   try {
     for (const { id, size, quantity } of quantities.values()) {
@@ -116,11 +130,14 @@ export const createOrder: RequestHandler = async (req: AuthRequest, res) => {
     }
     const order = await Order.create({
       orderCode: `MIRA${randomUUID().replaceAll("-", "").slice(0, 16).toUpperCase()}`,
-      user: req.user!.id,
+      user: req.user?.id,
       customer: {
         name: customer.name.trim(),
         phone: customer.phone.trim(),
-        email: typeof customer.email === "string" ? customer.email.trim() : "",
+        email:
+          typeof customer.email === "string"
+            ? customer.email.trim().toLowerCase()
+            : "",
         ...deliveryAddress,
         note: String(customer.note || "").slice(0, 1000),
       },
@@ -129,6 +146,7 @@ export const createOrder: RequestHandler = async (req: AuthRequest, res) => {
       shippingFee,
       discountTotal,
       voucher,
+      ...(newsletterVoucher ? { newsletterVoucher } : {}),
       total,
       paymentMethod,
       paymentStatus: paymentMethod === "BANK_QR" ? "PENDING" : "UNPAID",
@@ -142,6 +160,19 @@ export const createOrder: RequestHandler = async (req: AuthRequest, res) => {
         restoreInventory(id, size, quantity),
       ),
     );
+    if (
+      newsletterVoucher &&
+      error instanceof Error &&
+      "code" in error &&
+      error.code === 11000 &&
+      "keyPattern" in error &&
+      error.keyPattern &&
+      typeof error.keyPattern === "object" &&
+      "newsletterVoucher" in error.keyPattern
+    )
+      return res
+        .status(409)
+        .json({ message: "Voucher chào mừng đã được sử dụng" });
     if (error instanceof Error && "status" in error && error.status === 409)
       return res.status(409).json({ message: error.message });
     throw error;
@@ -208,6 +239,15 @@ const updateStatus = async (
     { _id: id, status: before.status, paymentStatus: before.paymentStatus },
     {
       status: req.body.status,
+      ...(req.body.status === "cancelled"
+        ? {
+            cancelledBy: customerCancel ? "customer" : "admin",
+            cancelReason:
+              typeof req.body.reason === "string"
+                ? req.body.reason.trim().slice(0, 300)
+                : "",
+          }
+        : {}),
       ...(manualPaymentConfirmation
         ? {
             paymentStatus: "PAID",
@@ -251,3 +291,54 @@ const updateStatus = async (
   res.json(after);
 };
 export { updateStatus };
+
+export const recordRefund: RequestHandler = async (req: AuthRequest, res) => {
+  const reference =
+    typeof req.body.reference === "string" ? req.body.reference.trim() : "";
+  if (reference.length < 3 || reference.length > 120)
+    return res
+      .status(400)
+      .json({ message: "Nhập mã giao dịch hoàn tiền từ 3 đến 120 ký tự." });
+  const filter = {
+    _id: req.params.id,
+    status: "cancelled",
+    paymentStatus: "PAID",
+    paymentMethod: "BANK_QR",
+  };
+  const before = await Order.findOne(filter).lean();
+  if (!before)
+    return res
+      .status(409)
+      .json({
+        message:
+          "Chỉ xác nhận hoàn tiền cho đơn chuyển khoản đã thanh toán và đã hủy.",
+      });
+  const after = await Order.findOneAndUpdate(
+    filter,
+    {
+      $set: {
+        paymentStatus: "REFUNDED",
+        refundReference: reference,
+        refundedAt: new Date(),
+        refundedBy: req.user!.id,
+      },
+    },
+    { new: true },
+  );
+  if (!after)
+    return res.status(409).json({ message: "Đơn đã thay đổi. Hãy tải lại." });
+  await audit(
+    req.user?.id,
+    "RECORD_REFUND",
+    "Order",
+    after.id,
+    before,
+    after,
+    req.ip,
+  );
+  await Payment.updateOne(
+    { order: after._id },
+    { $set: { status: "REFUNDED" } },
+  );
+  res.json(after);
+};

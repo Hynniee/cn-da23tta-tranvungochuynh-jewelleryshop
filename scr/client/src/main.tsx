@@ -23,6 +23,47 @@ import "./type-system.css";
 import "./ui-consistency.css";
 import "./services.css";
 import "./home-highlights.css";
+import "./newsletter.css";
+import "./store-updates.css";
+import "@fontsource/noto-serif/latin-400.css";
+import "@fontsource/noto-serif/vietnamese-400.css";
+import "@fontsource/noto-serif/latin-400-italic.css";
+import "@fontsource/noto-serif/vietnamese-400-italic.css";
+import "./maison.css";
+document.addEventListener(
+  "invalid",
+  (event) => {
+    const field = event.target;
+    if (!(
+      field instanceof HTMLInputElement ||
+      field instanceof HTMLSelectElement ||
+      field instanceof HTMLTextAreaElement
+    ))
+      return;
+    field.setCustomValidity("");
+    const v = field.validity;
+    if (v.valueMissing)
+      field.setCustomValidity(
+        field instanceof HTMLSelectElement
+          ? "Vui lòng chọn một mục."
+          : field instanceof HTMLInputElement && field.type === "checkbox"
+            ? "Vui lòng đánh dấu để tiếp tục."
+            : "Vui lòng nhập thông tin này.",
+      );
+    else if (v.typeMismatch && field.type === "email")
+      field.setCustomValidity("Vui lòng nhập địa chỉ email hợp lệ.");
+    else if (
+      v.patternMismatch &&
+      field instanceof HTMLInputElement &&
+      field.pattern === "0[0-9]{9}"
+    )
+      field.setCustomValidity("Số điện thoại gồm 10 chữ số, bắt đầu bằng 0.");
+    field.addEventListener("input", () => field.setCustomValidity(""), {
+      once: true,
+    });
+  },
+  true,
+);
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <App />

@@ -1,6 +1,7 @@
 import { sizeInventory } from "./inventory.service.js";
 import mongoose from "mongoose";
 import Promotion from "../models/Promotion.js";
+import Order from "../models/Order.js";
 import Product from "../models/Product.js";
 import { catalogProduct } from "./product-data.service.js";
 import { isGenericSize } from "./product-sizes.js";
@@ -77,7 +78,32 @@ export function promotionInput(input: any) {
     fail(
       "Mã voucher gồm 3–32 chữ cái không dấu, chữ số, dấu gạch ngang hoặc gạch dưới",
     );
+  const tiers = type === "voucher" ? (input.tiers ?? []) : [];
+  if (!Array.isArray(tiers) || tiers.length > 10) fail("Tối đa 10 cấp bổ sung");
+  let minimum = minSubtotal,
+    previous = value;
+  for (const tier of tiers) {
+    if (
+      !Number.isSafeInteger(tier?.minSubtotal) ||
+      tier.minSubtotal <= minimum ||
+      tier.minSubtotal > 1e12 ||
+      !Number.isSafeInteger(tier.value) ||
+      tier.value <= previous ||
+      tier.value > (discountType === "percent" ? 100 : 1e12)
+    )
+      fail(
+        "Ngưỡng đơn và mức giảm từng cấp phải tăng dần, phần trăm tối đa 100%",
+      );
+    minimum = tier.minSubtotal;
+    previous = tier.value;
+  }
   return {
+    tiers: tiers.map(
+      ({ minSubtotal, value }: { minSubtotal: number; value: number }) => ({
+        minSubtotal,
+        value,
+      }),
+    ),
     name: input.name.trim(),
     type,
     discountType,
@@ -87,6 +113,7 @@ export function promotionInput(input: any) {
     startsAt,
     endsAt,
     active: input.active,
+    discoverable: type === "voucher" && input.discoverable === true,
     allProducts: type === "voucher" || input.allProducts,
     productIds:
       type === "voucher" || input.allProducts
@@ -96,10 +123,13 @@ export function promotionInput(input: any) {
   };
 }
 export function discountAmount(amount: number, promotion: any) {
+  let value = promotion.value;
+  for (const tier of promotion.tiers || [])
+    if (amount >= tier.minSubtotal) value = tier.value;
   const reduction =
     promotion.discountType === "percent"
-      ? Math.floor((amount * promotion.value) / 100)
-      : promotion.value;
+      ? Math.floor((amount * value) / 100)
+      : value;
   return Math.max(
     0,
     Math.min(
@@ -258,7 +288,10 @@ export async function quoteOrder(
       code,
       active: true,
       startsAt: { $lte: now },
-      endsAt: { $gt: now },
+      $or: [
+        { endsAt: { $gt: now } },
+        { newsletterSubscriber: { $exists: true }, endsAt: null },
+      ],
     })
       .read(readPreference)
       .lean();
@@ -268,11 +301,19 @@ export async function quoteOrder(
       fail(
         `Voucher yêu cầu đơn từ ${promotion!.minSubtotal.toLocaleString("vi-VN")}₫`,
       );
+    const promotionId = String(promotion!._id);
+    const singleUse = Boolean(promotion!.newsletterSubscriber);
+    if (
+      singleUse &&
+      (await Order.exists({ newsletterVoucher: promotionId }).read("primary"))
+    )
+      fail("Voucher chào mừng đã được sử dụng");
     voucher = {
-      id: String(promotion!._id),
+      id: promotionId,
       code,
       name: promotion!.name,
       discount: discountAmount(subtotal, promotion),
+      ...(singleUse ? { singleUse: true } : {}),
     };
   }
   const shippingFee =

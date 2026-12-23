@@ -1,6 +1,10 @@
 import config from "../data/appointmentConfig.json" with { type: "json" };
 const emailPattern = new RegExp(config.emailPattern);
 
+export function appointmentStoreName(salonId: string, savedName: string) {
+  return config.salons.find((store) => store.id === salonId)?.name ?? savedName;
+}
+
 export function vietnamDate(date = new Date()): string {
   return new Date(date.getTime() + 7 * 60 * 60 * 1000)
     .toISOString()
@@ -32,7 +36,7 @@ export function validateAppointment(
     throw new Error("Vui lòng nhập địa chỉ email hợp lệ");
   if (!/^(?:0\d{9}|\+84\d{9})$/.test(phone))
     throw new Error("Vui lòng nhập số điện thoại Việt Nam hợp lệ");
-  if (!salon) throw new Error("Vui lòng chọn Salon");
+  if (!salon) throw new Error("Vui lòng chọn cửa hàng");
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !config.times.includes(time))
     throw new Error("Ngày hoặc khung giờ tư vấn không hợp lệ");
   const startsAt = new Date(`${date}T${time}:00${config.utcOffset}`);
@@ -80,7 +84,7 @@ export function appointmentEmail(appointment: AppointmentDetails) {
       "",
       "MIRA đã ghi nhận lịch tư vấn riêng của bạn",
       `Mã hẹn: ${appointment.code}`,
-      `Salon: ${appointment.salonName}`,
+      `Cửa hàng: ${appointmentStoreName(appointment.salonId, appointment.salonName)}`,
       `Thời gian: ${appointment.time}, ngày ${date} (giờ Việt Nam, UTC+7)`,
       `Họ tên: ${appointment.name}`,
       `Email: ${appointment.email}`,
@@ -89,8 +93,8 @@ export function appointmentEmail(appointment: AppointmentDetails) {
       `Ngân sách: ${appointment.budget}`,
       `Ghi chú: ${appointment.notes || "Không có"}`,
       "",
-      "Vui lòng giữ mã hẹn để cung cấp cho chuyên viên khi đến Salon",
-      "Cảm ơn bạn đã lựa chọn MIRA Private Salon",
+      "Vui lòng giữ mã hẹn để cung cấp cho chuyên viên khi đến cửa hàng",
+      "Cảm ơn bạn đã lựa chọn MIRA",
     ].join("\n"),
   };
 }

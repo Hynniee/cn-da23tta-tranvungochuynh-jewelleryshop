@@ -228,7 +228,11 @@ export default function SupportThread({
         >
           {conversation?.status === "resolved"
             ? "Đã xử lý · Gửi thêm để mở lại"
-            : "Đang hỗ trợ"}
+            : !admin &&
+                messages.length > 0 &&
+                messages[messages.length - 1]?.senderRole !== "admin"
+              ? "Đang chờ kết nối tư vấn viên…"
+              : "Đang hỗ trợ"}
         </span>
         <small>Tin nhắn được cập nhật tự động</small>
       </div>

@@ -1,7 +1,10 @@
 import { createHash, randomUUID } from "node:crypto";
 import type { RequestHandler } from "express";
 import Appointment from "../models/Appointment.js";
-import { validateAppointment } from "../services/appointment.service.js";
+import {
+  appointmentStoreName,
+  validateAppointment,
+} from "../services/appointment.service.js";
 import {
   mailConfigured,
   sendAppointmentEmail,
@@ -21,7 +24,7 @@ const publicBooking = (booking: Booking) => ({
   email: booking.email,
   phone: booking.phone,
   salonId: booking.salonId,
-  salonName: booking.salonName,
+  salonName: appointmentStoreName(booking.salonId, booking.salonName),
   date: booking.date,
   time: booking.time,
   startsAt: booking.startsAt,

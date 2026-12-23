@@ -8,10 +8,10 @@ export default function RingSizeTable({
   return (
     <div className="ring-size-table-wrap">
       <table className="ring-size-table">
-        <caption>Size nhẫn theo ni Việt Nam · Đơn vị: mm</caption>
+        <caption>Kích cỡ nhẫn theo ni Việt Nam · Đơn vị: mm</caption>
         <thead>
           <tr>
-            <th scope="col">Size (ni)</th>
+            <th scope="col">Kích cỡ (ni)</th>
             <th scope="col">Đường kính lòng nhẫn</th>
             <th scope="col">Chu vi trong</th>
           </tr>
@@ -49,7 +49,7 @@ export default function RingSizeTable({
         >
           bảng ni nhẫn DOJI
         </a>
-        . Size có thể khác giữa các hãng và kiểu nhẫn
+        . Kích cỡ có thể khác giữa các hãng và kiểu nhẫn
       </p>
     </div>
   );

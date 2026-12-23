@@ -10,12 +10,21 @@ export default function Advisor() {
   const [manual, setManual] = useState(false),
     [weights, setWeights] = useState<Record<string, number>>(defaultWeights);
   const { data, busy, error, send, reset } = useAdvisorConversation();
+  const savedWeights =
+    data?.mode === "advisor" ? data.intent.weights : undefined;
   useEffect(() => {
-    if (!data || data.conversationReset) {
-      setManual(false);
-      setWeights({ ...defaultWeights });
-    }
-  }, [data?.conversationId, data?.conversationReset]);
+    setManual(Boolean(savedWeights));
+    setWeights(
+      savedWeights
+        ? Object.fromEntries(
+            Object.keys(defaultWeights).map((key) => [
+              key,
+              savedWeights[key] ?? 0,
+            ]),
+          )
+        : { ...defaultWeights },
+    );
+  }, [data?.conversationId, savedWeights]);
   async function submit(event: FormEvent) {
     event.preventDefault();
     try {
@@ -132,11 +141,12 @@ export default function Advisor() {
       </div>
       {!!data?.products?.length && (
         <section className="smart-result advisor-products-result">
-          <h2>Top-{data.products.length} theo DSS</h2>
-          <p>
-            Điểm thể hiện mức phù hợp theo tiêu chí, không phải xác suất hài
-            lòng
-          </p>
+          <h2>
+            {data.alternativeProducts
+              ? "Mẫu thay thế trong ngân sách"
+              : `${data.products.length} lựa chọn theo điểm DSS`}
+          </h2>
+          <p>Điểm trên 100 thể hiện mức phù hợp theo tiêu chí bạn đã chọn.</p>
           <div className="smart-products">
             {data.products.map((product: any) => (
               <article key={product._id}>
@@ -146,6 +156,11 @@ export default function Advisor() {
                     alt={product.name}
                   />
                   <b>{product.name}</b>
+                  <span>
+                    {[product.material, product.stone]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </span>
                   <span>
                     {Number(product.salePrice ?? product.price).toLocaleString(
                       "vi-VN",

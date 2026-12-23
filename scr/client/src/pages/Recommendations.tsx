@@ -80,7 +80,7 @@ export default function Recommendations() {
             <span>
               {Number(p.salePrice ?? p.price).toLocaleString("vi-VN")}₫
             </span>
-            <strong>Phù hợp {p.score}%</strong>
+            <strong>{p.score}/100 điểm DSS</strong>
           </Link>
         ))}
       </div>

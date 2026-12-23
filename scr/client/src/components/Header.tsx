@@ -1,3 +1,6 @@
+import { request } from "../lib/api";
+import type { Product } from "../types/product";
+import Image from "./Image";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import {
   CalendarDays,
@@ -21,10 +24,62 @@ export default function Header() {
   const headerRef = useRef<HTMLElement>(null);
   const menuButton = useRef<HTMLButtonElement>(null);
   const [search, setSearch] = useState("");
+  const [preview, setPreview] = useState(false);
+  const [hits, setHits] = useState<Product[]>([]);
+  useEffect(() => {
+    setHits([]);
+    if (!preview || !search.trim()) return;
+    const abort = new AbortController();
+    const timer = setTimeout(
+      () =>
+        request("/products?search=" + encodeURIComponent(search.trim()), {
+          signal: abort.signal,
+        })
+          .then((rows) => {
+            if (!abort.signal.aborted) setHits(rows.slice(0, 5));
+          })
+          .catch(() => {}),
+      250,
+    );
+    return () => {
+      clearTimeout(timer);
+      abort.abort();
+    };
+  }, [preview, search]);
+  const results = preview && search.trim() && (
+    <div className="search-preview">
+      {hits.map((p) => (
+        <Link
+          key={p._id}
+          to={"/product/" + p.slug}
+          onClick={() => setPreview(false)}
+        >
+          <Image src={p.images?.[0]} />
+          <span>
+            {p.name}
+            <small>
+              {p.material} · {(p.salePrice ?? p.price).toLocaleString("vi-VN")}₫
+            </small>
+          </span>
+        </Link>
+      ))}
+      <button type="submit">Xem kết quả cho “{search}” →</button>
+    </div>
+  );
+  const searchEvents = {
+    onFocus: () => setPreview(true),
+    onBlur: (e: React.FocusEvent<HTMLFormElement>) => {
+      if (!e.currentTarget.contains(e.relatedTarget as Node)) setPreview(false);
+    },
+    onKeyDown: (e: React.KeyboardEvent) => {
+      if (e.key === "Escape") setPreview(false);
+    },
+  };
   const location = useLocation();
   const navigate = useNavigate();
   const submitSearch = (event: React.FormEvent) => {
     event.preventDefault();
+    setPreview(false);
     setMenuOpen(false);
     setOpenMenu(null);
     navigate(
@@ -51,6 +106,7 @@ export default function Header() {
   }, []);
   useEffect(() => {
     setMenuOpen(false);
+    setPreview(false);
     setOpenMenu(null);
   }, [location.pathname, location.search]);
   useEffect(() => {
@@ -115,11 +171,11 @@ export default function Header() {
     <>
       <div className="lux-topbar">
         <span>◈ Miễn phí vận chuyển cho đơn từ 2.000.000₫</span>
-        <span>
-          <Gem size={13} /> Vàng · Bạc 925 · Ngọc trai · Đá quý
-        </span>
+        <Link to="/track" className="track-link">
+          Tra cứu đơn hàng
+        </Link>
         <Link to="/appointments" className="salon-booking-link">
-          <CalendarDays size={13} /> Đặt lịch tư vấn tại salon
+          <CalendarDays size={13} /> Đặt lịch tư vấn tại cửa hàng
         </Link>
       </div>
       {menuOpen && (
@@ -152,8 +208,11 @@ export default function Header() {
         }}
       >
         <Link className="lux-logo" to="/">
-          <b>MIRA</b>
-          <span>FINE JEWELRY · ATELIER</span>
+          <b>
+            <img src="/mira-mark.svg" width="30" height="26" alt="" />
+            MIRA
+          </b>
+          <span>FINE JEWELRY</span>
         </Link>
         <nav
           id="primary-navigation"
@@ -169,6 +228,7 @@ export default function Header() {
           <form
             className="header-mobile-search"
             role="search"
+            {...searchEvents}
             onSubmit={submitSearch}
           >
             <Search size={18} aria-hidden="true" />
@@ -176,11 +236,15 @@ export default function Header() {
               aria-label="Tìm trang sức trong menu"
               placeholder="Tìm trang sức, chất liệu…"
               value={search}
-              onChange={(event) => setSearch(event.target.value)}
+              onChange={(event) => {
+                setPreview(true);
+                setSearch(event.target.value);
+              }}
             />
             <button type="submit" aria-label="Tìm sản phẩm trong menu">
               Tìm
             </button>
+            {menuOpen && results}
           </form>
           <NavLink to="/" end>
             Trang chủ
@@ -264,14 +328,14 @@ export default function Header() {
                 description: "Quy trình và thông tin cần chuẩn bị",
               },
               {
-                label: "Đặt lịch tại salon",
+                label: "Đặt lịch tại cửa hàng",
                 to: "/appointments",
-                description: "Xem trang sức và đo size trực tiếp",
+                description: "Xem trang sức và đo kích cỡ trực tiếp",
               },
               {
-                label: "Hướng dẫn đo size nhẫn",
+                label: "Hướng dẫn đo kích cỡ nhẫn",
                 to: "/ring-sizer",
-                description: "Bảng size và cách đo tại nhà",
+                description: "Bảng kích cỡ và cách đo tại nhà",
               },
               {
                 label: "Bảo quản trang sức",
@@ -286,19 +350,29 @@ export default function Header() {
               { label: "Đơn hàng của tôi", to: "/account?tab=orders" },
             ]}
           />
+          <NavLink to="/blog">Nhật ký</NavLink>
           <NavLink to="/about">Về MIRA</NavLink>
         </nav>
         <div className="lux-actions">
-          <form className="lux-search" role="search" onSubmit={submitSearch}>
+          <form
+            className="lux-search"
+            role="search"
+            {...searchEvents}
+            onSubmit={submitSearch}
+          >
             <input
               aria-label="Tìm kiếm trang sức"
-              placeholder="Tìm trang sức, chất liệu..."
+              placeholder="Tìm trang sức…"
               value={search}
-              onChange={(event) => setSearch(event.target.value)}
+              onChange={(event) => {
+                setPreview(true);
+                setSearch(event.target.value);
+              }}
             />
             <button aria-label="Tìm kiếm" type="submit">
               <Search size={17} />
             </button>
+            {!menuOpen && results}
           </form>
           <Link to="/wishlist" aria-label="Sản phẩm yêu thích">
             <Heart size={19} />

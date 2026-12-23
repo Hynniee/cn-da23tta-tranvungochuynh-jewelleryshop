@@ -1,0 +1,66 @@
+.pd-services.pd-information {
+  padding-block: clamp(36px, 6vw, 64px);
+  background: var(--surface-raised, #fffdf9);
+}
+
+.pd-information-body {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: clamp(20px, 4vw, 56px);
+  align-items: start;
+  max-width: 1060px;
+  margin: 28px auto 0;
+  text-align: start;
+}
+
+.pd-information-description > h3 {
+  margin: 0 0 10px;
+}
+
+.pd-information-description > p {
+  margin: 0;
+  line-height: 1.8;
+  white-space: pre-line;
+}
+
+.pd-information .pd-information-specs {
+  min-width: 0;
+  margin: 0;
+  padding: 0 16px;
+  border: 1px solid var(--line, #e5dacc);
+  border-radius: 8px;
+}
+
+.pd-information .pd-information-specs > div {
+  display: grid;
+  grid-template-columns: minmax(100px, 0.8fr) minmax(0, 1.3fr);
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line, #e5dacc);
+  overflow-wrap: anywhere;
+}
+
+.pd-information .pd-information-specs > div:last-child {
+  border-bottom: 0;
+}
+
+.pd-information .pd-information-specs dd {
+  margin: 0;
+  text-align: start;
+}
+
+.pd-information-support {
+  max-width: 1060px;
+  margin: 16px auto 0;
+  text-align: start;
+}
+
+.pd-information-support p {
+  margin: 0 0 6px;
+  color: var(--muted, #62574c);
+}
+
+.pd-information-support a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

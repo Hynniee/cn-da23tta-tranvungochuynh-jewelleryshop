@@ -34,6 +34,31 @@ type Report = {
   bestSellers: { revenue: Product[]; quantity: Product[] };
 };
 
+function downloadReport(days: Day[]) {
+  if (!days.length) return;
+  const csv = [
+    "Ngày,Doanh thu thuần,Số đơn,Đơn đã thanh toán,Sản phẩm đã bán,Giá trị đơn trung bình",
+    ...days.map((d) =>
+      [
+        d.date,
+        d.revenue,
+        d.orders,
+        d.paidOrders,
+        d.units,
+        Math.round(d.average),
+      ].join(","),
+    ),
+  ].join("\r\n");
+  const url = URL.createObjectURL(
+    new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8;" }),
+  );
+  const link = document.createElement("a");
+  link.href = url;
+  link.download =
+    "MIRA-" + days[0].date + "-" + days[days.length - 1].date + ".csv";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
 const metrics = [
   { key: "revenue", label: "Doanh thu thuần", currency: true },
   { key: "orders", label: "Đơn hàng", currency: false },
@@ -273,6 +298,14 @@ export default function AdminReports({
               </p>
             )}
           </div>
+          {!overview && report && (
+            <button
+              className="ui-secondary"
+              onClick={() => downloadReport(report.current)}
+            >
+              Tải báo cáo CSV
+            </button>
+          )}
           {overview ? (
             <Link className="mira-report-link" to="/admin?tab=analytics">
               Xem thống kê <ArrowRight size={16} />

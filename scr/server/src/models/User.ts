@@ -15,7 +15,21 @@ const schema = new mongoose.Schema(
   {
     name: { type: String, required: true },
     email: { type: String, required: true, unique: true, lowercase: true },
-    password: { type: String, required: true },
+    password: {
+      type: String,
+      required(this: { googleSubject?: string }) {
+        return !this.googleSubject;
+      },
+    },
+    googleSubject: { type: String, unique: true, sparse: true, select: false },
+    favorites: [{ type: mongoose.Schema.Types.ObjectId, ref: "Product" }],
+    sessionVersion: { type: Number, default: 0 },
+    resetHash: { type: String, select: false },
+    resetUntil: { type: Date, select: false },
+    resetAttempts: { type: Number, select: false },
+    claimCode: { type: String, select: false },
+    claimExpiry: { type: Date, select: false },
+    privacyPolicyAcceptedAt: { type: Date, select: false },
     phone: String,
     address: String,
     addresses: { type: [savedAddress], default: [] },

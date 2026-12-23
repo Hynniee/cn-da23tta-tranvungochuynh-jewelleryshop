@@ -16,7 +16,8 @@ test("existing database fields become usable links and filters without changing 
     stock: 0,
   };
   const result = catalogProduct(source);
-  assert.equal(result.slug, source._id);
+  assert.equal(result.slug, "nhan-monako--" + source._id);
+  assert.deepEqual(productLookup(result.slug), { _id: source._id });
   assert.equal(result.material, "Vàng 14K");
   assert.equal(result.stone, "Đá CZ");
   assert.deepEqual(result.images, [source.imageUrl]);

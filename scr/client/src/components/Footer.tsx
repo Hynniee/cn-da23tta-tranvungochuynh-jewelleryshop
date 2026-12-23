@@ -1,36 +1,44 @@
-import { LockKeyhole, ShieldCheck, Gem } from "lucide-react";
+import { ShieldCheck, Gem, LockKeyhole } from "lucide-react";
 import { Link } from "react-router-dom";
-export default function Footer() {
+
+export default function Footer({ compact = false }: { compact?: boolean }) {
   return (
     <>
-      <section className="salon-strip">
-        <div>
-          <span className="eyebrow">TRẢI NGHIỆM TẠI SALON</span>
-          <h2>Đặt lịch tư vấn tại salon</h2>
-          <p>
-            Trải nghiệm trang sức MIRA trong không gian riêng tư và nhận tư vấn
-            trực tiếp từ chuyên viên
-          </p>
-          <div className="salon-points">
-            <span>
-              <Gem size={15} /> TP. Hồ Chí Minh
-            </span>
-            <span>
-              <Gem size={15} /> Hà Nội
-            </span>
-          </div>
-        </div>
-        <div className="salon-consultation">
-          <h3>Buổi hẹn dành riêng cho bạn</h3>
-          <p>
-            Chọn salon, thời gian và chia sẻ mong muốn của bạn. MIRA sẽ chuẩn bị
-            buổi tư vấn và gửi thông tin lịch hẹn qua email.
-          </p>
-          <Link to="/appointments" className="gold-btn">
-            Đặt lịch tư vấn
+      {!compact && (
+        <>
+          <section className="salon-strip">
+            <div>
+              <span className="eyebrow">TRẢI NGHIỆM TẠI CỬA HÀNG</span>
+              <h2>Đặt lịch tư vấn tại cửa hàng</h2>
+              <p>
+                Trải nghiệm trang sức MIRA trong không gian riêng tư và nhận tư
+                vấn trực tiếp từ chuyên viên
+              </p>
+              <div className="salon-points">
+                <span>
+                  <Gem size={15} /> TP. Hồ Chí Minh
+                </span>
+                <span>
+                  <Gem size={15} /> Hà Nội
+                </span>
+              </div>
+            </div>
+            <div className="salon-consultation">
+              <h3>Buổi hẹn dành riêng cho bạn</h3>
+              <p>
+                Chọn cửa hàng, thời gian và chia sẻ mong muốn của bạn. MIRA sẽ
+                chuẩn bị buổi tư vấn và gửi thông tin lịch hẹn qua email.
+              </p>
+              <Link to="/appointments" className="gold-btn">
+                Đặt lịch tư vấn
+              </Link>
+            </div>
+          </section>
+          <Link className="blog-strip" to="/blog">
+            Nhật ký MIRA · Cẩm nang trang sức →
           </Link>
-        </div>
-      </section>
+        </>
+      )}
       <footer className="lux-footer">
         <div className="footer-brand">
           <div className="footer-logo">MIRA</div>
@@ -60,20 +68,23 @@ export default function Footer() {
           <Link to="/services/bespoke">Dịch vụ chế tác riêng</Link>
           <Link to="/services/maintenance">Bảo dưỡng trang sức</Link>
           <Link to="/policies/exchange">Chính sách thu đổi</Link>
-          <Link to="/appointments">Đặt lịch tại salon</Link>
+          <Link to="/appointments">Đặt lịch tại cửa hàng</Link>
+          <Link to="/track">Tra cứu đơn hàng</Link>
           <Link to="/support">Liên hệ hỗ trợ</Link>
         </div>
         <div>
           <b>KHÁM PHÁ MIRA</b>
           <Link to="/about">Về MIRA</Link>
-          <p>Khám phá các thiết kế trong bộ sưu tập hiện tại</p>
+          <Link to="/blog">Nhật ký MIRA</Link>
+          <Link to="/policies/privacy">Chính sách bảo mật</Link>
+          <Link to="/account">Tài khoản</Link>
           <a href="/shop">Xem bộ sưu tập →</a>
         </div>
       </footer>
       <div className="footer-bottom">
         <span>© 2026 MIRA Fine Jewelry & Atelier</span>
         <span>
-          <LockKeyhole size={13} /> THANH TOÁN BẢO MẬT SSL 256-BIT
+          <LockKeyhole size={13} aria-hidden="true" /> THANH TOÁN BẢO MẬT
         </span>
       </div>
     </>

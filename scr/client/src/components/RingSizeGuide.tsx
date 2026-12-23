@@ -28,10 +28,10 @@ export default function RingSizeGuide({
         }}
       >
         <div className="ring-size-heading">
-          <h2 id="ring-size-title">Bảng size nhẫn</h2>
+          <h2 id="ring-size-title">Bảng kích cỡ nhẫn</h2>
           <button
             type="button"
-            aria-label="Đóng bảng size nhẫn"
+            aria-label="Đóng bảng kích cỡ nhẫn"
             onClick={() => dialog.current?.close()}
           >
             ×
@@ -43,10 +43,10 @@ export default function RingSizeGuide({
         </p>
         <RingSizeTable selectedSize={selectedSize} />
         <p>
-          Nếu số đo nằm giữa hai size, nên chọn size lớn hơn và xác nhận lại với
+          Nếu số đo nằm giữa hai kích cỡ, nên chọn kích cỡ lớn hơn và xác nhận lại với
           cửa hàng
         </p>
-        <Link to="/ring-sizer">Xem cách đo và tính size nhẫn →</Link>
+        <Link to="/ring-sizer">Xem cách đo và tính kích cỡ nhẫn →</Link>
       </dialog>
     </>
   );

@@ -19,7 +19,7 @@ export default function AccountGuest() {
           <Link className="account-guest-login" to="/login?next=/account">
             Đăng nhập <ArrowRight size={16} aria-hidden="true" />
           </Link>
-          <Link className="account-guest-register" to="/register?next=/account">
+          <Link className="account-guest-register" to="/register">
             Tạo tài khoản
           </Link>
         </div>
@@ -33,7 +33,7 @@ export default function AccountGuest() {
           </div>
           <div>
             <Package size={20} strokeWidth={1.4} aria-hidden="true" />
-            <span>Theo dõi đơn hàng</span>
+            <Link to="/track">Tra cứu đơn hàng</Link>
           </div>
           <div>
             <Heart size={20} strokeWidth={1.4} aria-hidden="true" />

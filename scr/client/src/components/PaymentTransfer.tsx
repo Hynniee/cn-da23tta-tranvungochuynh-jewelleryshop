@@ -1,7 +1,7 @@
+import { credentials } from "../pages/Tracking";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
-  ArrowLeft,
   CheckCircle2,
   Clock3,
   Copy,
@@ -49,6 +49,8 @@ export default function PaymentTransfer({
     }
   }
   function confirmTransfer() {
+    if (credentials(details.orderId))
+      return navigate("/track?order=" + details.orderId);
     navigate(`/thank-you?order=${encodeURIComponent(details.orderId)}`, {
       state: { transferSubmitted: details.orderId },
     });
@@ -61,9 +63,6 @@ export default function PaymentTransfer({
   ];
   return (
     <main className="transfer-page">
-      <Link className="back-link" to="/account">
-        <ArrowLeft size={16} /> Tài khoản và đơn hàng
-      </Link>
       <div className="transfer-heading">
         <span className="page-kicker">MIRA SECURE PAYMENT</span>
         <h1>{paid ? "Thanh toán thành công" : "Hoàn tất thanh toán"}</h1>
@@ -192,12 +191,11 @@ export default function PaymentTransfer({
                 <CheckCircle2 size={16} /> Tôi đã chuyển khoản
               </button>
             )}
-            <Link
-              className="ui-secondary"
-              to={`/account?tab=orders&order=${encodeURIComponent(details.orderId)}`}
-            >
-              Xem đơn hàng của tôi
-            </Link>
+            {paid && (
+              <button className="ui-secondary" onClick={confirmTransfer}>
+                Xem đơn hàng
+              </button>
+            )}
           </div>
         </div>
       </section>

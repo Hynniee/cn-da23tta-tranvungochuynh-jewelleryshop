@@ -104,7 +104,7 @@ export const updateCustomer: RequestHandler = async (req: AuthRequest, res) => {
     !req.body.name.trim() ||
     req.body.name.length > 100 ||
     typeof req.body.phone !== "string" ||
-    (req.body.phone && !/^[+\d ()-]{8,20}$/.test(req.body.phone))
+    (req.body.phone && !/^0\d{9}$/.test(req.body.phone))
   )
     return res
       .status(400)

@@ -294,7 +294,7 @@ try {
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto(`${url}/product/${ring.slug}`);
   await expect(page.locator(".pd-stock-status")).toHaveText(
-    "Chọn size để xem tồn kho",
+    "Chọn kích cỡ để xem tồn kho",
   );
   await expect(page.getByLabel("Số lượng", { exact: true })).toBeDisabled();
   await expect(page.locator(".pd-subtotal strong")).toHaveText("—");
@@ -434,10 +434,10 @@ try {
     .filter({ hasText: ring.name })
     .getByRole("button", { name: "Sửa", exact: true })
     .click();
-  await expect(page.getByLabel("Tồn kho size 12", { exact: true })).toHaveValue(
+  await expect(page.getByLabel("Tồn kho kích cỡ 12", { exact: true })).toHaveValue(
     "3",
   );
-  await page.getByLabel("Tồn kho size 12", { exact: true }).fill("7");
+  await page.getByLabel("Tồn kho kích cỡ 12", { exact: true }).fill("7");
   // Save through the product editor to verify request serialization and confirmed total.
   await page
     .getByRole("button", { name: "LƯU SẢN PHẨM", exact: true })

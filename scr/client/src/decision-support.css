@@ -120,6 +120,64 @@
   width: auto;
   accent-color: #8a683d;
 }
+.diamond-presets,
+.comparison-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.dss-form .diamond-presets {
+  grid-column: 1 / -1;
+}
+.dss-form .diamond-presets button,
+.comparison-toolbar button {
+  min-height: 40px;
+  padding: 8px 12px;
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  color: var(--ink);
+  background: var(--surface-raised);
+  font-size: 14px;
+  letter-spacing: normal;
+}
+.dss-form .diamond-presets button[aria-pressed="true"] {
+  border-color: #805b2a;
+  background: #f0e4d2;
+  color: #63441e;
+}
+.diamond-results h2 {
+  margin-top: 24px;
+}
+.diamond-results .diamond-table article {
+  gap: 10px;
+  overflow-wrap: anywhere;
+}
+.diamond-score-details {
+  grid-column: 1 / -1;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+.diamond-score-details summary {
+  cursor: pointer;
+}
+.diamond-score-details ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr));
+  gap: 8px 24px;
+  padding-inline-start: 18px;
+}
+.comparison-toolbar p {
+  margin: 0;
+}
+.comparison-toolbar span {
+  font-weight: 600;
+}
+.comparison-choices label:has(input:checked) {
+  border-color: #805b2a;
+  background: #f0e4d2;
+}
 .customer-management {
   min-width: 0;
 }

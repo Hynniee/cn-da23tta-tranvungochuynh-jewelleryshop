@@ -63,8 +63,8 @@ async function recommendationCandidates(userId: string, criteria: any) {
       throw Object.assign(new Error("Ngân sách không hợp lệ"), { status: 400 });
   }
   if (
-    criteria.budgetMin &&
-    criteria.budgetMax &&
+    criteria.budgetMin != null &&
+    criteria.budgetMax != null &&
     criteria.budgetMin > criteria.budgetMax
   )
     throw Object.assign(new Error("Khoảng ngân sách không hợp lệ"), {
@@ -142,6 +142,21 @@ export async function recommendForAdvisor(
   // Offer substitutes in the requested category and budget when no exact item is available.
   const similar =
     !matches.length && Boolean(criteria.category) && within.length > 0;
+  // Keep substitutes that preserve as many requested details as possible.
+  const detailsMatched = (product: any) =>
+    Number(
+      Boolean(criteria.material) &&
+        matchesMaterial(product.material, criteria.material),
+    ) +
+    Number(
+      Boolean(criteria.stone) && matchesStone(product.stone, criteria.stone),
+    );
+  const bestDetailCount = similar
+    ? within.reduce(
+        (best, product) => Math.max(best, detailsMatched(product)),
+        0,
+      )
+    : 0;
   const closestPrice = matches.length
     ? undefined
     : eligible.reduce<number | undefined>((closest, p) => {
@@ -154,7 +169,11 @@ export async function recommendForAdvisor(
       }, undefined);
   return {
     products: rankRecommendations(
-      similar ? within : matches,
+      similar
+        ? within.filter(
+            (product) => detailsMatched(product) === bestDetailCount,
+          )
+        : matches,
       pref,
       weights,
       criteria,
@@ -174,13 +193,21 @@ function rankRecommendations(
 ) {
   return products
     .map((p) => {
-      const price = p.salePrice ?? p.price;
-      const target = criteria.budgetMax
-        ? (Number(criteria.budgetMin || 0) + criteria.budgetMax) / 2
-        : pref?.priceMax || price;
-      const priceFit = clamp(
-        1 - Math.abs(price - target) / Math.max(target, 1),
-      );
+      const price = priceOf(p);
+      const hasBudget =
+        criteria.budgetMax != null || criteria.budgetMin != null;
+      const target =
+        criteria.budgetMin > 0 && criteria.budgetMax != null
+          ? criteria.budgetMin + (criteria.budgetMax - criteria.budgetMin) / 2
+          : hasBudget
+            ? undefined
+            : pref?.priceMax;
+      const priceFit =
+        target == null
+          ? hasBudget
+            ? 1
+            : 0.5
+          : clamp(1 - Math.abs(price - target) / Math.max(target, 1));
       const categoryMatch = criteria.category
         ? 1
         : norm(pref?.categories, p.category);
@@ -188,9 +215,15 @@ function rankRecommendations(
         ? Number(matchesMaterial(p.material, criteria.material))
         : norm(pref?.materials, p.material);
       const styleMatch = criteria.style
-        ? Number(p.style === criteria.style)
+        ? Number(
+            normalizeAdvisorText(p.style || "") ===
+              normalizeAdvisorText(criteria.style),
+          )
         : norm(pref?.styles, p.style);
-      const rating = clamp(Number(p.rating || 0) / 5);
+      const rating = p.rating > 0 ? clamp(p.rating / 5) : 0.5;
+      const occasions: unknown[] = Array.isArray(p.occasion)
+        ? p.occasion
+        : [p.occasion];
       const scored = scoreCriteria(
         {
           category: categoryMatch,
@@ -198,7 +231,14 @@ function rankRecommendations(
           price: priceFit,
           style: styleMatch,
           occasion: criteria.occasion
-            ? Number(p.occasion?.includes(criteria.occasion))
+            ? Number(
+                occasions.some(
+                  (occasion) =>
+                    typeof occasion === "string" &&
+                    normalizeAdvisorText(occasion) ===
+                      normalizeAdvisorText(criteria.occasion),
+                ),
+              )
             : 0.5,
           rating,
         },

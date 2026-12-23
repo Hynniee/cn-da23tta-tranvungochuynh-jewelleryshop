@@ -67,6 +67,7 @@ try {
     name: "Customer One",
     email: "one@decision.test",
     password: "Testing123!",
+    privacyAccepted: true,
   };
   const first = await api("/auth/register", {
     method: "POST",
@@ -224,6 +225,14 @@ try {
   check(
     initial.products.length === 3 && initial.intent.material === "Bạc",
     "guest multi-turn conversation merges criteria and excludes out-of-stock products",
+  );
+  check(
+    initial.products.every(
+      (product) =>
+        product.scoreParts.find((part) => part.criterion === "price").value ===
+        1,
+    ),
+    "a budget ceiling does not invent a target price for in-budget recommendations",
   );
   const changed = await api("/assistant", {
     method: "POST",
@@ -411,6 +420,26 @@ try {
     body: { weights: { carat: -1 } },
     status: 400,
   });
+  const relativeCarat = await api("/diamonds/rank", {
+    method: "POST",
+    body: {
+      budgetMax: 50000000,
+      targetCarat: 0.5,
+      weights: { carat: 1, cut: 0, color: 0, clarity: 0 },
+    },
+  });
+  check(
+    relativeCarat[0].code === "CUT-BEST" &&
+      relativeCarat[0].score === 40 &&
+      relativeCarat[1].score === 0,
+    "sub-carat targets use relative carat deviation",
+  );
+  for (const weights of [[], { carat: "0" }, { carat: null }])
+    await api("/diamonds/rank", {
+      method: "POST",
+      body: { weights },
+      status: 400,
+    });
 
   const eventId = randomUUID();
   for (const type of ["VIEW", "CLICK", "ADD_CART", "WISHLIST"])
@@ -695,6 +724,20 @@ try {
   await page.locator(".comparison-choices input").nth(1).check();
   await expect(page.locator(".product-comparison table")).toContainText(
     "Độ tinh khiết",
+  );
+  await page
+    .getByRole("button", { name: "Ưu tiên giác cắt", exact: true })
+    .click();
+  await expect(page.locator(".diamond-results")).toContainText(
+    "Tiêu chí đã thay đổi",
+  );
+  await page.getByRole("button", { name: "XẾP HẠNG", exact: true }).click();
+  await expect(page.locator(".diamond-results")).not.toContainText(
+    "Tiêu chí đã thay đổi",
+  );
+  await expect(page.locator(".product-comparison table")).toBeVisible();
+  await expect(page.locator(".diamond-table article").first()).toContainText(
+    "CUT-BEST",
   );
   await page.setViewportSize({ width: 390, height: 844 });
   check(

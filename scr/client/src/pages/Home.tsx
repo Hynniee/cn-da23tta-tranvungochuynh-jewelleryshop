@@ -1,3 +1,4 @@
+import { useStorefront } from "../components/Storefront";
 import Image from "../components/Image";
 import {
   ArrowRight,
@@ -22,6 +23,7 @@ const cats = [
   ["Lắc & vòng tay", "Nhịp điệu của sự thanh lịch", "/editorial/bracelets.jpg"],
 ];
 export default function Home() {
+  const { data: banner } = useStorefront();
   const [products, setProducts] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -89,28 +91,25 @@ export default function Home() {
     <div className="figma-home">
       <section className="hero-lux">
         <Image
-          src="/editorial/hero.jpg"
+          src={banner.image}
           alt="Trang sức MIRA với điểm nhấn vàng và đá quý"
           fetchPriority="high"
         />
         <div className="hero-shade" />
         <div className="hero-copy">
-          <span>MAISON MIRA · FINE JEWELRY</span>
+          <span>MIRA · BỘ SƯU TẬP TRANG SỨC</span>
           <h1>
-            Kiệt tác kim hoàn
+            {banner.title}
             <br />
-            <i>Nơi ánh sáng hội tụ</i>
+            <i>{banner.accent}</i>
           </h1>
-          <p>
-            Trang sức vàng, bạc, ngọc trai và đá màu — những thiết kế giúp bạn
-            thể hiện phong cách riêng mỗi ngày
-          </p>
+          <p>{banner.description}</p>
           <div>
-            <Link to="/products" className="gold-btn">
+            <Link to={banner.destination} className="gold-btn">
               Khám phá bộ sưu tập <ArrowRight size={15} />
             </Link>
-            <Link to="/about" className="ghost-btn">
-              Về MIRA
+            <Link to="/jewelry-quiz" className="ghost-btn">
+              Tìm phong cách của bạn
             </Link>
           </div>
         </div>
@@ -122,8 +121,8 @@ export default function Home() {
           </span>
           <span>
             <ShieldCheck />
-            <b>BẢO CHỨNG TRỌN ĐỜI</b>
-            <small>Thu đổi minh bạch</small>
+            <b>CHĂM SÓC SAU MUA</b>
+            <small>Bảo dưỡng và thu đổi</small>
           </span>
           <span>
             <Sparkles />
@@ -134,8 +133,8 @@ export default function Home() {
       </section>
       <section className="home-section">
         <div className="center-title">
-          <span>DANH MỤC SẢN PHẨM</span>
-          <h2>Danh mục trang sức</h2>
+          <span>01 / KHÁM PHÁ</span>
+          <h2>Chọn theo kiểu dáng</h2>
           <p>
             Những thiết kế vượt thời gian dành cho những khoảnh khắc đáng nhớ
             nhất
@@ -366,8 +365,8 @@ export default function Home() {
         <div className="tools-grid">
           <div className="tool-card">
             <Ruler />
-            <span>HƯỚNG DẪN ĐO SIZE</span>
-            <h3>Tìm size nhẫn phù hợp</h3>
+            <span>HƯỚNG DẪN ĐO KÍCH CỠ</span>
+            <h3>Tìm kích cỡ nhẫn phù hợp</h3>
             <p>
               Ước tính kích thước nhẫn bằng hướng dẫn trực quan, sau đó đặt lịch
               để chuyên viên MIRA xác nhận chính xác
@@ -377,7 +376,7 @@ export default function Home() {
               <span>Chu vi ngón tay · Đường kính lòng nhẫn</span>
             </div>
             <Link className="gold-btn" to="/ring-sizer">
-              Xem hướng dẫn đo size
+              Xem hướng dẫn đo kích cỡ
             </Link>
           </div>
           <div className="tool-card">

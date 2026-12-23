@@ -1,7 +1,8 @@
+import { freeShippingFrom } from "../lib/commerce";
 import { selectedStock } from "../lib/inventory";
 import Image from "../components/Image";
 import { Link } from "react-router-dom";
-import { ArrowLeft, LockKeyhole, ShieldCheck, Trash2 } from "lucide-react";
+import { ArrowLeft, ShieldCheck, Trash2 } from "lucide-react";
 import { useCartController } from "../controllers/useCartController";
 import usePromotionQuote from "../controllers/usePromotionQuote";
 import VoucherField from "../components/VoucherField";
@@ -34,7 +35,7 @@ export default function Cart() {
       <div className="cart-title-row">
         <div>
           <h1>Giỏ hàng của bạn</h1>
-          <p>{cart.length} tuyệt tác đang chờ được sở hữu</p>
+          <p>{cart.reduce((sum, item) => sum + item.quantity, 0)} sản phẩm</p>
         </div>
         <Link to="/products">
           <ArrowLeft size={14} /> Tiếp tục khám phá
@@ -58,7 +59,7 @@ export default function Cart() {
         <section className="lux-empty">
           <span>◇</span>
           <h2>Giỏ hàng đang trống</h2>
-          <p>Khám phá những tuyệt tác kim hoàn được tuyển chọn bởi MIRA</p>
+          <p>Chọn trang sức để thêm vào giỏ hàng.</p>
           <Link to="/products" className="gold-btn">
             KHÁM PHÁ BỘ SƯU TẬP
           </Link>
@@ -153,12 +154,25 @@ export default function Cart() {
           <aside className="lux-summary">
             <span className="page-kicker">THÔNG TIN ĐƠN HÀNG</span>
             <h2>Tóm tắt đơn hàng</h2>
+            <section className="shipping-goal">
+              <progress
+                max={freeShippingFrom}
+                value={Math.min(subtotal, freeShippingFrom)}
+              />
+              <small>
+                {subtotal >= freeShippingFrom
+                  ? "Đơn hàng được miễn phí vận chuyển"
+                  : "Mua thêm " +
+                    money(freeShippingFrom - subtotal) +
+                    " để được miễn phí vận chuyển"}
+              </small>
+            </section>
             <div>
               <span>Tạm tính</span>
               <b>{money(subtotal)}</b>
             </div>
             <div>
-              <span>Vận chuyển bảo mật</span>
+              <span>Phí vận chuyển</span>
               <b>{shipping ? money(shipping) : "Miễn phí"}</b>
             </div>
             <div>
@@ -196,9 +210,6 @@ export default function Cart() {
                     : "Kiểm tra giỏ hàng"}
               </button>
             )}
-            <p className="secure-line">
-              <LockKeyhole size={13} /> Thanh toán bảo mật SSL 256-bit
-            </p>
             <p className="secure-line">
               <ShieldCheck size={13} /> Hỗ trợ thu đổi minh bạch theo chính sách
               MIRA

@@ -1,3 +1,4 @@
+import { matchesSearch } from "../services/catalog-search.js";
 import { inventoryInput } from "../services/inventory.service.js";
 import type { RequestHandler } from "express";
 import mongoose from "mongoose";
@@ -46,7 +47,7 @@ export const homeHighlights: RequestHandler = async (_req, res) => {
       },
       { $sort: { quantity: -1, _id: 1 } },
     ]),
-    Review.find({})
+    Review.find({ hidden: { $ne: true } })
       .sort({ createdAt: -1, _id: -1 })
       .limit(3)
       .populate("user", "name")
@@ -97,9 +98,10 @@ export const listProducts: RequestHandler = async (req, res) => {
           (!material || p.material === material) &&
           (!stone || p.stone === stone) &&
           (!search ||
-            normalize(
+            matchesSearch(
               `${p.name} ${p.description || ""} ${p.material} ${p.stone || ""} ${p.category}`,
-            ).includes(search)),
+              search,
+            )),
       ),
   );
 };

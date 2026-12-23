@@ -1,7 +1,7 @@
 import Image from "./Image";
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { Bot, ChevronDown, Send, Sparkles, X } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { token } from "../lib/api";
 import { useAdvisorConversation } from "../controllers/useAdvisorConversation";
 
@@ -13,6 +13,7 @@ const suggestions = [
 ];
 
 export default function MiraAIChat() {
+  const location = useLocation();
   const [open, setOpen] = useState(false),
     [input, setInput] = useState("");
   const {
@@ -170,7 +171,15 @@ export default function MiraAIChat() {
             </div>
           )}
           <div className="mira-ai-suggestions">
-            {suggestions.map((s) => (
+            {(location.pathname.startsWith("/product/")
+              ? [
+                  "Tư vấn mẫu này",
+                  "Giá và chất liệu",
+                  "Còn size nào?",
+                  "Gợi ý mẫu khác",
+                ]
+              : suggestions
+            ).map((s) => (
               <button key={s} onClick={() => send(s)} disabled={busy}>
                 {s}
               </button>

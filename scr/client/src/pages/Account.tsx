@@ -1,3 +1,4 @@
+import { ClaimOrders } from "./Tracking";
 import { ChevronDown } from "lucide-react";
 import { orderLabels } from "../lib/commerce";
 import { readStoredObject } from "../lib/storage";
@@ -74,9 +75,17 @@ export default function Account() {
   const [message, setMessage] = useState("");
   const [busyOrder, setBusyOrder] = useState<string | null>(null);
   async function cancelOrder(id: string) {
+    const reason = window.prompt(
+      "Xác nhận hủy đơn? Bạn có thể ghi lý do bên dưới.",
+      "",
+    );
+    if (reason === null) return;
     setBusyOrder(id);
     try {
-      await request(`/orders/${id}/cancel`, { method: "PATCH" });
+      await request(`/orders/${id}/cancel`, {
+        method: "PATCH",
+        body: JSON.stringify({ reason }),
+      });
       setOrders(await request("/orders/mine"));
       setMessage("");
       notify("Đã hủy đơn hàng");
@@ -118,12 +127,6 @@ export default function Account() {
 
   if (!token()) return <AccountGuest />;
 
-  const initials = (form.name || "MIRA")
-    .split(" ")
-    .filter(Boolean)
-    .slice(-2)
-    .map((x) => x[0]?.toUpperCase())
-    .join("");
   const logout = () => {
     localStorage.removeItem("mira_token");
     localStorage.removeItem("mira_user");
@@ -163,7 +166,9 @@ export default function Account() {
       <div className="account-shell">
         <aside className={`account-side ${menuOpen ? "is-open" : ""}`}>
           <div className="account-person">
-            <div className="account-avatar">{initials}</div>
+            <div className="account-avatar">
+              <img src="/avatar.svg" alt="" width="64" height="64" />
+            </div>
             <div>
               <strong>{user.name || "Khách hàng MIRA"}</strong>
               <span>{user.email}</span>
@@ -217,7 +222,7 @@ export default function Account() {
           <div className="account-tier">
             <small>HẠNG THÀNH VIÊN</small>
             <strong>MIRA GOLD</strong>
-            <p>Private Client · Ưu tiên lịch hẹn Salon</p>
+            <p>Private Client · Ưu tiên lịch hẹn tại cửa hàng</p>
             <div>
               <i />
             </div>
@@ -260,9 +265,17 @@ export default function Account() {
                 <label>
                   <span>Số điện thoại</span>
                   <input
+                    maxLength={10}
+                    inputMode="numeric"
+                    pattern="0[0-9]{9}"
                     value={form.phone || ""}
                     onChange={(e) =>
-                      setForm({ ...form, phone: e.target.value })
+                      setForm({
+                        ...form,
+                        phone: e.target.value
+                          .replace(/[^0-9]/g, "")
+                          .slice(0, 10),
+                      })
                     }
                     placeholder="09xx xxx xxx"
                   />
@@ -293,7 +306,7 @@ export default function Account() {
                 <label>
                   <span>MẬT KHẨU</span>
                   <div className="account-password">
-                    <input value="••••••••••" disabled />
+                    <Link to="/account/password">Đổi mật khẩu →</Link>
                   </div>
                 </label>
                 <footer>
@@ -312,6 +325,7 @@ export default function Account() {
                   <h2>Đơn hàng của tôi</h2>
                 </div>
               </header>
+              <ClaimOrders refresh={() => setOrdersRetry((x) => x + 1)} />
               {ordersLoading ? (
                 <p role="status">Đang tải đơn hàng…</p>
               ) : ordersError ? (
@@ -446,7 +460,7 @@ export default function Account() {
           <div className="account-perks">
             <article>
               <b>01</b>
-              <h3>Hẹn gặp tại salon</h3>
+              <h3>Hẹn gặp tại cửa hàng</h3>
               <p>Chọn địa điểm và thời gian tư vấn phù hợp</p>
             </article>
             <article>

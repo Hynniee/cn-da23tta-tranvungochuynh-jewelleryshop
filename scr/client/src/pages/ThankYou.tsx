@@ -213,6 +213,11 @@ export default function ThankYou() {
           </div>
         </div>
         <div className="thankyou-actions">
+          {order.status === "pending_payment" && !paid && !mismatch && (
+            <Link className="ui-secondary" to={"/checkout?order=" + order._id}>
+              Mở lại mã QR
+            </Link>
+          )}
           <Link
             className="ui-primary"
             to={`/account?tab=orders&order=${encodeURIComponent(order._id)}`}

@@ -1,0 +1,202 @@
+.lux-logo b {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.lux-topbar .track-link,
+.blog-strip {
+  color: inherit;
+  text-decoration: none;
+  font-weight: 600;
+}
+.blog-strip {
+  display: block;
+  text-align: center;
+  padding: 26px 12px;
+  background: #f6f1ea;
+  color: #674d2b;
+}
+.admin-entry {
+  margin-left: auto;
+  color: #775127;
+  font-weight: 600;
+}
+.admin-card.editorial,
+.mira-panel {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.mira-panel {
+  width: min(720px, 92vw);
+  margin: clamp(30px, 6vw, 90px) auto;
+  line-height: 1.7;
+}
+.mira-panel h1,
+.editorial h1 {
+  font-size: clamp(24px, 4vw, 38px);
+  font-weight: 500;
+}
+.mira-panel form,
+.editorial form {
+  display: grid;
+  gap: 16px;
+  margin: 26px 0;
+}
+.mira-panel input,
+.editorial form input:not([type="checkbox"]),
+.editorial textarea,
+.claim-orders input {
+  display: block;
+  width: 100%;
+  font: inherit;
+  border: 1px solid #d8ccbd;
+  border-radius: 6px;
+  padding: 12px;
+  margin-top: 6px;
+  background: white;
+}
+.claim-orders input {
+  display: inline-block;
+  max-width: 145px;
+  margin: 8px;
+}
+.claim-orders {
+  margin: 16px 0;
+  padding: 18px;
+  background: #f9f6f2;
+}
+.claim-orders summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.editorial article,
+.mira-panel section {
+  border-top: 1px solid #e3dacf;
+  padding: 20px 0;
+}
+.editorial article p {
+  white-space: pre-wrap;
+  line-height: 1.75;
+}
+.order-pie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-evenly;
+  gap: 20px;
+  padding: 24px 0;
+}
+.order-pie > div,
+.order-pie b {
+  width: 180px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+.order-pie b {
+  width: 116px;
+  background: white;
+  font-size: 20px;
+}
+.order-pie p {
+  margin: 8px 0;
+}
+.price-bars {
+  height: 64px;
+  display: flex;
+  align-items: end;
+  gap: 2px;
+  margin-top: 12px;
+}
+.price-bars button {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  border-radius: 2px 2px 0 0;
+}
+.price-bars button:hover {
+  filter: brightness(0.7);
+}
+.voucher-field .voucher-input {
+  display: flex;
+  gap: 0;
+}
+.voucher-input input {
+  flex: 1;
+  min-width: 0;
+}
+.voucher-input .clear-code {
+  background: white;
+  color: #533a22;
+  padding: 0 12px;
+  font-size: 22px;
+  border: 1px solid #ded6cc;
+}
+.voucher-tiers {
+  grid-column: 1/-1;
+  border: 1px solid #dbd1c5;
+  padding: 14px;
+  min-width: 0;
+}
+.voucher-tiers > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 10px 0;
+}
+.account-avatar img,
+.profile-avatar img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+}
+@media (min-width: 1101px) {
+  .lux-header .lux-nav {
+    gap: clamp(10px, 1.2vw, 20px);
+  }
+  .lux-header .lux-nav a {
+    letter-spacing: 0.5px;
+    font-size: 12px;
+  }
+  header.lux-header {
+    height: 64px;
+    min-height: 64px;
+  }
+}
+@media (max-width: 760px) {
+  .lux-topbar .track-link {
+    white-space: nowrap;
+  }
+  .lux-topbar:has(.track-link) > span:first-child {
+    display: none;
+  }
+  .lux-logo b img {
+    width: 22px;
+  }
+  .lux-logo b {
+    gap: 4px;
+  }
+}
+
+.province-picker {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.province-picker select,
+.province-picker input {
+  width: 100%;
+}
+.shipping-address-fields .field-grid {
+  align-items: end;
+}
+.lux-topbar .track-link {
+  text-align: center;
+}
+.lux-topbar .track-link:hover {
+  text-decoration: underline;
+}

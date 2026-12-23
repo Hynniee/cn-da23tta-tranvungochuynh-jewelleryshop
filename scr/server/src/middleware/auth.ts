@@ -1,31 +1,55 @@
+import User from "../models/User.js";
 import { jwtSecret } from "../config.js";
 import { Request, Response, NextFunction } from "express";
 import jwt from "jsonwebtoken";
 export interface AuthRequest extends Request {
   user?: { id: string; role: string };
 }
-export function optionalAuth(
+async function session(req: AuthRequest) {
+  const header = req.headers.authorization;
+  if (!header?.startsWith("Bearer ")) return;
+  let payload;
+  try {
+    payload = jwt.verify(header.slice(7), jwtSecret);
+  } catch {
+    return;
+  }
+  if (
+    typeof payload === "string" ||
+    typeof payload.id !== "string" ||
+    typeof payload.role !== "string"
+  )
+    return;
+  const user = await User.findById(payload.id)
+    .select("sessionVersion role")
+    .lean();
+  if (!user || (user.sessionVersion || 0) !== (payload.version || 0)) return;
+  return { id: payload.id, role: user.role };
+}
+export async function optionalAuth(
   req: AuthRequest,
   _res: Response,
   next: NextFunction,
 ) {
-  const h = req.headers.authorization;
-  if (h?.startsWith("Bearer ")) {
-    try {
-      req.user = jwt.verify(h.slice(7), jwtSecret) as any;
-    } catch {}
-  }
-  next();
-}
-export function auth(req: AuthRequest, res: Response, next: NextFunction) {
-  const h = req.headers.authorization;
-  if (!h?.startsWith("Bearer "))
-    return res.status(401).json({ message: "Vui lòng đăng nhập" });
   try {
-    req.user = jwt.verify(h.slice(7), jwtSecret) as any;
+    req.user = await session(req);
     next();
-  } catch {
-    return res.status(401).json({ message: "Phiên đăng nhập không hợp lệ" });
+  } catch (error) {
+    next(error);
+  }
+}
+export async function auth(
+  req: AuthRequest,
+  res: Response,
+  next: NextFunction,
+) {
+  try {
+    req.user = await session(req);
+    if (!req.user)
+      return res.status(401).json({ message: "Vui lòng đăng nhập lại" });
+    next();
+  } catch (error) {
+    next(error);
   }
 }
 export const allow =

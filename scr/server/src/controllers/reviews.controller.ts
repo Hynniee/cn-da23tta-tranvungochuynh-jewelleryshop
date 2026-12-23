@@ -24,7 +24,7 @@ export const listReviews: RequestHandler = async (req: AuthRequest, res) => {
     .lean();
   if (!product)
     return res.status(404).json({ message: "Không tìm thấy sản phẩm" });
-  const match = { product: product._id };
+  const match = { product: product._id, hidden: { $ne: true } };
   const stats = await Review.aggregate([
     { $match: match },
     { $group: { _id: null, total: { $sum: 1 }, average: { $avg: "$rating" } } },
@@ -45,7 +45,9 @@ export const listReviews: RequestHandler = async (req: AuthRequest, res) => {
       .limit(10)
       .populate("user", "name")
       .lean(),
-    req.user ? Review.exists({ ...match, user: req.user.id }) : null,
+    req.user
+      ? Review.exists({ product: product._id, user: req.user.id })
+      : null,
     req.user ? purchased(req.user.id, product._id) : null,
   ]);
   // Public responses expose only the review author's name, never user/order identifiers.

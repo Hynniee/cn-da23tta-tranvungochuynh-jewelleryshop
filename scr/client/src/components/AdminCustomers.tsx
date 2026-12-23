@@ -203,9 +203,17 @@ export default function AdminCustomers({
                   Số điện thoại
                   <input
                     type="tel"
+                    maxLength={10}
+                    inputMode="numeric"
+                    pattern="0[0-9]{9}"
                     value={form.phone}
                     onChange={(e) =>
-                      setForm({ ...form, phone: e.target.value })
+                      setForm({
+                        ...form,
+                        phone: e.target.value
+                          .replace(/[^0-9]/g, "")
+                          .slice(0, 10),
+                      })
                     }
                   />
                 </label>

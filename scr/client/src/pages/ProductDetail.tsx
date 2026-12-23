@@ -13,14 +13,13 @@ import { trackBehavior } from "../lib/behavior";
 import { productSizes } from "../lib/product-sizes";
 import RingSizeGuide from "../components/RingSizeGuide";
 import ProductFitGuide from "../components/ProductFitGuide";
+import ProductInformation, {
+  type ProductInformationData,
+} from "../components/ProductInformation";
 
-type Product = {
+type Product = ProductInformationData & {
   _id: string;
-  name: string;
-  category?: string;
   material: string;
-  stone?: string;
-  description?: string;
   rating?: number;
   stock: number;
   sizeStocks?: { size: string; stock: number }[];
@@ -29,8 +28,6 @@ type Product = {
   promotion?: { name: string; type: string; endsAt: string };
   images?: string[];
   sizes?: string[];
-  engravingAllowed?: boolean;
-  slug: string;
 };
 const money = (value: number) => `${value.toLocaleString("vi-VN")}₫`;
 export default function ProductDetail() {
@@ -68,6 +65,16 @@ export default function ProductDetail() {
     setActiveImage(0);
     const show = (data: Product) => {
       if (active) {
+        if (
+          data.slug &&
+          slug !== data.slug &&
+          /^[a-f0-9]{24}$/i.test(slug || "")
+        ) {
+          navigate("/product/" + data.slug + location.search + location.hash, {
+            replace: true,
+          });
+          return;
+        }
         setProduct(data);
         setSize("");
       }
@@ -82,7 +89,7 @@ export default function ProductDetail() {
         if (!active) return;
         setError(
           error.status === 404
-            ? "Không tìm thấy sản phẩm"
+            ? "404 · Không tìm thấy sản phẩm"
             : "Không tải được sản phẩm. Vui lòng thử lại",
         );
       });
@@ -206,7 +213,6 @@ export default function ProductDetail() {
             <span>
               {product.category} · {product.stone || "Không đính đá"}
             </span>
-            <span>SKU: MIRA-{product._id.slice(-6).toUpperCase()}</span>
           </div>
           <h1>{product.name}</h1>
           <div className="pd-price-box">
@@ -247,7 +253,7 @@ export default function ProductDetail() {
               {product.category === "Nhẫn" ||
               product.category === "Nhẫn cưới" ? (
                 <div className="pd-option-title">
-                  <b>Chọn size nhẫn (ni Việt Nam)</b>
+                  <b>Chọn kích cỡ nhẫn (ni Việt Nam)</b>
                   <RingSizeGuide selectedSize={size} />
                 </div>
               ) : (
@@ -270,7 +276,7 @@ export default function ProductDetail() {
                   <button
                     key={value}
                     disabled={selectedStock(product, value) <= 0}
-                    title={`Size ${value}: còn ${selectedStock(product, value)} sản phẩm`}
+                    title={`Kích cỡ ${value}: còn ${selectedStock(product, value)} sản phẩm`}
                     aria-pressed={size === value}
                     className={size === value ? "active" : ""}
                     onClick={() => {
@@ -301,7 +307,7 @@ export default function ProductDetail() {
                 {product.category === "Nhẫn" ||
                 product.category === "Nhẫn cưới" ? (
                   <Link to="/ring-sizer">
-                    Chưa rõ size? Xem hướng dẫn đo size nhẫn →
+                    Chưa rõ kích cỡ? Xem hướng dẫn đo kích cỡ nhẫn →
                   </Link>
                 ) : (
                   "Chọn chiều dài phù hợp với số đo của bạn"
@@ -314,7 +320,7 @@ export default function ProductDetail() {
                 ? "Bông tai được bán theo đôi"
                 : product.category === "Charm"
                   ? "Charm được bán riêng; chưa bao gồm dây hoặc vòng"
-                  : "Sản phẩm theo kích thước thiết kế, không cần chọn size"}
+                  : "Sản phẩm theo kích thước thiết kế, không cần chọn kích cỡ"}
             </p>
           )}
           {product.engravingAllowed && (
@@ -348,7 +354,7 @@ export default function ProductDetail() {
                 {soldOut
                   ? "Tạm hết hàng"
                   : needsSize
-                    ? "Chọn size để xem tồn kho"
+                    ? "Chọn kích cỡ để xem tồn kho"
                     : `Còn ${availableStock} sản phẩm`}
               </span>
             </div>
@@ -453,12 +459,7 @@ export default function ProductDetail() {
           </div>
         </div>
       </section>
-      {product.description && (
-        <section className="pd-services">
-          <h2>Thông tin sản phẩm</h2>
-          <p>{product.description}</p>
-        </section>
-      )}
+      <ProductInformation product={product} sizes={sizes} />
       <ProductReviews key={product._id} slug={product.slug} />
       <ServiceSection />
       {!!matches.length && (
@@ -565,7 +566,7 @@ function ServiceSection() {
     [
       "∞",
       "Hỗ Trợ Sau Mua",
-      "Vệ sinh, đánh bóng và hỗ trợ chỉnh size tại MIRA Salon",
+      "Vệ sinh, đánh bóng và hỗ trợ chỉnh kích cỡ tại cửa hàng MIRA",
     ],
   ];
 

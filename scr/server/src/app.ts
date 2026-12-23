@@ -1,3 +1,5 @@
+import editorial from "./routes/editorial.js";
+import { limit } from "./middleware/limits.js";
 import express from "express";
 import cors from "cors";
 import mongoose from "mongoose";
@@ -24,6 +26,7 @@ import {
 import locationRoutes from "./routes/locations.js";
 import uploadRoutes, { productUploadDirectory } from "./routes/uploads.js";
 import promotionRoutes from "./routes/promotions.js";
+import newsletterRoutes from "./routes/newsletter.js";
 import { PromotionError } from "./services/promotion.service.js";
 const app = express();
 mongoose.set("bufferCommands", false);
@@ -34,6 +37,17 @@ app.use(
     ).split(","),
   }),
 );
+app.use("/api", limit(360));
+for (const path of [
+  "/api/orders/lookup",
+  "/api/orders/claim",
+  "/api/auth/login",
+  "/api/auth/register",
+  "/api/payments/create",
+])
+  app.use(path, limit(20));
+app.post("/api/orders", limit(30));
+app.use("/api/assistant", limit(25));
 app.use(express.json({ limit: "100kb" }));
 app.use((req, _res, next) => {
   req.body ??= {};
@@ -59,8 +73,10 @@ app.use(
     },
   }),
 );
+app.use("/api/editorial", editorial);
 app.use("/api/auth", authRoutes);
 app.use("/api/promotions", promotionRoutes);
+app.use("/api/newsletter", newsletterRoutes);
 app.use("/api/products", requireDatabase, productRoutes);
 app.use("/api/products/:slug/reviews", requireDatabase, reviewRoutes);
 app.use("/api/orders", orderRoutes);

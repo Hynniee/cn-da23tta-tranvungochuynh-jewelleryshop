@@ -70,16 +70,16 @@ export default function ProductFitGuide({
             <>
               <p>
                 Đo đường kính bên trong chiếc nhẫn đang đeo vừa, không tính độ
-                dày thành nhẫn, rồi đối chiếu bảng size theo ni Việt Nam.
+                dày thành nhẫn, rồi đối chiếu bảng kích cỡ theo ni Việt Nam.
               </p>
               <p>
-                Size có thể chọn cho sản phẩm này: {sizes.join(", ")}.
+                Kích cỡ có thể chọn cho sản phẩm này: {sizes.join(", ")}.
                 {selectedSize
-                  ? ` Bạn đang chọn size ${selectedSize}`
-                  : " Bạn chưa chọn size"}
+                  ? ` Bạn đang chọn kích cỡ ${selectedSize}`
+                  : " Bạn chưa chọn kích cỡ"}
               </p>
               <RingSizeTable selectedSize={selectedSize} />
-              <Link to="/ring-sizer">Xem hướng dẫn đo và tính size nhẫn →</Link>
+              <Link to="/ring-sizer">Xem hướng dẫn đo và tính kích cỡ nhẫn →</Link>
             </>
           ) : sizes.length ? (
             <>
@@ -97,7 +97,7 @@ export default function ProductFitGuide({
             </>
           ) : (
             <p>
-              Sản phẩm theo kích thước thiết kế, không cần chọn size. Xem phần
+              Sản phẩm theo kích thước thiết kế, không cần chọn kích cỡ. Xem phần
               thông tin sản phẩm để biết thêm chi tiết
             </p>
           )}

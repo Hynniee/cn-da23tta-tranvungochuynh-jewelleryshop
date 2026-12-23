@@ -1,3 +1,4 @@
+import { normalizeSearch } from "../lib/commerce";
 import { useEffect, useState } from "react";
 import { request } from "../lib/api";
 
@@ -14,6 +15,7 @@ export default function ShippingAddressFields({
   value: ShippingAddressValue;
   onChange: (value: ShippingAddressValue) => void;
 }) {
+  const [query, setQuery] = useState("");
   const [provinces, setProvinces] = useState<Location[]>([]);
   const [wards, setWards] = useState<Location[]>([]);
   const [loading, setLoading] = useState(true);
@@ -66,8 +68,17 @@ export default function ShippingAddressFields({
         Địa chỉ giao hàng theo đơn vị hành chính sau sáp nhập
       </p>
       <div className="field-grid">
-        <label>
-          Tỉnh / thành phố
+        <div className="province-picker">
+          <label>
+            Tìm tỉnh / thành phố
+            <input
+              type="search"
+              placeholder="Tìm tỉnh, thành phố…"
+              aria-label="Tìm tỉnh thành"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+          </label>
           <select
             required
             aria-label="Tỉnh / thành phố"
@@ -75,6 +86,7 @@ export default function ShippingAddressFields({
             value={value.provinceCode}
             disabled={loading}
             onChange={(e) => {
+              setQuery("");
               setWards([]);
               onChange({
                 ...value,
@@ -86,13 +98,19 @@ export default function ShippingAddressFields({
             <option value="">
               {loading ? "Đang tải tỉnh/thành..." : "Chọn tỉnh/thành phố"}
             </option>
-            {provinces.map((p) => (
-              <option key={p.code} value={p.code}>
-                {p.name}
-              </option>
-            ))}
+            {provinces
+              .filter(
+                (p) =>
+                  p.code === value.provinceCode ||
+                  normalizeSearch(p.name).includes(normalizeSearch(query)),
+              )
+              .map((p) => (
+                <option key={p.code} value={p.code}>
+                  {p.name}
+                </option>
+              ))}
           </select>
-        </label>
+        </div>
         <label>
           Phường / xã / đặc khu
           <select

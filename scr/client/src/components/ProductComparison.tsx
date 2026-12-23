@@ -10,7 +10,8 @@ export default function ProductComparison({
   const [selected, setSelected] = useState<string[]>([]);
   const identity = products.map((product) => product._id).join(",");
   useEffect(() => {
-    setSelected([]);
+    const available = new Set(identity.split(","));
+    setSelected((ids) => ids.filter((id) => available.has(id)));
   }, [identity]);
   const rows = products.filter((product) =>
     selected.includes(String(product._id)),
@@ -29,11 +30,19 @@ export default function ProductComparison({
     color: "Màu",
     clarity: "Độ tinh khiết",
   };
-  if (!products.length) return null;
+  if (products.length < 2) return null;
   return (
     <section className="product-comparison" aria-label="So sánh sản phẩm">
       <h3>So sánh lựa chọn</h3>
-      <p>Chọn từ 2 đến 4 sản phẩm để đối chiếu thông số và điểm DSS</p>
+      <div className="comparison-toolbar">
+        <p>Chọn từ 2 đến 4 mẫu để đối chiếu giá, thông số và điểm DSS.</p>
+        <span role="status">Đã chọn {rows.length}/4</span>
+        {rows.length > 0 && (
+          <button type="button" onClick={() => setSelected([])}>
+            Bỏ chọn tất cả
+          </button>
+        )}
+      </div>
       <div className="comparison-choices">
         {products.map((product) => (
           <label key={product._id}>
@@ -56,14 +65,19 @@ export default function ProductComparison({
         ))}
       </div>
       {rows.length >= 2 && (
-        <div className="decision-table-scroll">
+        <div
+          className="decision-table-scroll"
+          tabIndex={0}
+          role="region"
+          aria-label="Bảng so sánh lựa chọn"
+        >
           <table className="decision-table">
             <caption>Thông số và đóng góp tiêu chí vào điểm xếp hạng</caption>
             <thead>
               <tr>
-                <th>Tiêu chí</th>
+                <th scope="col">Tiêu chí</th>
                 {rows.map((product) => (
-                  <th key={product._id}>
+                  <th key={product._id} scope="col">
                     <Link
                       to={
                         diamond
@@ -79,7 +93,7 @@ export default function ProductComparison({
             </thead>
             <tbody>
               <tr>
-                <th>Giá hiện tại</th>
+                <th scope="row">Giá hiện tại</th>
                 {rows.map((product) => (
                   <td key={product._id}>
                     {Number(product.salePrice ?? product.price).toLocaleString(
@@ -91,7 +105,7 @@ export default function ProductComparison({
               </tr>
               {fields.map((field) => (
                 <tr key={field}>
-                  <th>{labels[field]}</th>
+                  <th scope="row">{labels[field]}</th>
                   {rows.map((product) => (
                     <td key={product._id}>
                       {Array.isArray(product[field])
@@ -102,7 +116,7 @@ export default function ProductComparison({
                 </tr>
               ))}
               <tr>
-                <th>Điểm DSS</th>
+                <th scope="row">Điểm DSS</th>
                 {rows.map((product) => (
                   <td key={product._id}>
                     <strong>{product.dssScore ?? product.score}/100</strong>
@@ -111,7 +125,7 @@ export default function ProductComparison({
               </tr>
               {(rows[0].scoreParts || []).map((part: any) => (
                 <tr key={part.criterion}>
-                  <th>
+                  <th scope="row">
                     {labels[part.criterion] || part.label}
                     <br />
                     <small>Trọng số {Math.round(part.weight * 100)}%</small>

@@ -71,7 +71,7 @@ function serialize(form: ProductForm) {
   if (
     sizeStocks?.some((row) => !Number.isSafeInteger(row.stock) || row.stock < 0)
   )
-    throw new Error("Tồn kho mỗi size phải là số nguyên không âm");
+    throw new Error("Tồn kho mỗi kích cỡ phải là số nguyên không âm");
   return {
     name: form.name.trim(),
     slug: form.slug.trim(),
@@ -95,7 +95,7 @@ function serialize(form: ProductForm) {
 export function productChanges(form: ProductForm, original?: ProductForm) {
   if (form.sizes.split(",").some((value) => isGenericSize(value.trim())))
     throw new Error(
-      "Nhập kích cỡ cụ thể, ví dụ 12, 14 hoặc 40 cm, 45 cm; không dùng size tiêu chuẩn",
+      "Nhập kích cỡ cụ thể, ví dụ 12, 14 hoặc 40 cm, 45 cm; không dùng kích cỡ tiêu chuẩn",
     );
   const values = serialize(form);
   if (

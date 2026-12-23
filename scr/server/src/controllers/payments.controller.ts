@@ -1,3 +1,4 @@
+import { lookupFields } from "./guest.js";
 import type { RequestHandler } from "express";
 import { bankTransferAvailable } from "../config.js";
 import { paymentQrUrl } from "../services/payment-qr.service.js";
@@ -15,9 +16,12 @@ export const createPayment: RequestHandler = async (req: AuthRequest, res) => {
       message:
         "Chuyển khoản chưa sẵn sàng. Vui lòng liên hệ cửa hàng để được hỗ trợ",
     });
+  const fields = lookupFields(req.body);
+  if (!req.user && !fields)
+    return res.status(403).json({ message: "Vui lòng tra cứu lại đơn hàng" });
   const order = await Order.findOne({
     _id: req.params.orderId,
-    user: req.user!.id,
+    ...(fields || { user: req.user!.id }),
   });
   if (!order) return res.status(404).json({ message: "Không tìm thấy đơn" });
   if (
@@ -44,7 +48,7 @@ export const createPayment: RequestHandler = async (req: AuthRequest, res) => {
   );
   const qrUrl = paymentQrUrl(order.total!, order.orderCode!);
   res.json({
-    payment,
+    payment: { orderCode: payment.orderCode, status: payment.status },
     qrUrl,
     transferContent: order.orderCode,
     amount: order.total,

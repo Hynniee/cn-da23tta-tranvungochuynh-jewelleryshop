@@ -81,7 +81,7 @@ const services = {
     note: "Không tự dùng hóa chất mạnh hoặc thiết bị làm sạch khi chưa rõ chất liệu, lớp mạ và loại đá của sản phẩm",
     faqs: [
       [
-        "Có thể đánh bóng hoặc chỉnh size mọi sản phẩm không?",
+        "Có thể đánh bóng hoặc chỉnh kích cỡ mọi sản phẩm không?",
         "Khả năng thực hiện phụ thuộc vào cấu trúc, chất liệu, lớp mạ và chi tiết gắn đá. Chuyên viên cần kiểm tra sản phẩm trước khi xác nhận",
       ],
       [
@@ -121,7 +121,7 @@ const services = {
     prepare: [
       "Mã đơn, hóa đơn hoặc thông tin người mua",
       "Sản phẩm và phụ kiện, giấy kiểm định đi kèm nếu có",
-      "Thông tin về việc khắc, chỉnh size hoặc sửa chữa trước đây",
+      "Thông tin về việc khắc, chỉnh kích cỡ hoặc sửa chữa trước đây",
     ],
     note: "Trang này hướng dẫn tiếp nhận yêu cầu. Tỷ lệ, mức phí và điều kiện cụ thể được đối chiếu với thông tin mua hàng và xác nhận trước khi thực hiện thu đổi",
     faqs: [
@@ -232,7 +232,7 @@ export default function ServicePage({ kind }: { kind: ServiceKind }) {
           </p>
         </div>
         <Link className="gold-btn" to={`/appointments?service=${kind}`}>
-          Chọn lịch tại salon <ArrowRight size={16} aria-hidden="true" />
+          Chọn lịch tại cửa hàng <ArrowRight size={16} aria-hidden="true" />
         </Link>
       </section>
     </main>

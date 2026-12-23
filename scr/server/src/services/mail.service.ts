@@ -12,9 +12,9 @@ export const mailConfigured = () =>
     process.env.MAIL_FROM,
   );
 
-export async function sendAppointmentEmail(appointment: AppointmentDetails) {
+export function createMailTransport() {
   const port = Number(process.env.SMTP_PORT || 465);
-  const transport = nodemailer.createTransport({
+  return nodemailer.createTransport({
     host: process.env.SMTP_HOST,
     port,
     secure: process.env.SMTP_SECURE
@@ -27,6 +27,10 @@ export async function sendAppointmentEmail(appointment: AppointmentDetails) {
     disableFileAccess: true,
     disableUrlAccess: true,
   });
+}
+
+export async function sendAppointmentEmail(appointment: AppointmentDetails) {
+  const transport = createMailTransport();
   const info = await transport.sendMail({
     from: process.env.MAIL_FROM,
     to: { name: appointment.name, address: appointment.email },

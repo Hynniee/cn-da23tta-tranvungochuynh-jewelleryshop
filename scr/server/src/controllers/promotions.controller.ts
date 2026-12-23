@@ -8,9 +8,30 @@ import {
 } from "../services/promotion.service.js";
 import { audit } from "../services/audit.service.js";
 import type { AuthRequest } from "../middleware/auth.js";
+import { deliverPromotionNewsletters } from "../services/promotion-newsletter.service.js";
 
+export const available: RequestHandler = async (_, res) => {
+  const now = new Date();
+  const rows = await Promotion.find({
+    type: "voucher",
+    discoverable: true,
+    active: true,
+    newsletterSubscriber: { $exists: false },
+    startsAt: { $lte: now },
+    endsAt: { $gt: now },
+  })
+    .select("code name value discountType minSubtotal maxDiscount tiers endsAt")
+    .sort({ minSubtotal: 1, endsAt: 1 })
+    .limit(30)
+    .lean();
+  res.json(rows);
+};
 export const list: RequestHandler = async (_req, res) =>
-  res.json(await Promotion.find().sort({ createdAt: -1 }).lean());
+  res.json(
+    await Promotion.find({ newsletterSubscriber: { $exists: false } })
+      .sort({ createdAt: -1 })
+      .lean(),
+  );
 async function checkedInput(body: any) {
   const value = promotionInput(body);
   if (
@@ -22,7 +43,10 @@ async function checkedInput(body: any) {
   return value;
 }
 export const create: RequestHandler = async (req: AuthRequest, res) => {
-  const promotion = await Promotion.create(await checkedInput(req.body));
+  const promotion = await Promotion.create({
+    ...(await checkedInput(req.body)),
+    newsletterPending: process.env.ENABLE_NEWSLETTER === "true",
+  });
   await audit(
     req.user?.id,
     "CREATE_PROMOTION",
@@ -33,16 +57,25 @@ export const create: RequestHandler = async (req: AuthRequest, res) => {
     req.ip,
   );
   res.status(201).json(promotion);
+  if (promotion.active) void deliverPromotionNewsletters();
 };
 export const update: RequestHandler = async (req: AuthRequest, res) => {
   const input = await checkedInput(req.body);
-  const before = await Promotion.findById(req.params.id).lean();
+  const before = await Promotion.findOne({
+    _id: req.params.id,
+    newsletterSubscriber: { $exists: false },
+  }).lean();
   if (!before)
     return res.status(404).json({ message: "Không tìm thấy chương trình" });
   const value = await Promotion.findByIdAndUpdate(
     req.params.id,
     {
-      $set: input,
+      $set: {
+        ...input,
+        ...(!before.active && input.active
+          ? { newsletterPending: process.env.ENABLE_NEWSLETTER === "true" }
+          : {}),
+      },
       ...(input.type !== "voucher" ? { $unset: { code: 1 } } : {}),
     },
     { new: true, runValidators: true },
@@ -57,16 +90,27 @@ export const update: RequestHandler = async (req: AuthRequest, res) => {
     req.ip,
   );
   res.json(value);
+  if (value?.active) void deliverPromotionNewsletters();
 };
 export const toggle: RequestHandler = async (req: AuthRequest, res) => {
   if (typeof req.body.active !== "boolean")
     throw new PromotionError("Trạng thái không hợp lệ");
-  const before = await Promotion.findById(req.params.id).lean();
+  const before = await Promotion.findOne({
+    _id: req.params.id,
+    newsletterSubscriber: { $exists: false },
+  }).lean();
   if (!before)
     return res.status(404).json({ message: "Không tìm thấy chương trình" });
   const value = await Promotion.findByIdAndUpdate(
     req.params.id,
-    { $set: { active: req.body.active } },
+    {
+      $set: {
+        active: req.body.active,
+        ...(!before.active && req.body.active
+          ? { newsletterPending: process.env.ENABLE_NEWSLETTER === "true" }
+          : {}),
+      },
+    },
     { new: true },
   );
   await audit(
@@ -79,6 +123,7 @@ export const toggle: RequestHandler = async (req: AuthRequest, res) => {
     req.ip,
   );
   res.json(value);
+  if (value?.active) void deliverPromotionNewsletters();
 };
 export const quote: RequestHandler = async (req, res) =>
   res.json(await quoteOrder(req.body.items, req.body.voucherCode));

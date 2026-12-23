@@ -69,7 +69,9 @@ export default function Profile() {
       <div className="profile-shell">
         <aside className="profile-side">
           <div className="profile-user">
-            <div className="profile-avatar">{initials || "M"}</div>
+            <div className="profile-avatar">
+              <img width="64" alt="" src="/avatar.svg" />
+            </div>
             <div>
               <strong>{name || "Khách hàng MIRA"}</strong>
               <span>{email}</span>
@@ -87,7 +89,7 @@ export default function Profile() {
           <div className="profile-tier">
             <small>HẠNG THÀNH VIÊN</small>
             <strong>MIRA GOLD</strong>
-            <p>Private Client · Ưu tiên lịch hẹn Salon</p>
+            <p>Private Client · Ưu tiên lịch hẹn tại cửa hàng</p>
             <div>
               <i />
             </div>
@@ -131,9 +133,14 @@ export default function Profile() {
               <label>
                 <span>Số điện thoại</span>
                 <input
+                  maxLength={10}
+                  inputMode="numeric"
+                  pattern="0[0-9]{9}"
                   value={phone}
                   onChange={(e) => {
-                    setPhone(e.target.value);
+                    setPhone(
+                      e.target.value.replace(/[^0-9]/g, "").slice(0, 10),
+                    );
                     setSaved(false);
                   }}
                   placeholder="09xx xxx xxx"
@@ -178,7 +185,7 @@ export default function Profile() {
           <section id="address" className="profile-card">
             <div className="profile-card-head">
               <div>
-                <p>GIAO HÀNG & PRIVATE SALON</p>
+                <p>GIAO HÀNG & TƯ VẤN TẠI CỬA HÀNG</p>
                 <h2>Sổ Địa Chỉ</h2>
               </div>
               <button>+ THÊM ĐỊA CHỈ</button>
@@ -202,7 +209,7 @@ export default function Profile() {
           <section id="member" className="profile-benefits">
             <article>
               <span>01</span>
-              <strong>Private Salon Priority</strong>
+              <strong>Ưu tiên lịch hẹn tại cửa hàng</strong>
               <p>Ưu tiên lịch hẹn riêng cùng chuyên gia kim hoàn MIRA</p>
             </article>
             <article>

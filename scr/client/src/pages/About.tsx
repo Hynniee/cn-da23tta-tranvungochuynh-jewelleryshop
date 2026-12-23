@@ -66,7 +66,7 @@ export default function About() {
               Khám phá bộ sưu tập
             </Link>
             <Link to="/appointments" className="ghost-btn">
-              Đặt lịch tại salon
+              Đặt lịch tại cửa hàng
             </Link>
           </div>
         </div>
@@ -147,18 +147,18 @@ export default function About() {
         </div>
         <div>
           <details>
-            <summary>Làm sao để chọn đúng size nhẫn khi mua online?</summary>
+            <summary>Làm sao để chọn đúng kích cỡ nhẫn khi mua online?</summary>
             <p>
               Bạn có thể đo đường kính trong của chiếc nhẫn đang đeo vừa hoặc đo
               chu vi ngón tay, sau đó đối chiếu với{" "}
-              <Link to="/ring-sizer">hướng dẫn đo size nhẫn</Link>. Nếu nằm giữa
-              hai size, hãy hỏi MIRA để được tư vấn theo kiểu nhẫn bạn chọn.
+              <Link to="/ring-sizer">hướng dẫn đo kích cỡ nhẫn</Link>. Nếu nằm giữa
+              hai kích cỡ, hãy hỏi MIRA để được tư vấn theo kiểu nhẫn bạn chọn.
             </p>
           </details>
           <details>
             <summary>Có thể xem và thử trang sức trực tiếp không?</summary>
             <p>
-              Bạn có thể <Link to="/appointments">đặt lịch tại salon</Link> ở
+              Bạn có thể <Link to="/appointments">đặt lịch tại cửa hàng</Link> ở
               TP. Hồ Chí Minh hoặc Hà Nội. Nếu đã để ý một mẫu, hãy ghi tên sản
               phẩm trong yêu cầu để MIRA kiểm tra trước buổi hẹn.
             </p>

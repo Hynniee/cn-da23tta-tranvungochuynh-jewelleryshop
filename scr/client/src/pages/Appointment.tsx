@@ -29,7 +29,7 @@ export default function Appointment() {
   return (
     <main className="appointment-page">
       <div className="appointment-intro">
-        <span className="page-kicker">MIRA PRIVATE SALON</span>
+        <span className="page-kicker">CỬA HÀNG MIRA</span>
         <h1>
           Hẹn một khoảnh khắc
           <br />
@@ -129,10 +129,17 @@ export default function Appointment() {
                 type="tel"
                 autoComplete="tel"
                 required
-                maxLength={20}
-                pattern="[+0-9 ().-]{10,20}"
+
+                maxLength={10}
+                inputMode="numeric"
+                pattern="0[0-9]{9}"
                 value={form.phone}
-                onChange={(e) => update("phone", e.target.value)}
+                onChange={(e) =>
+                  update(
+                    "phone",
+                    e.target.value.replace(/[^0-9]/g, "").slice(0, 10),
+                  )
+                }
                 placeholder="090 123 4567"
               />
             </label>
@@ -142,13 +149,13 @@ export default function Appointment() {
           </span>
           <div className="appointment-fields">
             <label className="appointment-wide">
-              Salon *
+              Cửa hàng *
               <select
                 required
                 value={form.salonId}
                 onChange={(e) => update("salonId", e.target.value)}
               >
-                <option value="">Chọn Salon bạn muốn đến</option>
+                <option value="">Chọn cửa hàng bạn muốn đến</option>
                 {config.salons.map((salon) => (
                   <option key={salon.id} value={salon.id}>
                     {salon.name}

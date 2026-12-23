@@ -38,16 +38,26 @@ const CLARITY = [
   "IF",
   "FL",
 ];
-const n = (a: string[], v: string) =>
-  Math.max(0, a.indexOf(v)) / (a.length - 1);
+const diamondWeights = { carat: 0.4, cut: 0.3, color: 0.2, clarity: 0.1 };
+const diamondLabels = {
+  carat: "Carat",
+  cut: "Giác cắt",
+  color: "Màu",
+  clarity: "Độ tinh khiết",
+};
+const gradeScore = (grades: string[], value: string) =>
+  Math.max(
+    0,
+    grades.findIndex(
+      (grade) => grade.toLowerCase() === value?.trim().toLowerCase(),
+    ),
+  ) /
+  (grades.length - 1);
 export function diamondCriteria(message: string, previous: any = {}) {
   const next: any = {
     targetCarat: previous.targetCarat,
     weights: {
-      carat: 0.4,
-      cut: 0.3,
-      color: 0.2,
-      clarity: 0.1,
+      ...diamondWeights,
       ...previous.weights,
     },
   };
@@ -76,13 +86,34 @@ export function diamondCriteria(message: string, previous: any = {}) {
   }
   return next;
 }
-export async function rankDiamonds(input: any) {
-  const w = {
-    carat: Number(input.weights?.carat ?? 0.4),
-    cut: Number(input.weights?.cut ?? 0.3),
-    color: Number(input.weights?.color ?? 0.2),
-    clarity: Number(input.weights?.clarity ?? 0.1),
-  };
+type DiamondCriterion = keyof typeof diamondWeights;
+const criteria = Object.keys(diamondWeights) as DiamondCriterion[];
+
+export async function rankDiamonds(input: any = {}) {
+  if (!input || typeof input !== "object" || Array.isArray(input))
+    throw Object.assign(new Error("Tiêu chí xếp hạng không hợp lệ"), {
+      status: 400,
+    });
+  if (
+    input.weights !== undefined &&
+    (!input.weights ||
+      typeof input.weights !== "object" ||
+      Array.isArray(input.weights))
+  )
+    throw Object.assign(new Error("Trọng số 4Cs không hợp lệ"), {
+      status: 400,
+    });
+  const w = { ...diamondWeights };
+  for (const criterion of criteria) {
+    const value = input.weights?.[criterion];
+    if (value === undefined) continue;
+    if (typeof value !== "number" || !Number.isFinite(value) || value < 0)
+      throw Object.assign(
+        new Error("Trọng số 4Cs phải là số hữu hạn không âm"),
+        { status: 400 },
+      );
+    w[criterion] = value;
+  }
   const max = Number(input.budgetMax ?? Number.MAX_SAFE_INTEGER);
   const target = Number(input.targetCarat ?? 1);
   const sum = Object.values(w).reduce((a, b) => a + b, 0);
@@ -91,48 +122,49 @@ export async function rankDiamonds(input: any) {
     max <= 0 ||
     !Number.isFinite(target) ||
     target <= 0 ||
-    !Object.values(w).every((x) => Number.isFinite(x) && x >= 0) ||
     !Number.isFinite(sum) ||
     sum <= 0
   )
-    throw Object.assign(new Error("Invalid ranking criteria"), { status: 400 });
+    throw Object.assign(
+      new Error("Ngân sách, carat mục tiêu và tổng trọng số phải lớn hơn 0"),
+      { status: 400 },
+    );
+  for (const criterion of criteria) w[criterion] /= sum;
   const ds = await Diamond.find({
     price: { $lte: max },
     stock: { $gt: 0 },
   }).lean();
   return ds
-    .map((d: any) => {
-      const carat = Math.max(
-        0,
-        1 - Math.abs(d.carat - target) / Math.max(target, 1),
-      );
+    .map((d) => {
+      const carat = Math.max(0, 1 - Math.abs(d.carat - target) / target);
       const values = {
         carat,
-        cut: n(CUT, d.cut),
-        color: n(COLOR, d.color),
-        clarity: n(CLARITY, d.clarity),
+        cut: gradeScore(CUT, d.cut),
+        color: gradeScore(COLOR, d.color),
+        clarity: gradeScore(CLARITY, d.clarity),
       };
-      const scoreParts = (Object.keys(w) as (keyof typeof w)[]).map(
-        (criterion) => ({
-          criterion,
-          label: criterion,
-          value: values[criterion],
-          weight: w[criterion] / sum,
-          contribution: ((values[criterion] * w[criterion]) / sum) * 100,
-        }),
-      );
+      const scoreParts = criteria.map((criterion) => ({
+        criterion,
+        label: diamondLabels[criterion],
+        value: values[criterion],
+        weight: w[criterion],
+        contribution: values[criterion] * w[criterion] * 100,
+      }));
       const total = scoreParts.reduce((s, part) => s + part.contribution, 0);
       return {
         ...d,
         score: Math.round(total),
         rankingValue: total,
         scoreParts,
-        weights: Object.fromEntries(
-          Object.entries(w).map(([key, value]) => [key, value / sum]),
-        ),
+        weights: w,
       };
     })
-    .sort((a, b) => b.rankingValue - a.rankingValue || a.price - b.price)
+    .sort(
+      (a, b) =>
+        b.rankingValue - a.rankingValue ||
+        a.price - b.price ||
+        a.code.localeCompare(b.code),
+    )
     .slice(
       0,
       Number.isFinite(input.limit)

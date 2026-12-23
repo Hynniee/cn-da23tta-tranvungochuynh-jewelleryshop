@@ -1,3 +1,6 @@
+import { readStoredObject } from "../lib/storage";
+import { token } from "../lib/api";
+import { matchesSearch } from "../../../server/src/services/catalog-search";
 import { collections, matchesCollection } from "../lib/collections";
 import CatalogFilters from "../components/CatalogFilters";
 import { MAX_BUDGET } from "../lib/catalogFilters";
@@ -8,7 +11,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { Heart, Search, SlidersHorizontal } from "lucide-react";
 import { request } from "../lib/api";
 import type { Product } from "../types/product";
-import { categories, normalizeSearch } from "../lib/commerce";
+import { categories } from "../lib/commerce";
 import { getWishlist, toggleWishlist } from "../store/wishlist";
 import { trackBehavior } from "../lib/behavior";
 
@@ -81,6 +84,10 @@ export default function Shop({
       : fallback;
   };
   const maxPrice = readPrice("maxPrice", MAX_BUDGET);
+  const minPrice = Math.min(readPrice("minPrice", 0), maxPrice);
+  const inStock = params.get("stock") === "available";
+  const selectedSizes = params.getAll("size");
+  const occasions = params.getAll("occasion");
   const requestedPage = Number(params.get("page"));
   const page = Number.isFinite(requestedPage)
     ? Math.max(1, Math.floor(requestedPage))
@@ -177,10 +184,20 @@ export default function Shop({
         (!stone || (p.stone || "Không đính đá") === stone) &&
         (!offersOnly || (p.salePrice != null && p.salePrice < p.price)) &&
         matchesCollection(p, collection) &&
+        (!inStock || p.stock > 0) &&
+        (!selectedSizes.length ||
+          selectedSizes.some(
+            (s) =>
+              p.sizeStocks?.some((row) => row.size === s && row.stock > 0) ??
+              p.sizes?.includes(s),
+          )) &&
+        (!occasions.length || occasions.some((x) => p.occasion?.includes(x))) &&
+        price(p) >= minPrice &&
         price(p) <= maxPrice &&
-        normalizeSearch(
+        matchesSearch(
           `${p.name} ${p.category} ${p.material} ${p.stone || ""} ${p.description || ""}`,
-        ).includes(normalizeSearch(search)),
+          search,
+        ),
     );
     return result.sort((a, b) =>
       sort === "price-asc"
@@ -216,8 +233,30 @@ export default function Shop({
         <Link to="/">Trang chủ</Link>
         <span>/</span>
         <b>{allProducts ? "Sản phẩm" : "Bộ sưu tập"}</b>
+        {token() &&
+          readStoredObject<{ role?: string }>("mira_user", {}).role ===
+            "admin" && (
+            <Link className="admin-entry" to="/admin">
+              Quản trị →
+            </Link>
+          )}
       </div>
       <section className="shop-intro">
+        <Image
+          className="catalog-cover"
+          src={
+            "/editorial/" +
+            (category === "Bông tai"
+              ? "earrings"
+              : category === "Dây chuyền"
+                ? "necklaces"
+                : category === "Vòng tay"
+                  ? "bracelets"
+                  : "rings") +
+            ".jpg"
+          }
+          alt=""
+        />
         <span>{allProducts ? "SẢN PHẨM MIRA" : "BỘ SƯU TẬP MIRA"}</span>
         <h1>
           {groupLabel
@@ -298,6 +337,12 @@ export default function Shop({
       <section className="catalog">
         <aside className={`filters ${filtersOpen ? "is-open" : ""}`}>
           <CatalogFilters
+            prices={products.map(price)}
+            minPrice={minPrice}
+            sizes={[...new Set(products.flatMap((p) => p.sizes || []))].sort(
+              (a, b) => a.localeCompare(b, "vi", { numeric: true }),
+            )}
+            occasions={[...new Set(products.flatMap((p) => p.occasion || []))]}
             categories={categories}
             stones={stones}
             materials={materials}
@@ -321,6 +366,10 @@ export default function Shop({
           </div>
           {(category ||
             selectedMaterials.length > 0 ||
+            minPrice > 0 ||
+            inStock ||
+            selectedSizes.length > 0 ||
+            occasions.length > 0 ||
             maxPrice < MAX_BUDGET ||
             stone ||
             search ||
@@ -333,6 +382,12 @@ export default function Shop({
                 {[
                   category,
                   ...selectedMaterials,
+                  ...selectedSizes.map((s) => "Cỡ " + s),
+                  ...occasions,
+                  inStock ? "Còn hàng" : "",
+                  minPrice
+                    ? "Từ " + minPrice.toLocaleString("vi-VN") + "₫"
+                    : "",
                   ...(maxPrice < MAX_BUDGET
                     ? [`Tối đa ${maxPrice.toLocaleString("vi-VN")}₫`]
                     : []),
@@ -393,6 +448,9 @@ export default function Shop({
               {shown.map((p) => (
                 <article className="shop-card" key={p._id}>
                   <div className="shop-photo">
+                    <span className="stock-flag" hidden={p.stock > 0}>
+                      Hết hàng
+                    </span>
                     <Link to={`/product/${p.slug}`}>
                       <Image
                         src={p.images?.[0] || "/placeholder.svg"}
@@ -400,7 +458,7 @@ export default function Shop({
                         loading="lazy"
                       />
                     </Link>
-                    {p.promotion && (
+                    {p.stock > 0 && p.promotion && (
                       <span>
                         {p.promotion.type === "flash_sale"
                           ? "FLASH SALE"

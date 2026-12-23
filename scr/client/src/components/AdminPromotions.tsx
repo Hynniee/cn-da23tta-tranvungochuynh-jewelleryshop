@@ -11,12 +11,14 @@ type Promotion = {
   code?: string;
   discountType: "percent" | "amount";
   value: number;
+  tiers?: { minSubtotal: number; value: number }[];
   minSubtotal: number;
   maxDiscount: number;
   allProducts: boolean;
   productIds: string[];
   startsAt: string;
   endsAt: string;
+  discoverable?: boolean;
   active: boolean;
 };
 const labels: Record<Kind, string> = {
@@ -34,12 +36,14 @@ const empty = (type: Kind) => ({
   code: "",
   discountType: "percent" as "percent" | "amount",
   value: "10",
+  tiers: [] as { minSubtotal: string; value: string }[],
   minSubtotal: "0",
   maxDiscount: "0",
   allProducts: type === "voucher",
   productIds: [] as string[],
   startsAt: localTime(new Date()),
   endsAt: localTime(new Date(Date.now() + 7 * 86400000)),
+  discoverable: false,
   active: true,
 });
 const money = (value: number) => value.toLocaleString("vi-VN") + "₫";
@@ -89,8 +93,13 @@ export default function AdminPromotions({
       promotion
         ? {
             ...promotion,
+            discoverable: promotion.discoverable === true,
             code: promotion.code || "",
             value: String(promotion.value),
+            tiers: (promotion.tiers || []).map((t) => ({
+              minSubtotal: String(t.minSubtotal),
+              value: String(t.value),
+            })),
             minSubtotal: String(promotion.minSubtotal),
             maxDiscount: String(promotion.maxDiscount),
             startsAt: localTime(new Date(promotion.startsAt)),
@@ -127,6 +136,10 @@ export default function AdminPromotions({
             ...form,
             code: form.code.trim().toUpperCase(),
             value: Number(form.value),
+            tiers: form.tiers.map((t) => ({
+              minSubtotal: Number(t.minSubtotal),
+              value: Number(t.value),
+            })),
             minSubtotal: Number(form.minSubtotal),
             maxDiscount: Number(form.maxDiscount),
             startsAt: new Date(form.startsAt).toISOString(),
@@ -182,7 +195,10 @@ export default function AdminPromotions({
         <div>
           <span className="page-kicker">MIRA OFFERS</span>
           <h2>Ưu đãi cho từng khoảnh khắc</h2>
-          <p>Quản lý mã ưu đãi, giá giảm và những khung giờ flash sale</p>
+          <p>
+            Chương trình mới sẽ tự gửi email cho khách đã đăng ký nhận tin khi
+            được bật và đến giờ bắt đầu.
+          </p>
         </div>
         <button
           className="admin-primary"
@@ -296,6 +312,67 @@ export default function AdminPromotions({
                   />
                 </label>
               )}
+              {form.type === "voucher" && (
+                <fieldset className="voucher-tiers">
+                  <legend>Cấp voucher theo giá trị đơn</legend>
+                  <p>
+                    Mức giảm và đơn tối thiểu ở trên là cấp 1. Áp dụng cấp cao
+                    nhất đủ điều kiện.
+                  </p>
+                  {form.tiers.map((tier, i) => (
+                    <div key={i}>
+                      Cấp {i + 2}
+                      {(["minSubtotal", "value"] as const).map((key) => (
+                        <label key={key}>
+                          {key === "minSubtotal"
+                            ? "Đơn từ (₫)"
+                            : form.discountType === "percent"
+                              ? "Giảm (%)"
+                              : "Giảm (₫)"}
+                          <input
+                            type="number"
+                            min="1"
+                            required
+                            value={tier[key]}
+                            onChange={(e) =>
+                              setForm({
+                                ...form,
+                                tiers: form.tiers.map((t, j) =>
+                                  j === i ? { ...t, [key]: e.target.value } : t,
+                                ),
+                              })
+                            }
+                          />
+                        </label>
+                      ))}
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setForm({
+                            ...form,
+                            tiers: form.tiers.filter((_, j) => j !== i),
+                          })
+                        }
+                      >
+                        Xóa cấp
+                      </button>
+                    </div>
+                  ))}
+                  <button
+                    type="button"
+                    className="ui-secondary"
+                    disabled={form.tiers.length >= 10}
+                    onClick={() =>
+                      setForm({
+                        ...form,
+                        tiers: [...form.tiers, { minSubtotal: "", value: "" }],
+                      })
+                    }
+                  >
+                    + Thêm cấp
+                  </button>
+                </fieldset>
+              )}
               <label>
                 {form.type === "voucher"
                   ? "Giảm tối đa mỗi đơn"
@@ -333,6 +410,18 @@ export default function AdminPromotions({
                   onChange={(e) => setForm({ ...form, endsAt: e.target.value })}
                 />
               </label>
+              {form.type === "voucher" && (
+                <label className="promotion-checkbox form-wide">
+                  <input
+                    type="checkbox"
+                    checked={form.discoverable}
+                    onChange={(e) =>
+                      setForm({ ...form, discoverable: e.target.checked })
+                    }
+                  />
+                  Hiện mã trong giỏ hàng và thanh toán
+                </label>
+              )}
               <label className="promotion-checkbox form-wide">
                 <input
                   type="checkbox"
@@ -466,7 +555,9 @@ export default function AdminPromotions({
                   </strong>
                   <p>
                     {p.type === "voucher"
-                      ? `Đơn từ ${money(p.minSubtotal)}`
+                      ? (p.tiers?.length
+                          ? p.tiers.length + 1 + " cấp · "
+                          : "") + `Đơn từ ${money(p.minSubtotal)}`
                       : p.allProducts
                         ? "Tất cả sản phẩm"
                         : `${p.productIds.length} sản phẩm được chọn`}

@@ -1,3 +1,4 @@
+import { fold } from "./catalog-search.js";
 import { sizeInventory } from "./inventory.service.js";
 import mongoose from "mongoose";
 import { productSizes } from "./product-sizes.js";
@@ -6,7 +7,13 @@ import { productSizes } from "./product-sizes.js";
 export function catalogProduct(product: any) {
   return {
     ...product,
-    slug: product.slug || String(product._id),
+    slug:
+      (product.slug && !mongoose.isValidObjectId(product.slug)
+        ? product.slug
+        : "") ||
+      fold(product.name || "san pham").replaceAll(" ", "-") +
+        "--" +
+        product._id,
     material:
       product.material ||
       (Array.isArray(product.metals) ? product.metals.join(" / ") : ""),
@@ -24,6 +31,8 @@ export function catalogProduct(product: any) {
 }
 
 export function productLookup(slug: string) {
+  const id = slug.match(/--([a-f0-9]{24})$/)?.[1];
+  if (id) return { _id: id };
   return mongoose.isValidObjectId(slug)
     ? { $or: [{ _id: slug }, { slug }] }
     : { slug };

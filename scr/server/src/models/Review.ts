@@ -20,6 +20,7 @@ const schema = new mongoose.Schema(
       max: 5,
       validate: Number.isInteger,
     },
+    hidden: { type: Boolean, default: false },
     comment: { type: String, required: true, trim: true, maxlength: 2000 },
   },
   { timestamps: true },

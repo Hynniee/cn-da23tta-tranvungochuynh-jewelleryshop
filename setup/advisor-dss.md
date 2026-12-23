@@ -14,15 +14,15 @@
 Service gợi ý tạo ứng viên từ sản phẩm còn hàng, áp dụng ràng buộc cứng về khoảng ngân sách, danh mục, chất liệu và loại đá. Các tiêu chí mềm được chuẩn hóa về [0,1]:
 
 - Danh mục/chất liệu/phong cách: khớp tiêu chí hiện tại, hoặc điểm sở thích chia cho mức quan tâm lớn nhất của thuộc tính đó. Người chưa có lịch sử dùng mức trung tính 0,5.
-- Ngân sách: độ gần giá hiện tại với trung điểm khoảng ngân sách (nếu chỉ có trần thì lấy trung điểm 0–trần); khi không có ngân sách dùng giá sở thích hoặc giá sản phẩm.
+- Ngân sách: nếu chỉ có một ngưỡng, mọi sản phẩm vượt qua bộ lọc ngân sách nhận cùng điểm tiêu chí này. Nếu có cả mức tối thiểu dương và mức tối đa, tính độ gần giá hiện tại với trung điểm. Khi không có ngân sách, dùng giá tham chiếu của hồ sơ hoặc điểm trung tính 0,5.
 - Dịp sử dụng: 1 khi sản phẩm được gắn đúng dịp, 0 khi không khớp; 0,5 khi chưa chỉ định dịp.
-- Đánh giá: rating / 5.
+- Đánh giá: rating / 5, hoặc 0,5 nếu chưa có điểm đánh giá.
 
 Trọng số gốc: danh mục 25, chất liệu 20, ngân sách 20, phong cách 15, dịp 15, đánh giá 5. Có trần ngân sách: tăng ngân sách 10; có dịp: tăng dịp 15; có phong cách: tăng phong cách 10. Tiêu chí khách ưu tiên được nhân 2, sau đó chuẩn hóa tổng về 1. Trọng số nhập tay thay thế toàn bộ trọng số tự động; tiêu chí không truyền vào có trọng số 0. Tất cả phải hữu hạn, không âm, tổng lớn hơn 0.
 
 `DSS score = 100 × Σ(value_i × weight_i)`. Xếp hạng theo điểm chưa làm tròn, sau đó giá tăng dần khi bằng điểm. Kết quả gồm `score`, `dssScore`, `scoreParts`, `weights`, `reasons`, `mlScore`. ML là tín hiệu tham khảo, không thay thứ hạng DSS. Điểm không phải xác suất hài lòng.
 
-4Cs chuẩn hóa cut/color/clarity bằng thứ hạng trong các thang đã khai báo; carat dùng độ gần carat mục tiêu. API nhận `weights` và `limit`; mặc định Top-5. Trong chat, câu “ưu tiên giác cắt/carat/màu/độ tinh khiết” chuyển tiêu chí đó lên mức ưu tiên cao nhất. Đây là mô hình hỗ trợ lựa chọn của đồ án, không phải định giá/chứng nhận chất lượng kim cương.
+4Cs chuẩn hóa cut/color/clarity bằng thứ hạng trong các thang đã khai báo. Carat dùng `max(0, 1 − |carat thực tế − carat mục tiêu| / carat mục tiêu)`. Các viên còn hàng và trong ngân sách được xếp theo tổng đóng góp, sau đó theo giá và mã nếu bằng điểm. API nhận `weights` và `limit`, mặc định Top-5. Trong chat, câu “ưu tiên giác cắt/carat/màu/độ tinh khiết” chuyển tiêu chí đó lên mức ưu tiên cao nhất. Điểm 4Cs của đồ án dùng để so sánh mức phù hợp với nhu cầu đã nhập.
 
 Gemini trích xuất tiêu chí mới dựa trên nhu cầu và các lượt trước, sau đó chỉ diễn giải sản phẩm, điểm, trọng số, đóng góp do DSS trả về. Gemini không tính lại thứ hạng. Nếu chưa có API key hoặc Gemini lỗi/quá thời gian, dùng parser và lời giải thích từ điểm DSS tại máy chủ. Cần kiểm chứng thêm trên Gemini thật với key/quota hợp lệ; kiểm thử tự động mô phỏng giao thức và lỗi API, không đo chất lượng ngôn ngữ của dịch vụ thật.
 

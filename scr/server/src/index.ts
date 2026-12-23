@@ -2,6 +2,8 @@ import "dotenv/config";
 import mongoose from "mongoose";
 import dns from "node:dns";
 import app from "./app.js";
+import { deliverWelcomeVouchers } from "./services/newsletter-welcome.service.js";
+import { deliverPromotionNewsletters } from "./services/promotion-newsletter.service.js";
 
 const port = Number(process.env.PORT || 5000);
 const uri = process.env.MONGO_URI || "";
@@ -14,6 +16,12 @@ const hasRealMongo =
   !uri.includes("CLUSTER.mongodb.net") &&
   !uri.includes("<");
 const server = app.listen(port, "0.0.0.0");
+const newsletterTimer = setInterval(() => {
+  void deliverWelcomeVouchers();
+  void deliverPromotionNewsletters();
+}, 60_000);
+newsletterTimer.unref();
+server.on("close", () => clearInterval(newsletterTimer));
 server.on("listening", () => {
   console.log(`MIRA API :${port}`);
   if (!hasRealMongo)

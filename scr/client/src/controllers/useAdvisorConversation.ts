@@ -85,6 +85,9 @@ export function useAdvisorConversation() {
         method: "POST",
         body: JSON.stringify({
           message: text.trim(),
+          productSlug: decodeURIComponent(
+            window.location.pathname.match(/^\/product\/([^/]+)/)?.[1] || "",
+          ),
           conversationId: before.conversationId,
           ...(weights !== undefined ? { weights } : {}),
         }),

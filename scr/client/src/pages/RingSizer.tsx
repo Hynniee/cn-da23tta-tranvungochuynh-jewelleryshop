@@ -19,7 +19,7 @@ export default function RingSizer() {
     try {
       setResult(estimateRingSize(measurement, method));
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Không tính được size");
+      setError(e instanceof Error ? e.message : "Không xác định được kích cỡ");
     }
   }
   return (
@@ -29,9 +29,9 @@ export default function RingSizer() {
       </Link>
       <div className="personal-tool-heading">
         <Ruler size={30} />
-        <span>HƯỚNG DẪN ĐO SIZE</span>
-        <h1>Tìm size nhẫn của bạn</h1>
-        <p>Đo bằng thước thật, nhập số đo và xem size tham khảo</p>
+        <span>HƯỚNG DẪN ĐO KÍCH CỠ</span>
+        <h1>Tìm kích cỡ nhẫn của bạn</h1>
+        <p>Đo bằng thước thật, nhập số đo và xem kích cỡ tham khảo</p>
       </div>
       <div className="personal-tool-layout">
         <form className="personal-tool-panel" onSubmit={calculate}>
@@ -108,14 +108,14 @@ export default function RingSizer() {
             </p>
           )}
           <button className="gold-btn" type="submit">
-            TÍNH SIZE THAM KHẢO <ArrowRight size={16} />
+            TÍNH KÍCH CỠ THAM KHẢO <ArrowRight size={16} />
           </button>
           {result && (
             <section className="ring-result" role="status" aria-live="polite">
               <span>KẾT QUẢ ƯỚC TÍNH</span>
               <h2>
                 {result.size
-                  ? `Size tham khảo ${result.size}`
+                  ? `Kích cỡ tham khảo ${result.size}`
                   : "Số đo nằm ngoài bảng tham khảo"}
               </h2>
               <dl>
@@ -130,11 +130,11 @@ export default function RingSizer() {
               </dl>
               <p>
                 {result.size
-                  ? "Nếu số đo nằm giữa hai size, kết quả chọn size lớn hơn trong bảng"
-                  : "Công cụ không tự gán size ngoài phạm vi bảng. Bạn có thể đặt lịch để đo trực tiếp"}
+                  ? "Nếu số đo nằm giữa hai kích cỡ, kết quả chọn kích cỡ lớn hơn trong bảng"
+                  : "Công cụ chỉ tính kích cỡ trong phạm vi bảng. Bạn có thể đặt lịch để đo trực tiếp"}
               </p>
               <Link to="/appointments">
-                Đặt lịch xác nhận size tại cửa hàng →
+                Đặt lịch xác nhận kích cỡ tại cửa hàng →
               </Link>
             </section>
           )}
@@ -143,7 +143,7 @@ export default function RingSizer() {
           <h2>Đo để đeo vừa vặn</h2>
           <p>
             Đo lại vài lần vào các thời điểm khác nhau, kiểm tra cả vị trí khớp
-            ngón tay. Size có thể khác giữa các hãng và kiểu nhẫn; hãy xác nhận
+            ngón tay. Kích cỡ có thể khác giữa các hãng và kiểu nhẫn; hãy xác nhận
             trước khi đặt hàng.
           </p>
           <div className="ring-diagram" aria-hidden="true">
@@ -157,7 +157,7 @@ export default function RingSizer() {
             Hình minh họa, không dùng kích thước trên màn hình để đo
           </p>
           <details>
-            <summary>Bảng size tham khảo</summary>
+            <summary>Bảng kích cỡ tham khảo</summary>
             <RingSizeTable />
           </details>
           <Link className="tool-text-link" to="/shop?category=Nhẫn">

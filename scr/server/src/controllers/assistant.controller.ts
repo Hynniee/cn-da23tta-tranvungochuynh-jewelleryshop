@@ -1,3 +1,10 @@
+import Product from "../models/Product.js";
+import { productLookup } from "../services/product-data.service.js";
+import {
+  activeProductPromotions,
+  promotedProduct,
+} from "../services/promotion.service.js";
+import { fold } from "../services/catalog-search.js";
 import type { RequestHandler } from "express";
 import { randomUUID } from "node:crypto";
 import { AuthRequest } from "../middleware/auth.js";
@@ -48,6 +55,90 @@ export const chat: RequestHandler = async (req: AuthRequest, res, next) => {
       user: req.user?.id || null,
       expiresAt: new Date(Date.now() + 30 * 86400000),
     });
+    const slug = req.body.productSlug;
+    const question = fold(message);
+    if (
+      typeof slug === "string" &&
+      slug.length &&
+      slug.length <= 250 &&
+      !/mau khac|san pham khac|tuong tu|goi y khac|tim khac/.test(question)
+    ) {
+      const raw = await Product.findOne({
+        ...productLookup(slug),
+        visible: { $ne: false },
+      }).lean();
+      if (!raw)
+        return res.status(404).json({ message: "Mẫu này không còn hiển thị." });
+      const now = new Date(),
+        product = promotedProduct(raw, await activeProductPromotions(now), now);
+      const price =
+        Number(product.salePrice ?? product.price).toLocaleString("vi-VN") +
+        "₫";
+      const sizes =
+        product.sizeStocks
+          ?.filter((s: any) => s.stock > 0)
+          .map((s: any) => s.size) || [];
+      const stock =
+        product.stock > 0
+          ? "Còn " +
+            product.stock +
+            " sản phẩm." +
+            (sizes.length ? " Cỡ còn hàng: " + sizes.join(", ") + "." : "")
+          : "Mẫu này đang hết hàng.";
+      const advice = /size|kich co|do tay|con hang/.test(question)
+        ? stock + " Hãy cho mình biết số đo để chọn cỡ phù hợp."
+        : /bao quan|ve sinh/.test(question)
+          ? "Lau nhẹ bằng khăn mềm sau khi đeo, tránh hóa chất và cất riêng để hạn chế trầy xước."
+          : /gia|khuyen mai|bao nhieu/.test(question)
+            ? "Giá hiện tại " + price + ". " + stock
+            : [
+                product.style ? "Phong cách " + product.style + "." : "",
+                product.occasion?.length
+                  ? "Phù hợp cho " + product.occasion.join(", ") + "."
+                  : "",
+                price + ".",
+                stock,
+              ].join(" ");
+      session.mode = "advisor";
+      session.intent = {
+        category: product.category,
+        material: product.material,
+      };
+      const answer =
+        product.name +
+        " · " +
+        product.material +
+        " · " +
+        product.stone +
+        ". " +
+        advice;
+      session.turns.push(
+        { role: "user", text: message },
+        { role: "assistant", text: answer },
+      );
+      session.expiresAt = new Date(Date.now() + 30 * 86400000);
+      await session.save();
+      if (req.user?.id)
+        await AIConversation.create({
+          user: req.user.id,
+          sessionId: session.sessionId,
+          message,
+          intent: session.intent,
+          answer,
+          recommendedProducts: [product._id],
+          latencyMs: Date.now() - started,
+        });
+      return res.json({
+        conversationId: session.sessionId,
+        mode: "advisor",
+        intent: { category: product.category, material: product.material },
+        answer,
+        products: [product],
+        diamonds: [],
+        missingCriteria: [],
+        optionalCriteria: [],
+      });
+    }
     if (!messageType.hasRequest) {
       const answer = freshAdvisorAnswer(message);
       session.turns.push(
@@ -156,7 +247,7 @@ export const chat: RequestHandler = async (req: AuthRequest, res, next) => {
       diamonds = await rankDiamonds({ ...intent, limit: 5 });
       answer = diamonds.length
         ? advisorRecommendationAnswer(`Kim cương ${diamonds[0].code}`)
-        : "Không có kim cương phù hợp. Bạn có thể tăng ngân sách hoặc điều chỉnh carat";
+        : "Hiện chưa có kim cương còn hàng trong ngân sách này. Bạn muốn tăng ngân sách tối đa không?";
     } else {
       if (req.user?.id) await rebuildPreference(req.user.id);
       const recommendations = await recommendForAdvisor(

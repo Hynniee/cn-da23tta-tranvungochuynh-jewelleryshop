@@ -30,7 +30,7 @@ export default function AppointmentConfirmation() {
       <div className="appointment-success-icon">
         <Check size={32} />
       </div>
-      <span className="page-kicker">MIRA PRIVATE SALON</span>
+      <span className="page-kicker">CỬA HÀNG MIRA</span>
       <h1>Đặt lịch hẹn thành công</h1>
       <p>Cảm ơn {appointment.name}. MIRA rất mong được đón tiếp bạn</p>
       <section className="appointment-ticket" aria-label="Chi tiết lịch hẹn">
@@ -44,7 +44,7 @@ export default function AppointmentConfirmation() {
         </div>
         <dl className="appointment-details">
           <div>
-            <dt>Salon</dt>
+            <dt>Cửa hàng</dt>
             <dd>{appointment.salonName}</dd>
           </div>
           <div>
@@ -104,7 +104,7 @@ export default function AppointmentConfirmation() {
         )}
       </section>
       <p className="appointment-hint">
-        Vui lòng lưu mã hẹn để cung cấp khi đến Salon
+        Vui lòng lưu mã hẹn để cung cấp khi đến cửa hàng
       </p>
       <div className="appointment-actions">
         <Link className="gold-btn" to="/products">

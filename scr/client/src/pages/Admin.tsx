@@ -1,3 +1,5 @@
+import Storefront from "../components/Storefront";
+import { PanelsTopLeft, Star, BookOpenText } from "lucide-react";
 import { compareProductStock } from "../lib/inventory";
 import { categories, orderLabels, orderTransitions } from "../lib/commerce";
 import Image from "../components/Image";
@@ -5,6 +7,7 @@ import AdminPromotions from "../components/AdminPromotions";
 import AdminCustomers from "../components/AdminCustomers";
 import AdminMessages from "../components/AdminMessages";
 import AdminReports from "../components/AdminReports";
+import { Reviews, Blog, StatusPie } from "../components/Editorial";
 import { defaultProductSizes } from "../lib/product-sizes";
 import { readStoredObject } from "../lib/storage";
 import { notify } from "../lib/notifications";
@@ -24,6 +27,7 @@ import {
   Gem,
   LayoutDashboard,
   LogOut,
+  Mail,
   Menu,
   MessageCircle,
   PackageCheck,
@@ -49,6 +53,9 @@ type Tab =
   | "analytics"
   | "promotions"
   | "customers"
+  | "blog"
+  | "appearance"
+  | "reviews"
   | "messages";
 type Product = {
   _id: string;
@@ -75,6 +82,8 @@ type Order = {
   status: string;
   orderCode?: string;
   paymentMethod?: string;
+  cancelReason?: string;
+  refundReference?: string;
   paymentStatus?: string;
   createdAt: string;
   customer?: {
@@ -154,6 +163,9 @@ export default function Admin() {
   }>("mira_user", {});
   const [products, setProducts] = useState<Product[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
+  const [compact, setCompact] = useState(
+    () => localStorage.getItem("mira_admin_compact") === "1",
+  );
   const [tab, setTab] = useState<Tab>("overview");
   const navigationRef = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -184,6 +196,9 @@ export default function Admin() {
         "promotions",
         "customers",
         "messages",
+        "blog",
+        "appearance",
+        "reviews",
       ].includes(requested || "")
     )
       setTab(requested as Tab);
@@ -575,21 +590,40 @@ export default function Admin() {
     confirmPayment = false,
   ) {
     if (pendingOrderUpdates.current.has(id)) return;
+    const refund = status === "refund";
+    const reference = refund
+      ? window
+          .prompt(
+            "Chỉ ghi nhận sau khi đã chuyển tiền lại cho khách. Nhập mã giao dịch hoàn tiền:",
+          )
+          ?.trim()
+      : undefined;
+    if (refund && !reference) return;
+    const reason =
+      status === "cancelled"
+        ? window.prompt("Lý do hủy đơn (khách sẽ thấy thông tin này)")
+        : undefined;
+    if (reason === null) return;
     pendingOrderUpdates.current.add(id);
     orderVersion.current++;
     setUpdatingOrders((previous) => [...previous, id]);
     setError("");
     try {
-      const updated = await request(`/orders/${id}/status`, {
-        method: "PATCH",
-        body: JSON.stringify({ status, confirmPayment }),
-      });
+      const updated = await request(
+        "/orders/" + id + (refund ? "/refund" : "/status"),
+        {
+          method: "PATCH",
+          body: JSON.stringify({ status, confirmPayment, reference, reason }),
+        },
+      );
       orderVersion.current++;
       setOrders((previous) =>
         previous.map((order) => (order._id === id ? updated : order)),
       );
       notify(
-        `Đã chuyển đơn ${updated.orderCode || updated._id.slice(-6).toUpperCase()} sang “${ORDER_LABEL[updated.status]}”`,
+        refund
+          ? "Đã ghi nhận hoàn tiền"
+          : `Đã chuyển đơn ${updated.orderCode || updated._id.slice(-6).toUpperCase()} sang “${ORDER_LABEL[updated.status]}”`,
       );
       await loadNotifications();
     } catch (e) {
@@ -603,11 +637,11 @@ export default function Admin() {
     }
   }
 
-  if (!["admin", "manager"].includes(user.role || "")) {
+  if (!token() || !["admin", "manager"].includes(user.role || "")) {
     return (
       <section className="admin-locked">
         <Gem size={38} />
-        <h1>Khu Vực Quản Trị MIRA</h1>
+        <h1>403 · Khu vực quản trị MIRA</h1>
         <p>Vui lòng đăng nhập bằng tài khoản quản trị để tiếp tục</p>
         <Link to="/login">Đăng nhập ADMIN</Link>
       </section>
@@ -615,10 +649,22 @@ export default function Admin() {
   }
 
   return (
-    <main className="admin-shell">
+    <main className={"admin-shell" + (compact ? " compact" : "")}>
       <aside className="admin-sidebar">
+        <button
+          className="compact-switch"
+          title={compact ? "Mở rộng menu" : "Thu gọn menu"}
+          aria-label={compact ? "Mở rộng menu" : "Thu gọn menu"}
+          onClick={() => {
+            localStorage.setItem("mira_admin_compact", compact ? "0" : "1");
+            setCompact(!compact);
+          }}
+        >
+          {compact ? "›" : "‹"}
+        </button>
         <Link to="/" className="admin-logo">
-          MIRA<span>QUẢN TRỊ CỬA HÀNG</span>
+          {compact ? "M" : "MIRA"}
+          <span>QUẢN TRỊ CỬA HÀNG</span>
         </Link>
         <nav
           className="admin-nav"
@@ -653,6 +699,13 @@ export default function Admin() {
                 label: "Khuyến mãi",
                 icon: <Tags size={17} />,
               },
+              { id: "reviews", label: "Đánh giá", icon: <Star size={17} /> },
+              {
+                id: "appearance",
+                label: "Trang chủ",
+                icon: <PanelsTopLeft size={17} />,
+              },
+              { id: "blog", label: "Blog", icon: <BookOpenText size={17} /> },
               {
                 id: "analytics",
                 label: "Thống kê",
@@ -666,7 +719,10 @@ export default function Admin() {
                     count: unreadMessages,
                     message: `${unreadMessages} tin nhắn khách hàng chưa đọc`,
                   }
-                : item.id === "overview"
+                : item.id === "overview" ||
+                    item.id === "appearance" ||
+                    item.id === "blog" ||
+                    item.id === "reviews"
                   ? undefined
                   : notifications[item.id];
             return (
@@ -748,7 +804,13 @@ export default function Admin() {
                         ? "Tin nhắn khách hàng"
                         : tab === "promotions"
                           ? "Khuyến mãi & mã giảm giá"
-                          : "Thống kê kinh doanh"}
+                          : tab === "reviews"
+                            ? "Đánh giá sản phẩm"
+                            : tab === "appearance"
+                              ? "Nội dung trang chủ"
+                              : tab === "blog"
+                                ? "Blog"
+                                : "Thống kê kinh doanh"}
             </h1>
           </div>
           <Link to="/">XEM CỬA HÀNG ↗</Link>
@@ -762,17 +824,24 @@ export default function Admin() {
             </button>
           </div>
         )}
-        {tab !== "overview" && !!notifications[tab]?.count && (
-          <div className="admin-section-notice" role="status">
-            <span className="admin-notification-badge" aria-hidden="true">
-              {notifications[tab]!.count > 99
-                ? "99+"
-                : notifications[tab]!.count}
-            </span>
-            <p>{notifications[tab]!.message}</p>
-          </div>
-        )}
+        {tab !== "overview" &&
+          tab !== "appearance" &&
+          tab !== "blog" &&
+          tab !== "reviews" &&
+          !!notifications[tab]?.count && (
+            <div className="admin-section-notice" role="status">
+              <span className="admin-notification-badge" aria-hidden="true">
+                {notifications[tab]!.count > 99
+                  ? "99+"
+                  : notifications[tab]!.count}
+              </span>
+              <p>{notifications[tab]!.message}</p>
+            </div>
+          )}
         {tab === "promotions" && <AdminPromotions products={products} />}
+        {tab === "reviews" && <Reviews />}
+        {tab === "appearance" && <Storefront />}
+        {tab === "blog" && <Blog />}
         {tab === "messages" && <AdminMessages />}
         {tab === "customers" && (
           <AdminCustomers
@@ -783,53 +852,10 @@ export default function Admin() {
         {tab === "overview" && (
           <>
             <AdminReports key="overview" overview>
-              <section className="admin-card mira-admin-work">
-                <CardTitle title="Thao tác nhanh" />
-                <div className="mira-admin-shortcuts">
-                  <Link to="/admin?tab=products">
-                    <Tags size={17} /> Bảng giá
-                  </Link>
-                  <Link to="/admin?tab=products&stock=low">
-                    <Gem size={17} /> Kiểm tồn kho
-                  </Link>
-                  <Link to="/admin?tab=orders&status=shipping">
-                    <ShoppingBag size={17} /> Đơn đang giao
-                  </Link>
-                  <Link to="/admin?tab=orders&status=refunded">
-                    <PackageCheck size={17} /> Đơn đã hoàn tiền
-                  </Link>
-                </div>
-                <h3>Trạng thái đơn hàng</h3>
-                <div className="mira-admin-queues">
-                  {ORDER_FILTERS.filter(
-                    ({ id }) => id !== "delivered" && id !== "completed",
-                  ).map(({ id, label }) => (
-                    <Link key={id} to={`/admin?tab=orders&status=${id}`}>
-                      <span>{label}</span>
-                      <b>
-                        {
-                          orders.filter((order) => matchesOrder(order, id))
-                            .length
-                        }
-                      </b>
-                    </Link>
-                  ))}
-                </div>
-              </section>
+              <StatusPie orders={orders} />
             </AdminReports>
             <div className="admin-grid">
-              <section className="admin-card">
-                <CardTitle
-                  title="Đơn hàng gần đây"
-                  action="Xem tất cả"
-                  onClick={() => setParams({ tab: "orders" })}
-                />{" "}
-                <OrderTable
-                  orders={orders.slice(0, 6)}
-                  onStatus={updateOrder}
-                  updatingOrders={updatingOrders}
-                />
-              </section>
+              <Reviews compact />
               <section className="admin-card admin-stock">
                 <CardTitle
                   title="Tồn kho cần chú ý"
@@ -1034,7 +1060,7 @@ export default function Admin() {
                             key={row.size}
                             className={`inventory-size-item ${row.stock === 0 ? "is-empty" : row.stock <= 2 ? "is-low" : ""}`}
                           >
-                            <span>Size {row.size}</span>
+                            <span>Kích cỡ {row.size}</span>
                             <b>
                               {row.stock === 0 ? "Hết hàng" : `${row.stock} SP`}
                             </b>
@@ -1320,7 +1346,7 @@ export default function Admin() {
                 </select>
               </label>
               <label>
-                Size đang bán (cách nhau bằng dấu phẩy)
+                Kích cỡ đang bán (cách nhau bằng dấu phẩy)
                 <input
                   required={defaultProductSizes(form.category).length > 0}
                   value={form.sizes}
@@ -1328,7 +1354,7 @@ export default function Admin() {
                   placeholder="Ví dụ: 10, 12, 14 hoặc 40 cm, 45 cm"
                 />
                 <small>
-                  Nhập số size hoặc số đo cụ thể. Phụ kiện không phân size có
+                  Nhập kích cỡ hoặc số đo cụ thể. Phụ kiện không phân kích cỡ có
                   thể để trống
                 </small>
               </label>
@@ -1339,13 +1365,13 @@ export default function Admin() {
                     products.find((p) => p._id === editingId)
                       ?.inventoryEstimated && (
                       <p role="status">
-                        Tồn kho cũ đang tạm chia đều cho các size. Hãy kiểm kê,
-                        nhập số lượng thực tế và lưu sản phẩm
+                        Tồn kho cũ đang tạm chia đều cho các kích cỡ. Hãy kiểm
+                        kê, nhập số lượng thực tế và lưu sản phẩm
                       </p>
                     )}
                   <p>
-                    Tổng tồn kho tự tính từ từng size. Size có tồn kho 0 sẽ tạm
-                    hết hàng
+                    Tổng tồn kho được tính từ từng kích cỡ. Kích cỡ có tồn kho
+                    bằng 0 sẽ tạm hết hàng
                   </p>
                   <div>
                     {[
@@ -1357,9 +1383,9 @@ export default function Admin() {
                       ),
                     ].map((size) => (
                       <label key={size}>
-                        Size {size}
+                        Kích cỡ {size}
                         <input
-                          aria-label={`Tồn kho size ${size}`}
+                          aria-label={`Tồn kho kích cỡ ${size}`}
                           type="number"
                           min="0"
                           step="1"
@@ -1703,6 +1729,10 @@ function OrderDetail({
                     "—"}
                 </dd>
               </div>
+              {order.cancelReason && <p>Lý do hủy · {order.cancelReason}</p>}
+              {order.refundReference && (
+                <p>Mã hoàn tiền · {order.refundReference}</p>
+              )}
               {customer?.note && (
                 <div>
                   <dt>Ghi chú</dt>
@@ -1725,7 +1755,7 @@ function OrderDetail({
                       <b>{item.name || "Sản phẩm"}</b>
                       <small>
                         {[
-                          item.size && `Size: ${item.size}`,
+                          item.size && `Kích cỡ: ${item.size}`,
                           item.material,
                           item.engraving && `Khắc: ${item.engraving}`,
                         ]
@@ -1794,6 +1824,21 @@ function AdminOrderStatus({
     setNextStatus(order.status);
     setReceivedPayment(false);
   }, [order.status, order.paymentStatus]);
+  if (
+    order.status === "cancelled" &&
+    order.paymentMethod === "BANK_QR" &&
+    order.paymentStatus === "PAID"
+  )
+    return (
+      <button
+        className="ui-secondary"
+        disabled={busy}
+        onClick={() => onSave(order._id, "refund")}
+      >
+        Ghi nhận hoàn tiền
+      </button>
+    );
+  if (order.paymentStatus === "REFUNDED") return <strong>Đã hoàn tiền</strong>;
   if (!choices.length)
     return (
       <strong className={`order-status-label ${order.status}`}>

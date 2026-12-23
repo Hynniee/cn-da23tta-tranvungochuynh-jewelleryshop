@@ -29,12 +29,13 @@ function present(user: {
 function values(body: Record<string, unknown>) {
   for (const [field, label, max] of [
     ["name", "họ tên", 100],
-    ["phone", "số điện thoại", 30],
+    ["phone", "số điện thoại", 10],
   ] as const) {
     if (
       typeof body[field] !== "string" ||
       !body[field].trim() ||
-      body[field].length > max
+      body[field].length > max ||
+      (field === "phone" && !/^0\d{9}$/.test(body[field]))
     )
       throw Object.assign(
         new Error(`Vui lòng nhập ${label} người nhận hợp lệ`),

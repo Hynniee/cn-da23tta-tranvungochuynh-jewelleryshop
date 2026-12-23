@@ -1,3 +1,5 @@
+import { readStoredObject } from "../lib/storage";
+import { credentials, rememberOrder } from "./Tracking";
 import { shippingFee } from "../lib/commerce";
 import Image from "../components/Image";
 import ShippingAddressFields, {
@@ -41,23 +43,53 @@ export default function Checkout() {
   );
   const navigate = useNavigate();
   const addressBook = useAddressBook(!orderId && Boolean(token()));
-  const [addressChoice, setAddressChoice] = useState("new");
+  const draftKey =
+    "checkout." +
+    (readStoredObject<{ email?: string }>("mira_user", {}).email || "guest");
+  const [draft] = useState(() => {
+    try {
+      return JSON.parse(sessionStorage.getItem(draftKey) || "{}");
+    } catch {
+      return {};
+    }
+  });
+  const [addressChoice, setAddressChoice] = useState<string>(
+    draft.addressChoice || "new",
+  );
   const selectedAddress =
     addressChoice === "new"
       ? undefined
       : addressBook.addresses.find((a) => a._id === addressChoice);
-  const [form, setForm] = useState({
-    name: "",
-    phone: "",
-    email: "",
-    note: "",
-  });
-  const [delivery, setDelivery] = useState<ShippingAddressValue>({
-    provinceCode: "",
-    wardCode: "",
-    addressLine: "",
-  });
-  const [payment, setPayment] = useState("COD");
+  const [form, setForm] = useState<{
+    name: string;
+    phone: string;
+    email: string;
+    note: string;
+  }>(
+    draft.form || {
+      name: "",
+      phone: "",
+      email: "",
+      note: "",
+    },
+  );
+  const [delivery, setDelivery] = useState<ShippingAddressValue>(
+    draft.delivery || {
+      provinceCode: "",
+      wardCode: "",
+      addressLine: "",
+    },
+  );
+  const [payment, setPayment] = useState<string>(draft.payment || "COD");
+  useEffect(() => {
+    if (!orderId)
+      try {
+        sessionStorage.setItem(
+          draftKey,
+          JSON.stringify({ form, delivery, addressChoice, payment }),
+        );
+      } catch {}
+  }, [form, delivery, addressChoice, payment, orderId, draftKey]);
   const [bankAvailable, setBankAvailable] = useState(false);
   useEffect(() => {
     request("/payments/options")
@@ -119,13 +151,14 @@ export default function Checkout() {
     };
   }, [orderId, buyNow]);
   useEffect(() => {
-    if (!orderId || !token()) return;
+    if (!orderId) return;
     let active = true;
     setLoadingPayment(true);
     setQr(null);
     setError("");
     request(`/payments/create/${encodeURIComponent(orderId)}`, {
       method: "POST",
+      body: credentials(orderId),
     })
       .then((info) => {
         if (active) setQr({ ...info, orderId });
@@ -140,20 +173,6 @@ export default function Checkout() {
       active = false;
     };
   }, [orderId]);
-
-  if (!token()) {
-    return (
-      <section className="lux-empty">
-        <h2>Đăng nhập để tiếp tục thanh toán</h2>
-        <Link
-          className="gold-btn"
-          to={`/login?next=${encodeURIComponent(orderId ? `/checkout?order=${encodeURIComponent(orderId)}` : buyNow ? BUY_NOW_CHECKOUT : "/checkout")}`}
-        >
-          Đăng nhập
-        </Link>
-      </section>
-    );
-  }
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -217,6 +236,10 @@ export default function Checkout() {
           quotedTotal: promotion.quote.total,
         }),
       });
+      if (!token()) rememberOrder(order._id, order.orderCode, recipient.phone);
+      try {
+        sessionStorage.removeItem(draftKey);
+      } catch {}
       if (buyNow) clearBuyNow();
       else saveCart([]);
       try {
@@ -232,7 +255,9 @@ export default function Checkout() {
         return;
       }
       notify("Đã đặt hàng thành công");
-      navigate("/account");
+      navigate(token() ? "/account?tab=orders" : "/track?order=" + order._id, {
+        replace: true,
+      });
     } catch (error) {
       if (
         error &&
@@ -257,7 +282,7 @@ export default function Checkout() {
     return (
       <section className="lux-empty">
         <p role="alert">{error}</p>
-        <Link to="/account">Về tài khoản</Link>
+        <Link to="/track">Tra cứu đơn hàng</Link>
       </section>
     );
   if (qr) return <PaymentTransfer key={qr.orderId} details={qr} />;
@@ -284,13 +309,24 @@ export default function Checkout() {
       <div className="checkout-heading">
         <span className="page-kicker">THANH TOÁN</span>
         <h1>Thông tin giao hàng</h1>
-        <p>
-          MIRA bảo mật thông tin và xác nhận đơn hàng riêng với từng thượng
-          khách
-        </p>
+        <p>Kiểm tra thông tin người nhận và chọn phương thức thanh toán.</p>
       </div>
       <div className="checkout-grid-lux">
         <form className="checkout-form-lux" onSubmit={submit}>
+          {!token() && (
+            <p>
+              Mua không cần tài khoản ·{" "}
+              <Link
+                to={
+                  "/login?next=" +
+                  encodeURIComponent(buyNow ? BUY_NOW_CHECKOUT : "/checkout")
+                }
+              >
+                Đăng nhập
+              </Link>{" "}
+              để dùng địa chỉ đã lưu
+            </p>
+          )}
           <h2>01. Thông tin người nhận</h2>
           {addressBook.loading && <p role="status">Đang tải địa chỉ đã lưu…</p>}
           {addressBook.error && (
@@ -358,9 +394,17 @@ export default function Checkout() {
                   Số điện thoại
                   <input
                     required
+                    type="tel"
+                    pattern="0[0-9]{9}"
+                    maxLength={10}
                     value={form.phone}
                     onChange={(e) =>
-                      setForm({ ...form, phone: e.target.value })
+                      setForm({
+                        ...form,
+                        phone: e.target.value
+                          .replace(/[^0-9]/g, "")
+                          .slice(0, 10),
+                      })
                     }
                     placeholder="0908 xxx xxx"
                   />
@@ -370,9 +414,10 @@ export default function Checkout() {
             </>
           )}
           <label>
-            Email (không bắt buộc)
+            Email {token() ? "(không bắt buộc)" : "để liên kết đơn khi đăng ký"}
             <input
               type="email"
+              required={!token()}
               value={form.email}
               onChange={(e) => setForm({ ...form, email: e.target.value })}
               placeholder="email@example.com"
@@ -443,6 +488,7 @@ export default function Checkout() {
             className="place-order"
             disabled={
               submitting ||
+              (payment === "BANK_QR" && !bankAvailable) ||
               addressBook.loading ||
               checkingCart ||
               !cartReady ||
@@ -461,7 +507,7 @@ export default function Checkout() {
         </form>
         <aside className="checkout-order-lux">
           <span className="page-kicker">SẢN PHẨM ĐÃ CHỌN</span>
-          <h2>Đơn Hàng Của Bạn</h2>
+          <h2>Đơn hàng của bạn</h2>
           {cart.map((item, index) => (
             <div
               className="checkout-mini"

@@ -2,6 +2,10 @@ import { SlidersHorizontal } from "lucide-react";
 import { MAX_BUDGET } from "../lib/catalogFilters";
 
 type Props = {
+  prices: number[];
+  minPrice: number;
+  sizes: string[];
+  occasions: string[];
   categories: string[];
   materials: string[];
   stones: string[];
@@ -12,6 +16,10 @@ type Props = {
   reset: () => void;
 };
 export default function CatalogFilters({
+  prices,
+  minPrice,
+  sizes,
+  occasions,
   categories,
   materials,
   stones,
@@ -21,6 +29,10 @@ export default function CatalogFilters({
   toggle,
   reset,
 }: Props) {
+  const bins = Array<number>(24).fill(0);
+  for (const price of prices)
+    bins[Math.max(0, Math.min(23, Math.floor((price / MAX_BUDGET) * 24)))]++;
+  const peak = Math.max(...bins, 1);
   return (
     <>
       <div className="filter-head">
@@ -29,6 +41,14 @@ export default function CatalogFilters({
         </b>
         <button onClick={reset}>Đặt lại</button>
       </div>
+      <label className="availability">
+        <input
+          type="checkbox"
+          checked={params.get("stock") === "available"}
+          onChange={(e) => change("stock", e.target.checked ? "available" : "")}
+        />{" "}
+        Chỉ xem sản phẩm còn hàng
+      </label>
       <Filter
         title="DANH MỤC"
         values={categories.map((value) => ({ value, label: value }))}
@@ -51,10 +71,53 @@ export default function CatalogFilters({
           change("stone", params.get("stone") === value ? "" : value)
         }
       />
-      <div className="filter-block">
+      <div className="filter-block budget-block">
         <b>
-          <label htmlFor="budget-max">NGÂN SÁCH TỐI ĐA</label>
+          <label htmlFor="budget-max">KHOẢNG GIÁ</label>
         </b>
+        <div className="price-bars" aria-label="Phân bố giá sản phẩm">
+          {bins.map((count, i) => {
+            const ceiling = Math.round(((i + 1) * MAX_BUDGET) / 24);
+            const label =
+              count +
+              " sản phẩm · đến " +
+              ceiling.toLocaleString("vi-VN") +
+              "₫";
+            return (
+              <button
+                key={i}
+                title={label}
+                aria-label={label}
+                disabled={ceiling < minPrice}
+                onClick={() => change("maxPrice", String(ceiling))}
+                style={{
+                  height: Math.max(4, Math.sqrt(count / peak) * 100) + "%",
+                  background:
+                    ceiling > minPrice && ceiling <= maxPrice
+                      ? "#99713e"
+                      : "#ddd6cc",
+                }}
+              />
+            );
+          })}
+        </div>
+        <label className="budget-row">
+          Từ <strong>{minPrice.toLocaleString("vi-VN")}₫</strong>
+        </label>
+        <input
+          aria-label="Ngân sách tối thiểu"
+          type="range"
+          min="0"
+          max={MAX_BUDGET}
+          step="100000"
+          value={minPrice}
+          onChange={(e) =>
+            change("minPrice", String(Math.min(+e.target.value, maxPrice)))
+          }
+        />
+        <label className="budget-row">
+          Đến <strong>{maxPrice.toLocaleString("vi-VN")}₫</strong>
+        </label>
         <input
           id="budget-max"
           aria-label="Ngân sách tối đa"
@@ -63,10 +126,27 @@ export default function CatalogFilters({
           max={MAX_BUDGET}
           step="100000"
           value={maxPrice}
-          onChange={(e) => change("maxPrice", e.target.value)}
+          onChange={(e) =>
+            change("maxPrice", String(Math.max(+e.target.value, minPrice)))
+          }
         />
-        <p>{maxPrice.toLocaleString("vi-VN")}₫</p>
       </div>
+      {sizes.length > 0 && (
+        <Filter
+          title="KÍCH CỠ CÒN HÀNG"
+          values={sizes.map((value) => ({ value, label: value }))}
+          selected={params.getAll("size")}
+          onToggle={(v) => toggle("size", v)}
+        />
+      )}
+      {occasions.length > 0 && (
+        <Filter
+          title="DỊP SỬ DỤNG"
+          values={occasions.map((value) => ({ value, label: value }))}
+          selected={params.getAll("occasion")}
+          onToggle={(v) => toggle("occasion", v)}
+        />
+      )}
     </>
   );
 }
@@ -82,8 +162,14 @@ function Filter({
   onToggle: (value: string) => void;
 }) {
   return (
-    <div className="filter-block">
-      <b>{title}</b>
+    <details
+      className="filter-block"
+      open={title === "DANH MỤC" || selected.length > 0}
+    >
+      <summary>
+        {title}
+        {selected.length ? " (" + selected.length + ")" : ""}
+      </summary>
       {values.map(({ value, label }) => (
         <label key={value}>
           <input
@@ -94,6 +180,6 @@ function Filter({
           <span>{label}</span>
         </label>
       ))}
-    </div>
+    </details>
   );
 }

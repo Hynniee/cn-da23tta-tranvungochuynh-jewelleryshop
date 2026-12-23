@@ -1,0 +1,148 @@
+import { Router } from "express";
+import mongoose from "mongoose";
+import Review from "../models/Review.js";
+import { auth, admin } from "../middleware/auth.js";
+import {
+  requireDatabase,
+  requireWritableDatabase,
+} from "../middleware/database.js";
+const Post = mongoose.model(
+  "BlogPost",
+  new mongoose.Schema(
+    {
+      title: { type: String, required: true, maxlength: 150 },
+      body: { type: String, required: true, maxlength: 20000 },
+      published: Boolean,
+      cover: { type: String, default: "atelier" },
+    },
+    { timestamps: true },
+  ),
+);
+const Banner = mongoose.model(
+  "StorefrontBanner",
+  new mongoose.Schema(
+    {
+      _id: String,
+      title: String,
+      accent: String,
+      description: String,
+      image: String,
+      destination: String,
+    },
+    { timestamps: true },
+  ),
+);
+const router = Router();
+router.use(requireDatabase);
+router.get("/blog", async (_, res) =>
+  res.json(await Post.find({ published: true }).sort({ createdAt: -1 }).lean()),
+);
+router.get("/banner", async (_, res) =>
+  res.json((await Banner.findById("home").lean()) || {}),
+);
+router.use(auth, admin);
+router.put("/banner", requireWritableDatabase, async (req, res) => {
+  const { title, accent, description, image, destination } = req.body;
+  if (
+    ![title, accent, description].every(
+      (v) => typeof v === "string" && v.trim(),
+    ) ||
+    title.length > 26 ||
+    accent.length > 26 ||
+    description.length > 140 ||
+    typeof image !== "string" ||
+    !(
+      image === "/editorial/hero.jpg" ||
+      /^\/api\/uploads\/products\/[a-f0-9-]{36}\.(jpg|png|webp)$/.test(image)
+    ) ||
+    ![
+      "/products",
+      "/shop?promotion=active",
+      "/shop?collection=cuoi",
+      "/shop?collection=vang",
+      "/shop?collection=bac",
+    ].includes(destination)
+  )
+    return res
+      .status(400)
+      .json({ message: "Vui lòng kiểm tra tiêu đề, ảnh và đường dẫn." });
+  res.json(
+    await Banner.findByIdAndUpdate(
+      "home",
+      {
+        $set: {
+          title: title.trim(),
+          accent: accent.trim(),
+          description: description.trim(),
+          image,
+          destination,
+        },
+      },
+      { upsert: true, new: true },
+    ),
+  );
+});
+router.get("/posts", async (_, res) =>
+  res.json(await Post.find().sort({ createdAt: -1 }).lean()),
+);
+router.post("/posts", requireWritableDatabase, async (req, res) => {
+  const { _id, title, body, published } = req.body;
+  if (
+    typeof title !== "string" ||
+    typeof body !== "string" ||
+    !title.trim() ||
+    !body.trim() ||
+    title.length > 150 ||
+    body.length > 20000 ||
+    typeof published !== "boolean" ||
+    (_id && !mongoose.isObjectIdOrHexString(_id))
+  )
+    return res
+      .status(400)
+      .json({ message: "Kiểm tra tiêu đề và nội dung bài viết" });
+  const cover = [
+    "atelier",
+    "rings",
+    "necklaces",
+    "earrings",
+    "bracelets",
+    "hero",
+  ].includes(req.body.cover)
+    ? req.body.cover
+    : "atelier";
+  const data = { cover, title: title.trim(), body: body.trim(), published };
+  const post = _id
+    ? await Post.findByIdAndUpdate(_id, data, { new: true })
+    : await Post.create(data);
+  if (!post) return res.sendStatus(404);
+  res.json(post);
+});
+router.get("/reviews", async (req, res) => {
+  const page = Math.max(
+    1,
+    Math.min(100000, Number.parseInt(String(req.query.page)) || 1),
+  );
+  const rows = await Review.find()
+    .sort({ createdAt: -1, _id: -1 })
+    .skip((page - 1) * 20)
+    .limit(21)
+    .populate("product", "name")
+    .populate("user", "name")
+    .lean();
+  res.json({ rows: rows.slice(0, 20), more: rows.length > 20 });
+});
+router.patch("/reviews/:id", requireWritableDatabase, async (req, res) => {
+  if (
+    typeof req.body.hidden !== "boolean" ||
+    !mongoose.isObjectIdOrHexString(req.params.id)
+  )
+    return res.sendStatus(400);
+  const result = await Review.findByIdAndUpdate(
+    req.params.id,
+    { hidden: req.body.hidden },
+    { new: true },
+  );
+  if (!result) return res.sendStatus(404);
+  res.json(result);
+});
+export default router;

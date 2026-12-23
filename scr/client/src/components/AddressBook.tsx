@@ -164,10 +164,16 @@ export default function AddressBook({
               <input
                 required
                 type="tel"
-                maxLength={30}
+
+                maxLength={10}
+                inputMode="numeric"
+                pattern="0[0-9]{9}"
                 value={recipient.phone}
                 onChange={(e) =>
-                  setRecipient({ ...recipient, phone: e.target.value })
+                  setRecipient({
+                    ...recipient,
+                    phone: e.target.value.replace(/[^0-9]/g, "").slice(0, 10),
+                  })
                 }
               />
             </label>

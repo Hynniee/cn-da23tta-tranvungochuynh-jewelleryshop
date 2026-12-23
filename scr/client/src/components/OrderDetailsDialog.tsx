@@ -1,3 +1,4 @@
+import OrderProgress from "./OrderProgress";
 import { useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import { CheckCircle2, Clock3, X } from "lucide-react";
@@ -10,6 +11,7 @@ export type CustomerOrder = {
   orderCode?: string;
   createdAt: string;
   status: string;
+  cancelReason?: string;
   paymentMethod?: string;
   paymentStatus?: string;
   total: number;
@@ -120,6 +122,11 @@ export default function OrderDetailsDialog({
         {paid && !cancelled ? <CheckCircle2 size={20} /> : <Clock3 size={20} />}
         <div>
           <strong>{paymentLabel}</strong>
+          {waiting && !needsReview && (
+            <Link className="ui-secondary" to={"/checkout?order=" + order._id}>
+              Mở lại mã QR
+            </Link>
+          )}
           {waiting && (
             <p>
               {transferSubmitted
@@ -146,6 +153,11 @@ export default function OrderDetailsDialog({
           </button>
         </div>
       )}
+      <OrderProgress
+        status={order.status}
+        paymentStatus={order.paymentStatus}
+      />
+      {order.cancelReason && <p>Lý do hủy đơn · {order.cancelReason}</p>}
       <dl className="order-dialog-meta">
         <div>
           <dt>Trạng thái đơn hàng</dt>
@@ -235,6 +247,13 @@ export default function OrderDetailsDialog({
         </div>
       </dl>
       <div className="order-dialog-actions">
+        <button
+          type="button"
+          className="ui-secondary"
+          onClick={() => window.print()}
+        >
+          In phiếu đặt hàng
+        </button>
         <Link className="ui-secondary" to={`/support?order=${order._id}`}>
           Liên hệ hỗ trợ
         </Link>
