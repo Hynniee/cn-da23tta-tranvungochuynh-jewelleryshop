@@ -61,6 +61,7 @@ export default function MiraAIChat() {
   const productSlug = useMatch("/product/:slug")?.params.slug;
   const [open, setOpen] = useState(false),
     [input, setInput] = useState("");
+  const [showGreeting, setShowGreeting] = useState(true);
   const {
     messages,
     busy,
@@ -267,25 +268,42 @@ export default function MiraAIChat() {
           )}
         </section>
       )}
+      {showGreeting && !open && (
+        <div className="mira-ai-greeting">
+          <button
+            type="button"
+            className="mira-greeting-message"
+            onClick={() => {
+              setShowGreeting(false);
+              setOpen(true);
+            }}
+          >
+            <span>Xin chào, mình là <strong>MIRA</strong>!<br />Mình có thể giúp gì cho bạn?</span>
+            <small>Nhắn mình để chọn trang sức theo sở thích và ngân sách của bạn nhé!</small>
+          </button>
+          <button
+            type="button"
+            className="mira-greeting-close"
+            aria-label="Đóng lời chào của MIRA"
+            onClick={() => setShowGreeting(false)}
+          >
+            <X size={17} />
+          </button>
+        </div>
+      )}
       <button
         aria-label={open ? "Thu gọn MIRA" : "Hỏi MIRA"}
         aria-expanded={open}
         className="mira-ai-launcher"
-        onClick={() => setOpen((v) => !v)}
+        onClick={() => {
+          setShowGreeting(false);
+          setOpen((v) => !v);
+        }}
       >
         {open ? (
           <ChevronDown size={23} />
         ) : (
-          <>
-            <img
-              style={{ borderRadius: "50%", objectFit: "cover" }}
-              src="/mira-hamster.png"
-              width="40"
-              height="40"
-              alt=""
-            />
-            <span>Hỏi MIRA</span>
-          </>
+          <img src="/mira-hamster.png" width="68" height="68" alt="" />
         )}
       </button>
     </div>

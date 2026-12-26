@@ -5238,12 +5238,16 @@ body {
   font-family: inherit;
 }
 .mira-ai-launcher {
+  position: relative;
+  width: 52px;
+  height: 52px;
+  justify-content: center;
   border: 0;
   background: #211b19;
   color: #fff;
   min-height: 52px;
-  padding: 0 20px;
-  border-radius: 28px;
+  padding: 0;
+  border-radius: 50%;
   box-shadow: 0 12px 35px #3a29233d;
   display: flex;
   align-items: center;
@@ -5284,9 +5288,91 @@ body {
   gap: 10px;
   align-items: center;
 }
-@media (min-width: 761px) {
-  .mira-ai-launcher[aria-expanded="false"] {
-    padding-left: 6px;
+.mira-ai-root .mira-ai-launcher[aria-expanded="false"] {
+  width: 68px;
+  height: 68px;
+  background: transparent;
+  /* Override the shared action-button radius for the round avatar. */
+  border-radius: 50% !important;
+  padding: 0;
+  overflow: visible;
+}
+.mira-ai-launcher img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  border: 2px solid #f5dbac;
+  transition: transform 180ms ease;
+}
+.mira-ai-greeting {
+  position: absolute;
+  bottom: calc(100% + 16px);
+  right: 0;
+  width: min(310px, calc(100vw - 32px));
+  color: #fffaf2;
+  background: #30231f;
+  border-radius: 18px;
+  box-shadow: 0 8px 26px #24130d38;
+}
+.mira-ai-greeting::after {
+  content: "";
+  position: absolute;
+  right: 27px;
+  bottom: -6px;
+  width: 14px;
+  height: 14px;
+  background: inherit;
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+.mira-ai-greeting button {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  text-transform: none;
+  letter-spacing: normal;
+}
+.mira-ai-greeting .mira-greeting-message {
+  display: block;
+  width: 100%;
+  padding: 16px 18px;
+  font: 500 16px/1.5 var(--font-ui);
+  text-align: left;
+  white-space: normal;
+}
+.mira-greeting-message strong {
+  color: #ffda9c;
+}
+.mira-greeting-message small {
+  display: block;
+  margin-top: 7px;
+  color: #ead8cb;
+  font: 400 14px/1.5 var(--font-ui);
+}
+.mira-ai-greeting .mira-greeting-close {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  color: #ead8cb;
+}
+.mira-ai-greeting .mira-greeting-close:hover {
+  color: white;
+  background: #ffffff14;
+}
+@media (hover: hover) {
+  .mira-ai-launcher:hover img {
+    transform: scale(1.06);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mira-ai-launcher img {
+    transition: none;
   }
 }
 .mira-ai-brand div {
@@ -5482,13 +5568,12 @@ body {
     right: 14px;
     bottom: 14px;
   }
-  .mira-ai-launcher span {
-    display: none;
+  .mira-ai-root .mira-ai-launcher[aria-expanded="false"] {
+    width: 56px;
+    height: 56px;
   }
-  .mira-ai-launcher {
-    width: 52px;
-    padding: 0;
-    justify-content: center;
+  .mira-ai-greeting::after {
+    right: 21px;
   }
   .mira-ai-panel {
     position: fixed;
