@@ -55,7 +55,7 @@ export default function WishlistProducts() {
         </div>
       )}
       {!loading && !error && !shown.length && <p>Chưa có sản phẩm yêu thích</p>}
-      <Link className="btn" to="/shop">
+      <Link className="wishlist-explore" to="/shop">
         Khám phá sản phẩm
       </Link>
     </div>

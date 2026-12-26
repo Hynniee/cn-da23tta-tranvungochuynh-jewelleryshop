@@ -48,7 +48,7 @@ try {
     await import("../server/dist/services/promotion.service.js");
   const { matchesSearch } =
     await import("../server/dist/services/catalog-search.js");
-  for (const query of ["nh", "bac nh", "nhanbac", "nhna", "bạc"])
+  for (const query of ["nh", "bac nh", "nhanbac", "nhanx", "nhna", "bạc"])
     assert(matchesSearch("Nhẫn bạc", query), query);
   assert(!matchesSearch("Nhẫn bạc", "vàng"));
   const promo = {
@@ -123,6 +123,13 @@ try {
     { items, customer, paymentMethod: "BANK_QR" },
     201,
   );
+  const contact = {email: "  BUYER@EXAMPLE.COM ", phone: customer.phone};
+  const matches = await call("/orders/lookup", contact);
+  assert.deepEqual(matches.orders.map(o=>o._id), [qr._id,order._id]);
+  assert.ok(matches.orders.every(o=>!o.customer && !o.user));
+  await call("/orders/lookup", {...contact,phone:"0999999999"},404);
+  await call("/orders/lookup", {...contact,email:"other@example.com"},404);
+  await call("/orders/lookup", {phone:customer.phone},404);
   await call("/payments/create/" + qr._id, proof, 404);
   const pay = await call("/payments/create/" + qr._id, {
     ...proof,
@@ -150,6 +157,10 @@ try {
   await call("/orders/claim", { code: "000000" }, 400, account.token);
   await call("/orders/claim", { code }, 200, account.token);
   assert.equal((await mine()).length, 2);
+  await User.updateOne({_id:account.user.id},{$set:{phone:"0999999999"}});
+  const changedPhone={...contact,phone:"0999999999"};
+  await call("/orders/lookup",changedPhone,404);
+  assert.equal((await call("/orders/lookup",changedPhone,200,account.token)).orders.length,2);
   await call("/orders/claim", { code }, 400, account.token);
   const reply = await call("/assistant", {
     productSlug: product.slug,
@@ -235,7 +246,13 @@ try {
     200,
     admin,
   );
-  assert.equal((await call("/editorial/blog")).length, 0);
+  const guides = await call("/editorial/blog");
+  assert.equal(guides.length,3);
+  assert(!guides.some(g=>g.title==="Test"));
+  await call("/editorial/posts",{...guides[0],published:false},200,admin);
+  assert.equal((await call("/editorial/blog")).length,2);
+  await call("/editorial/posts",{...guides[0],title:"Cập nhật"},200,admin);
+  assert.equal((await call("/editorial/blog")).find(g=>g._id===guides[0]._id).title,"Cập nhật");
   console.log(
     "PASS isolated guest checkout, QR, account verification, reviews, blog, search, voucher tiers, advisor",
   );
@@ -321,10 +338,8 @@ try {
     await page.getByPlaceholder("Nguyễn Hoàng Khánh").fill(customer.name);
     await page.locator("input[type=tel]").fill(customer.phone + "123");
     await page.locator("input[type=email]").first().fill(customer.email);
-    await page.getByLabel("Tìm tỉnh thành").fill("ho chi");
-    await page
-      .getByLabel("Tỉnh / thành phố", { exact: true })
-      .selectOption("79");
+    await page.getByLabel("Tỉnh / thành phố", { exact: true }).fill("ho chi");
+    await page.getByRole("option", {name:/Hồ Chí Minh/}).click();
     await page
       .getByLabel("Phường / xã / đặc khu", { exact: true })
       .selectOption("25747");
@@ -341,6 +356,13 @@ try {
     await expect(page.locator(".transfer-actions a")).toHaveCount(0);
     await page.getByRole("button", { name: "Tôi đã chuyển khoản" }).click();
     await page.getByText("Mở lại mã QR").click();
+    await expect(page.locator(".transfer-amount")).toBeVisible();
+    await page.goto(url + "/track");
+    await page.getByLabel("Email đặt hàng", { exact: true }).fill(customer.email);
+    await page.getByLabel("Số điện thoại nhận hàng", { exact: true }).fill(customer.phone);
+    await page.getByRole("button", { name: "Tra cứu", exact: true }).click();
+    await expect(page.locator(".mira-panel > section")).toHaveCount(3);
+    await page.getByText("Mở lại mã QR").first().click();
     await expect(page.locator(".transfer-amount")).toBeVisible();
     await page.goto(url + "/admin");
     await expect(page.getByText(/403 ·/)).toBeVisible();

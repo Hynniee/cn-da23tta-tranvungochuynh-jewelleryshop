@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { claim, lookup } from "../controllers/guest.js";
-import { auth, admin } from "../middleware/auth.js";
+import { auth, admin, optionalAuth } from "../middleware/auth.js";
 import {
   requireDatabase,
   requireWritableDatabase,
@@ -9,7 +9,7 @@ import * as controller from "../controllers/orders.controller.js";
 
 const r = Router();
 r.use(requireDatabase);
-r.post("/lookup", lookup);
+r.post("/lookup", optionalAuth, lookup);
 r.post(
   "/",
   (req, res, next) =>

@@ -1,5 +1,5 @@
 import { normalizeSearch } from "../lib/commerce";
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { request } from "../lib/api";
 
 type Location = { code: string; name: string };
@@ -15,7 +15,6 @@ export default function ShippingAddressFields({
   value: ShippingAddressValue;
   onChange: (value: ShippingAddressValue) => void;
 }) {
-  const [query, setQuery] = useState("");
   const [provinces, setProvinces] = useState<Location[]>([]);
   const [wards, setWards] = useState<Location[]>([]);
   const [loading, setLoading] = useState(true);
@@ -68,49 +67,16 @@ export default function ShippingAddressFields({
         Địa chỉ giao hàng theo đơn vị hành chính sau sáp nhập
       </p>
       <div className="field-grid">
-        <div className="province-picker">
-          <label>
-            Tìm tỉnh / thành phố
-            <input
-              type="search"
-              placeholder="Tìm tỉnh, thành phố…"
-              aria-label="Tìm tỉnh thành"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-            />
-          </label>
-          <select
-            required
-            aria-label="Tỉnh / thành phố"
-            autoComplete="address-level1"
-            value={value.provinceCode}
-            disabled={loading}
-            onChange={(e) => {
-              setQuery("");
-              setWards([]);
-              onChange({
-                ...value,
-                provinceCode: e.target.value,
-                wardCode: "",
-              });
-            }}
-          >
-            <option value="">
-              {loading ? "Đang tải tỉnh/thành..." : "Chọn tỉnh/thành phố"}
-            </option>
-            {provinces
-              .filter(
-                (p) =>
-                  p.code === value.provinceCode ||
-                  normalizeSearch(p.name).includes(normalizeSearch(query)),
-              )
-              .map((p) => (
-                <option key={p.code} value={p.code}>
-                  {p.name}
-                </option>
-              ))}
-          </select>
-        </div>
+        <ProvincePicker
+          provinces={provinces}
+          loading={loading}
+          code={value.provinceCode}
+          onSelect={(provinceCode) => {
+            if (provinceCode === value.provinceCode) return;
+            setWards([]);
+            onChange({ ...value, provinceCode, wardCode: "" });
+          }}
+        />
         <label>
           Phường / xã / đặc khu
           <select
@@ -155,6 +121,133 @@ export default function ShippingAddressFields({
           </button>
         </p>
       )}
+    </div>
+  );
+}
+
+function ProvincePicker({
+  provinces,
+  loading,
+  code,
+  onSelect,
+}: {
+  provinces: Location[];
+  loading: boolean;
+  code: string;
+  onSelect: (code: string) => void;
+}) {
+  const id = useId();
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState<string | null>(null);
+  const [active, setActive] = useState(0);
+  const selected = provinces.find((p) => p.code === code);
+  const search = normalizeSearch(query ?? "");
+  const matches = provinces.filter((p) =>
+    normalizeSearch(p.name).includes(search),
+  );
+  const current = matches[active];
+  function close() {
+    setOpen(false);
+    setQuery(null);
+    setActive(0);
+  }
+  function choose(p: Location) {
+    onSelect(p.code);
+    close();
+  }
+  useEffect(() => {
+    if (open && current)
+      document
+        .getElementById(id + "-" + current.code)
+        ?.scrollIntoView({ block: "nearest" });
+  }, [open, current, id]);
+  return (
+    <div className="province-picker">
+      <label htmlFor={id}>Tỉnh / thành phố</label>
+      <div className="province-control">
+        <input
+          id={id}
+          role="combobox"
+          required
+          autoComplete="off"
+          aria-expanded={open}
+          aria-autocomplete="list"
+          aria-controls={id + "-list"}
+          aria-activedescendant={
+            open && current ? id + "-" + current.code : undefined
+          }
+          disabled={loading}
+          placeholder={
+            loading ? "Đang tải tỉnh/thành..." : "Nhập hoặc chọn tỉnh/thành phố"
+          }
+          value={query ?? selected?.name ?? ""}
+          onFocus={(e) => {
+            e.target.select();
+            setOpen(true);
+          }}
+          onClick={(e) => {
+            if (query === null) e.currentTarget.select();
+            setOpen(true);
+          }}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            setActive(0);
+            setOpen(true);
+            if (code) onSelect("");
+          }}
+          onBlur={() => {
+            if (search && matches.length === 1) choose(matches[0]);
+            else close();
+          }}
+          onKeyDown={(e) => {
+            if (e.nativeEvent.isComposing) return;
+            if (e.key === "Escape" && open) {
+              e.preventDefault();
+              e.stopPropagation();
+              close();
+            }
+            if (e.key === "Enter" && open) {
+              e.preventDefault();
+              if (current) choose(current);
+            }
+            if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+              e.preventDefault();
+              setOpen(true);
+              if (matches.length)
+                setActive((i) =>
+                  !open
+                    ? 0
+                    : (i + (e.key === "ArrowDown" ? 1 : -1) + matches.length) %
+                      matches.length,
+                );
+            }
+          }}
+        />
+        {open && (
+          <ul
+            role="listbox"
+            aria-label="Danh sách tỉnh thành"
+            id={id + "-list"}
+          >
+            {matches.map((p, i) => (
+              <li
+                role="option"
+                id={id + "-" + p.code}
+                key={p.code}
+                aria-selected={p.code === code}
+                className={active === i ? "is-highlighted" : ""}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => choose(p)}
+              >
+                {p.name}
+              </li>
+            ))}
+            {!matches.length && (
+              <li role="presentation">Không tìm thấy tỉnh/thành phố</li>
+            )}
+          </ul>
+        )}
+      </div>
     </div>
   );
 }

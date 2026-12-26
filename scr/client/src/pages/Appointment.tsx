@@ -2,7 +2,11 @@ import { CalendarDays, Clock3, Gem, Mail, MapPin } from "lucide-react";
 import { useLayoutEffect, useRef } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useAppointmentController } from "../controllers/useAppointmentController";
-import { appointmentConfig as config } from "../models/appointment.model";
+import {
+  appointmentConfig as config,
+  appointmentDate,
+  formatAppointmentDate,
+} from "../models/appointment.model";
 
 export default function Appointment() {
   const {
@@ -11,7 +15,6 @@ export default function Appointment() {
     submit,
     loading,
     error,
-    dateInput,
     dateError,
     updateDate,
     validateDate,
@@ -20,6 +23,10 @@ export default function Appointment() {
     validateEmail,
   } = useAppointmentController();
   const { key } = useLocation();
+  const city = config.salons
+    .find((s) => s.id === form.salonId)
+    ?.name.split("· ")
+    .pop();
   const formRef = useRef<HTMLFormElement>(null);
   const nameRef = useRef<HTMLInputElement>(null);
   useLayoutEffect(() => {
@@ -54,13 +61,23 @@ export default function Appointment() {
           </p>
           <ul>
             <li>
-              <MapPin size={18} /> TP. Hồ Chí Minh & Hà Nội
+              <MapPin size={18} />
+              <a
+                href={
+                  "https://www.google.com/maps/search/?api=1&query=" +
+                  encodeURIComponent("MIRA Jewelry " + (city || "Việt Nam"))
+                }
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Google Maps · {city || "Tìm cửa hàng"} ↗
+              </a>
             </li>
             <li>
               <Clock3 size={18} /> Chọn khung giờ phù hợp với bạn
             </li>
             <li>
-              <Mail size={18} /> Nhận mã hẹn và thông tin qua email
+              <Mail size={18} /> Nhận mã hẹn ngay sau khi đặt lịch
             </li>
           </ul>
           <p className="appointment-aside-note">
@@ -166,18 +183,24 @@ export default function Appointment() {
             <label>
               Ngày tư vấn *
               <input
-                type="text"
-                inputMode="numeric"
+                type="date"
+                min={appointmentDate()}
+                max={appointmentDate(config.maxDaysAhead)}
                 required
-                placeholder="dd/mm/yyyy"
                 aria-label="Ngày tư vấn"
                 aria-describedby={
                   dateError ? "appointment-date-error" : "appointment-date-hint"
                 }
                 aria-invalid={Boolean(dateError)}
-                value={dateInput}
+                value={form.date}
                 onChange={(e) =>
-                  e.currentTarget.setCustomValidity(updateDate(e.target.value))
+                  e.currentTarget.setCustomValidity(
+                    updateDate(
+                      e.target.value
+                        ? formatAppointmentDate(e.target.value)
+                        : "",
+                    ),
+                  )
                 }
                 onBlur={(e) =>
                   e.currentTarget.setCustomValidity(validateDate())

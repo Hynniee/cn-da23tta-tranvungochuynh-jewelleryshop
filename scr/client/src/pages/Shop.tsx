@@ -156,6 +156,7 @@ export default function Shop({
   }, [attempt]);
 
   function change(key: string, value: string) {
+    scrollAfterPagination.current = key === "page";
     setParams(
       (current) => {
         const next = new URLSearchParams(current);
@@ -164,7 +165,10 @@ export default function Shop({
         if (key !== "page") next.delete("page");
         return next;
       },
-      { preventScrollReset: key === "page" },
+      {
+        preventScrollReset: true,
+        replace: key === "minPrice" || key === "maxPrice",
+      },
     );
   }
   function toggle(key: string, value: string) {
@@ -205,7 +209,7 @@ export default function Shop({
         price(p) >= minPrice &&
         price(p) <= maxPrice &&
         matchesSearch(
-          `${p.name} ${p.category} ${p.material} ${p.stone || ""} ${p.description || ""}`,
+          `${p.name} ${p.category} ${p.material} ${p.stone || ""}`,
           search,
         ),
     );
@@ -238,10 +242,10 @@ export default function Shop({
     (n) => n === 1 || n === pages || (n >= pageStart && n <= pageStart + 2),
   );
   const resultsRef = useRef<HTMLDivElement>(null);
-  const previousPage = useRef(currentPage);
+  const scrollAfterPagination = useRef(false);
   useEffect(() => {
-    if (previousPage.current === currentPage) return;
-    previousPage.current = currentPage;
+    if (!scrollAfterPagination.current) return;
+    scrollAfterPagination.current = false;
     resultsRef.current?.scrollIntoView({ block: "start", behavior: "instant" });
   }, [currentPage]);
   return (

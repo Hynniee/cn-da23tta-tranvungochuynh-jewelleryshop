@@ -18,7 +18,7 @@ const canMail = (u: { isTest?: boolean | null; email: string }) =>
   /^[^\s,;<>@]+@[^\s,;<>@]+\.[a-z]{2,}$/i.test(u.email) &&
   !/\.(invalid|test|example|localhost)$/i.test(u.email);
 
-async function syncMembership(id: string) {
+async function membershipStatus(id: string) {
   if (!mongoose.isObjectIdOrHexString(id)) return null;
   const [user] = await User.aggregate([
     { $match: { _id: new mongoose.Types.ObjectId(id), role: "customer" } },
@@ -29,16 +29,23 @@ async function syncMembership(id: string) {
   const { tiers } = await membershipProgram();
   const points: number = user.points;
   const earned = tiers.filter((t) => t.points <= points);
+  return { user, points, tiers, current: earned[earned.length - 1], next: tiers[earned.length] ?? null };
+}
+
+async function syncMembership(id: string) {
+  const status = await membershipStatus(id);
+  if (!status) return null;
+  const { user, points, tiers, current: t, next } = status;
   const now = new Date();
   await Promotion.init();
   const existing = await Promotion.distinct("membershipTier", {
     membershipUser: user._id,
   });
-  for (const t of earned) {
-    if (existing.includes(t.id)) continue;
+  // A jump earns just the highest tier. Never backfill skipped tiers on downgrade.
+  if (!tiers.some((tier) => tier.points >= t.points && existing.includes(tier.id))) {
     const key = { membershipUser: user._id, membershipTier: t.id };
     try {
-      await Promotion.updateOne(
+      const result = await Promotion.updateOne(
         key,
         {
           $setOnInsert: {
@@ -57,6 +64,7 @@ async function syncMembership(id: string) {
         },
         { upsert: true },
       );
+      if (result.upsertedCount && canMail(user)) void deliverMembershipMail();
     } catch (error) {
       if (!(
         error instanceof mongoose.mongo.MongoServerError &&
@@ -66,14 +74,12 @@ async function syncMembership(id: string) {
         throw error;
     }
   }
-  if (earned.length > existing.length && canMail(user))
-    void deliverMembershipMail();
   return {
     points,
     pointValue,
     tiers,
-    current: earned[earned.length - 1],
-    next: tiers[earned.length] ?? null,
+    current: t,
+    next,
     emailEnabled: canMail(user),
   };
 }
@@ -133,18 +139,12 @@ export async function deliverMembershipMail() {
         { new: true },
       ).lean();
       if (!voucher) break;
-      const owner = await User.findOne({
-        _id: voucher.membershipUser,
-        role: "customer",
-      })
-        .select("email " + storage.flag)
-        .lean();
+      // Recheck older queued emails and retries against the live tier before sending.
+      const status = await membershipStatus(String(voucher.membershipUser));
       if (
-        !owner ||
-        !canMail({
-          email: owner.email,
-          isTest: Reflect.get(owner, storage.flag),
-        }) ||
+        !status ||
+        status.current.id !== voucher.membershipTier ||
+        !canMail(status.user) ||
         (await Order.exists({ newsletterVoucher: String(voucher._id) }))
       ) {
         await Promotion.updateOne(
@@ -158,7 +158,7 @@ export async function deliverMembershipMail() {
       });
       const info = await transport.sendMail({
         from: process.env.MAIL_FROM,
-        to: { name: "", address: owner.email },
+        to: { name: "", address: status.user.email },
         subject: "MIRA Jewelry · " + voucher.name,
         text: [
           "Chúc mừng bạn nhận " + voucher.name + " từ MIRA Jewelry!",

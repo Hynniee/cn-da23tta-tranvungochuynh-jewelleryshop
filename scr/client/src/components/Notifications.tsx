@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { CheckCircle2, Info, X } from "lucide-react";
 import {
   NOTIFICATION_DURATION,
@@ -10,18 +10,26 @@ export default function Notifications() {
   const [notice, setNotice] = useState<(Notification & { id: number }) | null>(
     null,
   );
+  const timer = useRef<number | undefined>(undefined);
+  function dismiss(notification: Notification) {
+    window.clearTimeout(timer.current);
+    setNotice(null);
+    notification.onDismiss?.();
+  }
   useEffect(() => {
-    let timer: number | undefined;
     let id = 0;
     const show = (event: Event) => {
       const notification = (event as CustomEvent<Notification>).detail;
-      window.clearTimeout(timer);
+      window.clearTimeout(timer.current);
       setNotice({ ...notification, id: ++id });
-      timer = window.setTimeout(() => setNotice(null), NOTIFICATION_DURATION);
+      timer.current = window.setTimeout(
+        () => dismiss(notification),
+        NOTIFICATION_DURATION,
+      );
     };
     window.addEventListener(NOTIFICATION_EVENT, show);
     return () => {
-      window.clearTimeout(timer);
+      window.clearTimeout(timer.current);
       window.removeEventListener(NOTIFICATION_EVENT, show);
     };
   }, []);
@@ -44,7 +52,7 @@ export default function Notifications() {
           <button
             type="button"
             aria-label="Đóng thông báo"
-            onClick={() => setNotice(null)}
+            onClick={() => dismiss(notice)}
           >
             <X size={18} aria-hidden="true" />
           </button>

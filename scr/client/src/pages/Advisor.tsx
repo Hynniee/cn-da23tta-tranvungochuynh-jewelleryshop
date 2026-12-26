@@ -42,102 +42,105 @@ export default function Advisor() {
         <h1>Tìm thiết kế dành riêng cho bạn</h1>
         <p>Nhập loại trang sức và ngân sách để xem gợi ý phù hợp</p>
       </header>
-      <div className="decision-actions">
-        <button
-          disabled={busy}
-          onClick={() => {
-            reset();
-            setManual(false);
-            setMessage("");
-          }}
-        >
-          Bắt đầu lại
-        </button>
-        <Link to="/diamond-dss">Công cụ kim cương 4Cs</Link>
-      </div>
-      {data?.intent && Object.keys(data.intent).length > 0 && (
-        <section className="advisor-criteria">
-          <h2>Nhu cầu đã ghi nhận</h2>
-          <p>
-            {Object.entries(data.intent)
-              .filter(
-                ([key, value]) =>
-                  !["weights", "priorities"].includes(key) &&
-                  value !== undefined,
-              )
-              .map(([key, value]) => {
-                const labels: Record<string, string> = {
-                  category: "Loại",
-                  material: "Chất liệu",
-                  stone: "Đá",
-                  excludeStone: "Không chọn",
-                  style: "Phong cách",
-                  occasion: "Dịp",
-                  budgetMin: "Từ",
-                  budgetMax: "Tối đa",
-                  targetCarat: "Carat",
-                };
-                return `${labels[key] || key}: ${typeof value === "number" && key.startsWith("budget") ? `${value.toLocaleString("vi-VN")}₫` : value}`;
-              })
-              .join(" · ") || "Chưa có tiêu chí. Hãy chia sẻ nhu cầu của bạn"}
-          </p>
-        </section>
-      )}
-      {!!data?.optionalCriteria?.length && !data.missingCriteria.length && (
-        <p>
-          Bạn có muốn bổ sung{" "}
-          {data.optionalCriteria
-            .map(
-              (key) =>
-                ({
-                  material: "chất liệu",
-                  style: "phong cách",
-                  occasion: "dịp sử dụng",
-                })[key],
-            )
-            .join(", ")}{" "}
-          để tinh chỉnh gợi ý không?
-        </p>
-      )}
-      <form className="advisor-box" onSubmit={submit}>
-        <label htmlFor="advisor-message">Nhu cầu hoặc thay đổi của bạn</label>
-        <textarea
-          id="advisor-message"
-          aria-label="Nhu cầu tư vấn trang sức"
-          placeholder="Ví dụ: Nhẫn cầu hôn vàng trắng dưới 30 triệu. Sau đó: Giảm ngân sách xuống 20 triệu"
-          value={message}
-          onChange={(event) => setMessage(event.target.value)}
-          rows={3}
-          maxLength={2000}
-          required
-        />
-        <label className="manual-weights">
-          <input
-            type="checkbox"
-            checked={manual}
-            onChange={(event) => setManual(event.target.checked)}
-          />
-          Tự điều chỉnh trọng số trang sức
-        </label>
-        {manual && <DSSWeights weights={weights} onChange={setWeights} />}
-        <button
-          disabled={
-            busy ||
-            !message.trim() ||
-            (manual && !Object.values(weights).some((value) => value > 0))
-          }
-        >
-          <Sparkles size={16} />
-          {busy ? "ĐANG PHÂN TÍCH..." : "GỬI NHU CẦU"}
-        </button>
-        {error && (
-          <p className="form-error" role="alert">
-            {error}
-          </p>
+      <div className="advisor-workspace">
+        <div className="decision-actions">
+          <button
+            disabled={busy}
+            onClick={() => {
+              reset();
+              setManual(false);
+              setMessage("");
+            }}
+          >
+            Bắt đầu lại
+          </button>
+          <Link to="/diamond-dss">Công cụ kim cương 4Cs</Link>
+        </div>
+        {data?.intent && Object.keys(data.intent).length > 0 && (
+          <section className="advisor-criteria">
+            <h2>Nhu cầu đã ghi nhận</h2>
+            <p>
+              {Object.entries(data.intent)
+                .filter(
+                  ([key, value]) =>
+                    !["weights", "priorities"].includes(key) &&
+                    value !== undefined,
+                )
+                .map(([key, value]) => {
+                  const labels: Record<string, string> = {
+                    category: "Loại",
+                    material: "Chất liệu",
+                    stone: "Đá",
+                    excludeStone: "Không chọn",
+                    style: "Phong cách",
+                    occasion: "Dịp",
+                    budgetMin: "Từ",
+                    budgetMax: "Tối đa",
+                    targetCarat: "Carat",
+                  };
+                  return `${labels[key] || key}: ${typeof value === "number" && key.startsWith("budget") ? `${value.toLocaleString("vi-VN")}₫` : value}`;
+                })
+                .join(" · ") || "Chưa có tiêu chí. Hãy chia sẻ nhu cầu của bạn"}
+            </p>
+          </section>
         )}
-      </form>
-      <div className="advisor-feedback" role="status">
-        {data?.answer && <p>{data.answer}</p>}
+        <form className="advisor-box" onSubmit={submit}>
+          <div className="advisor-feedback" role="status">
+            {data?.answer && <p>{data.answer}</p>}
+            {!!data?.optionalCriteria?.length &&
+              !data.missingCriteria.length && (
+                <p>
+                  Bạn có muốn bổ sung{" "}
+                  {data.optionalCriteria
+                    .map(
+                      (key) =>
+                        ({
+                          material: "chất liệu",
+                          style: "phong cách",
+                          occasion: "dịp sử dụng",
+                        })[key],
+                    )
+                    .join(", ")}{" "}
+                  để tinh chỉnh gợi ý không?
+                </p>
+              )}
+          </div>
+          <label htmlFor="advisor-message">Nhu cầu hoặc thay đổi của bạn</label>
+          <textarea
+            id="advisor-message"
+            aria-label="Nhu cầu tư vấn trang sức"
+            placeholder="Ví dụ: Nhẫn cầu hôn vàng trắng dưới 30 triệu. Sau đó: Giảm ngân sách xuống 20 triệu"
+            value={message}
+            onChange={(event) => setMessage(event.target.value)}
+            rows={3}
+            maxLength={2000}
+            required
+          />
+          <label className="manual-weights">
+            <input
+              type="checkbox"
+              checked={manual}
+              onChange={(event) => setManual(event.target.checked)}
+            />
+            Tự điều chỉnh trọng số trang sức
+          </label>
+          {manual && <DSSWeights weights={weights} onChange={setWeights} />}
+          <button
+            disabled={
+              busy ||
+              !message.trim() ||
+              (manual && !Object.values(weights).some((value) => value > 0))
+            }
+          >
+            <Sparkles size={16} />
+            {busy ? "ĐANG PHÂN TÍCH..." : "GỬI NHU CẦU"}
+          </button>
+          {error && (
+            <p className="form-error" role="alert">
+              {error}
+            </p>
+          )}
+        </form>
       </div>
       {!!data?.products?.length && (
         <section className="smart-result advisor-products-result">
@@ -169,16 +172,6 @@ export default function Advisor() {
                   </span>
                   <strong>{product.dssScore}/100 điểm DSS</strong>
                 </Link>
-                {!!product.reasons?.length && (
-                  <details>
-                    <summary>Lý do gợi ý</summary>
-                    <ul>
-                      {product.reasons.map((reason: string) => (
-                        <li key={reason}>{reason}</li>
-                      ))}
-                    </ul>
-                  </details>
-                )}
               </article>
             ))}
           </div>

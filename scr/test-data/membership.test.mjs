@@ -59,6 +59,17 @@ try {
   const id = new mongoose.Types.ObjectId(user.id);
   const membership = async () => (await api("auth/me/membership", token)).json;
   assert.equal((await membership()).current.id, "bronze");
+  const waitForSent = async (tier) => {
+    for (let attempt = 0; attempt < 100; attempt++) {
+      if (await db.collection("promotions").findOne({
+        membershipUser: id, membershipTier: tier, mailSentAt: { $exists: true },
+      })) return;
+      await new Promise(resolve => setTimeout(resolve, 20));
+    }
+    assert.fail("No mail for " + tier);
+  };
+  await waitForSent("bronze");
+  assert.equal(messages.length, 1);
   await db.collection("orders").insertMany(
     [
       ["completed", "PAID"],
@@ -77,15 +88,18 @@ try {
   );
   await Promise.all([membership(), membership(), membership()]);
   await deliverMembershipMail();
+  await waitForSent("diamond");
   const data = await membership();
   assert.equal(data.points, 5000);
   assert.equal(data.current.id, "diamond");
-  assert.equal(data.vouchers.length, 4);
-  assert.equal(messages.length, 4);
+  assert.equal(data.vouchers.length, 2);
+  assert.equal(messages.length, 2);
   assert.ok(messages.every((m) => m.to.address === user.email));
   assert.ok(
     data.vouchers.every((v) => messages.some((m) => m.text.includes(v.code))),
   );
+  assert.deepEqual(data.vouchers.map(v => v.percent), [8, 2]);
+  assert.ok(messages[1].text.includes(data.vouchers[0].code));
   const other = await register("other@example.invalid");
   const product = new mongoose.Types.ObjectId();
   await db.collection("products").insertOne({
@@ -102,7 +116,7 @@ try {
       items: [{ product: String(product), quantity: 1 }],
       voucherCode,
     });
-  assert.equal((await api("promotions/available", token)).json.length, 4);
+  assert.equal((await api("promotions/available", token)).json.length, 2);
   assert.equal((await api("promotions/available")).json.length, 0);
   assert.equal((await quote(token)).json.discountTotal, 80000);
   for (const t of [null, other.token])
@@ -126,7 +140,7 @@ try {
   assert.equal((await api("orders", token, order)).status, 400);
   assert.equal((await quote(token)).status, 400);
   assert.equal((await membership()).vouchers[0].used, true);
-  assert.equal((await api("promotions/available", token)).json.length, 3);
+  assert.equal((await api("promotions/available", token)).json.length, 1);
   await db
     .collection("promotions")
     .updateOne(
@@ -174,14 +188,14 @@ try {
   const testAccount = await api("auth/me/membership", other.token);
   assert.equal(testAccount.json.current.id, "gold");
   assert.equal(testAccount.json.points, 2000);
-  assert.equal(testAccount.json.vouchers.length, 3);
+  assert.equal(testAccount.json.vouchers.length, 2);
   assert.equal(
     (await api("auth/me/membership", other.token)).json.vouchers.length,
-    3,
+    2,
   );
   assert.equal(testAccount.json.emailEnabled, false);
   await deliverMembershipMail();
-  assert.equal(messages.length, 4);
+  assert.equal(messages.length, 2);
   const path = "customers/membership";
   assert.equal((await api(path, token)).status, 403);
   const adminId = new mongoose.Types.ObjectId();
@@ -207,7 +221,7 @@ try {
   const filtered = await api(path + "?tier=diamond&search=member%40", admin);
   assert.equal(filtered.json.members.length, 1);
   assert.equal(filtered.json.members[0].points, 5000);
-  assert.equal(filtered.json.members[0].vouchers.length, 4);
+  assert.equal(filtered.json.members[0].vouchers.length, 2);
   assert.ok(filtered.json.members[0].vouchers.some((v) => v.used));
   assert.equal(
     (await api(path, token, { tiers, revision }, "PUT")).status,
@@ -231,7 +245,7 @@ try {
   const updated = await membership();
   assert.equal(updated.current.percent, 10);
   assert.equal(updated.vouchers[0].percent, 8);
-  assert.equal(messages.length, 4);
+  assert.equal(messages.length, 2);
   assert.equal(
     await db
       .collection("auditlogs")
@@ -241,6 +255,16 @@ try {
   console.log(
     "PASS membership admin permissions, totals, filters, validation, concurrent changes and existing vouchers",
   );
+  // A previously queued batch must not send its lower tiers, even on retry.
+  const promotions = db.collection("promotions");
+  const diamond = await promotions.findOne({membershipUser:id,membershipTier:"diamond"});
+  for (const tier of ["silver","gold"]) {
+    await promotions.insertOne({...diamond,_id:new mongoose.Types.ObjectId(),code:"OLD-"+tier,
+      membershipTier:tier,mailSentAt:null,mailDueAt:new Date(0)});
+  }
+  await Promise.all([deliverMembershipMail(),deliverMembershipMail()]);
+  assert.equal(messages.length, 2);
+  assert.equal(await promotions.countDocuments({membershipUser:id,mailDueAt:{ $exists:true }}),0);
   console.log("Membership, mail, ownership, redemption and expiry OK");
 } finally {
   server?.close();

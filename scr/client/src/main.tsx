@@ -30,36 +30,55 @@ import "@fontsource/noto-serif/vietnamese-400.css";
 import "@fontsource/noto-serif/latin-400-italic.css";
 import "@fontsource/noto-serif/vietnamese-400-italic.css";
 import "./maison.css";
+import "./storefront.css";
+import { notify } from "./lib/notifications";
+
+let reporting = false;
 document.addEventListener(
   "invalid",
   (event) => {
     const field = event.target;
     if (!(
       field instanceof HTMLInputElement ||
-      field instanceof HTMLSelectElement ||
-      field instanceof HTMLTextAreaElement
+      field instanceof HTMLTextAreaElement ||
+      field instanceof HTMLSelectElement
     ))
       return;
-    field.setCustomValidity("");
+    event.preventDefault();
+    if (reporting) return;
+    reporting = true;
+    queueMicrotask(() => {
+      reporting = false;
+    });
     const v = field.validity;
-    if (v.valueMissing)
-      field.setCustomValidity(
-        field instanceof HTMLSelectElement
+    const message = v.customError
+      ? field.validationMessage
+      : v.valueMissing
+        ? field instanceof HTMLSelectElement
           ? "Vui lòng chọn một mục."
-          : field instanceof HTMLInputElement && field.type === "checkbox"
+          : field.type === "checkbox"
             ? "Vui lòng đánh dấu để tiếp tục."
-            : "Vui lòng nhập thông tin này.",
-      );
-    else if (v.typeMismatch && field.type === "email")
-      field.setCustomValidity("Vui lòng nhập địa chỉ email hợp lệ.");
-    else if (
-      v.patternMismatch &&
-      field instanceof HTMLInputElement &&
-      field.pattern === "0[0-9]{9}"
-    )
-      field.setCustomValidity("Số điện thoại gồm 10 chữ số, bắt đầu bằng 0.");
-    field.addEventListener("input", () => field.setCustomValidity(""), {
-      once: true,
+            : "Vui lòng nhập thông tin bắt buộc."
+        : field.type === "email"
+          ? "Vui lòng nhập địa chỉ email hợp lệ."
+          : field instanceof HTMLInputElement && field.pattern === "0[0-9]{9}"
+            ? "Số điện thoại gồm 10 chữ số, bắt đầu bằng 0."
+            : v.patternMismatch
+              ? field.title || "Thông tin chưa đúng định dạng."
+              : v.tooShort
+                ? "Nội dung quá ngắn. Vui lòng nhập thêm."
+                : v.rangeUnderflow || v.rangeOverflow
+                  ? "Giá trị nằm ngoài khoảng cho phép."
+                  : "Vui lòng kiểm tra lại thông tin đã nhập.";
+    const active = document.activeElement;
+    notify(message, "info", () => {
+      if (
+        field.isConnected &&
+        !field.validity.valid &&
+        (document.activeElement === active ||
+          document.activeElement === document.body)
+      )
+        field.focus();
     });
   },
   true,

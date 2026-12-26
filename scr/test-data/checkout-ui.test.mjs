@@ -620,9 +620,8 @@ try {
     await page.getByLabel("Họ và tên", { exact: true }).fill(user.name);
     await page.getByLabel("Số điện thoại", { exact: true }).fill(user.phone);
     await page.getByLabel("Email (không bắt buộc)", { exact: true }).fill("");
-    await page
-      .getByLabel("Tỉnh / thành phố", { exact: true })
-      .selectOption("79");
+    await page.getByLabel("Tỉnh / thành phố", { exact: true }).fill("ho chi");
+    await page.getByRole("option", {name:/Hồ Chí Minh/}).click();
     await page
       .getByLabel("Phường / xã / đặc khu", { exact: true })
       .selectOption("25747");

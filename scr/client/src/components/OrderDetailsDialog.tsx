@@ -3,7 +3,7 @@ import { useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import { CheckCircle2, Clock3, X } from "lucide-react";
 import useOrderPayment, { PaymentUpdate } from "../controllers/useOrderPayment";
-import { orderLabels } from "../lib/commerce";
+import { orderLabels, paymentMethodLabel } from "../lib/commerce";
 import OrderCancellationNotice from "./OrderCancellationNotice";
 
 export type CustomerOrder = {
@@ -165,11 +165,7 @@ export default function OrderDetailsDialog({
         </div>
         <div>
           <dt>Phương thức thanh toán</dt>
-          <dd>
-            {order.paymentMethod === "BANK_QR"
-              ? "Chuyển khoản ngân hàng"
-              : "Thanh toán khi nhận hàng"}
-          </dd>
+          <dd>{paymentMethodLabel(order.paymentMethod)}</dd>
         </div>
       </dl>
       <section

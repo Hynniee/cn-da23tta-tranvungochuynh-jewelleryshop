@@ -692,9 +692,8 @@ try {
   });
   await page.reload();
   await expect(page.locator(".advisor-criteria")).toContainText("700.000");
-  await expect(page.locator(".mira-ai-launcher, .advisor-history")).toHaveCount(
-    0,
-  );
+  await expect(page.locator(".mira-ai-launcher")).toBeVisible();
+  await expect(page.locator(".advisor-history")).toHaveCount(0);
   check(
     true,
     "advisor browser keeps follow-up criteria after reload and compares real DSS results",

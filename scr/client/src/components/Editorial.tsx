@@ -1,3 +1,4 @@
+import { notify } from "../lib/notifications";
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { request } from "../lib/api";
@@ -145,110 +146,164 @@ export function Blog() {
   useEffect(() => {
     request("/editorial/posts")
       .then(setPosts)
+      .finally(() => setLoading(false))
       .catch((e) => setError(e.message));
   }, []);
+  const [query, setQuery] = useState(""),
+    [loading, setLoading] = useState(true);
+  const shown = posts.filter((p) =>
+    p.title
+      .toLocaleLowerCase("vi")
+      .includes(query.trim().toLocaleLowerCase("vi")),
+  );
   return (
-    <section className="admin-card editorial">
-      <h1>Nhật ký MIRA</h1>
-      <form
-        onSubmit={async (e) => {
-          e.preventDefault();
-          setBusy(true);
-          setError("");
-          try {
-            const post = await request("/editorial/posts", {
-              method: "POST",
-              body: JSON.stringify(form),
-            });
-            setPosts([post, ...posts.filter((p) => p._id !== post._id)]);
-            setForm(empty);
-          } catch (e: any) {
-            setError(e.message);
-          } finally {
-            setBusy(false);
-          }
-        }}
-      >
-        <label>
-          Tiêu đề
-          <input
-            required
-            maxLength={150}
-            value={form.title}
-            onChange={(e) => setForm({ ...form, title: e.target.value })}
-          />
-        </label>
-        <label>
-          Ảnh bìa
-          <select
-            value={form.cover || "atelier"}
-            onChange={(e) => setForm({ ...form, cover: e.target.value })}
-          >
-            {Object.entries({
-              atelier: "Xưởng chế tác",
-              rings: "Nhẫn",
-              necklaces: "Dây chuyền",
-              earrings: "Bông tai",
-              bracelets: "Vòng tay",
-              hero: "Bộ sưu tập",
-            }).map(([value, name]) => (
-              <option key={value} value={value}>
-                {name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <img
-          width="175"
-          height="100"
-          style={{ objectFit: "cover" }}
-          alt="Ảnh bìa bài viết"
-          src={"/editorial/" + (form.cover || "atelier") + ".jpg"}
-        />
-        <label>
-          Nội dung
-          <textarea
-            required
-            rows={8}
-            maxLength={20000}
-            value={form.body}
-            onChange={(e) => setForm({ ...form, body: e.target.value })}
-          />
-        </label>
-        <label>
-          <input
-            type="checkbox"
-            checked={form.published}
-            onChange={(e) => setForm({ ...form, published: e.target.checked })}
-          />{" "}
-          Công khai trên website
-        </label>
-        <button disabled={busy} className="ui-primary">
-          Lưu bài viết
-        </button>
-        {form._id && (
-          <button type="button" onClick={() => setForm(empty)}>
-            Hủy sửa
-          </button>
-        )}
-      </form>
-      {error && <p role="alert">{error}</p>}
-      {posts.map((p) => (
-        <article key={p._id}>
-          <h2>{p.title}</h2>
-          <p>{p.body}</p>
-          {p.published && <Link to={"/blog/" + p._id}>Xem bài viết → </Link>}
+    <section className="journal-desk">
+      <aside className="admin-card">
+        <div className="desk-tools">
+          <h2>Bài viết ({posts.length})</h2>
           <button
+            disabled={busy}
             className="ui-secondary"
+            onClick={() => setForm(empty)}
+          >
+            + Viết mới
+          </button>
+        </div>
+        <input
+          type="search"
+          aria-label="Tìm bài viết"
+          placeholder="Tìm theo tiêu đề…"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+        />
+        {loading ? (
+          <p>Đang tải bài viết…</p>
+        ) : (
+          !shown.length && <p>Không có bài viết phù hợp.</p>
+        )}
+        {shown.map((p) => (
+          <button
+            type="button"
+            disabled={busy}
+            className="story-row"
+            key={p._id}
+            aria-pressed={p._id === form._id}
             onClick={() => {
               setForm(p);
-              window.scrollTo(0, 0);
+              setError("");
             }}
           >
-            {p.published ? "Công khai" : "Bản nháp"} · Chỉnh sửa
+            <img src={"/editorial/" + (p.cover || "atelier") + ".jpg"} alt="" />
+            <span>
+              <strong>{p.title}</strong>
+              <small>{p.published ? "Đã đăng" : "Bản nháp"}</small>
+            </span>
           </button>
-        </article>
-      ))}
+        ))}
+      </aside>
+      <div className="admin-card">
+        <div className="desk-tools">
+          <h2>{form._id ? "Chỉnh sửa bài viết" : "Viết bài mới"}</h2>
+          {form._id && posts.find((p) => p._id === form._id)?.published && (
+            <Link target="_blank" to={"/blog/" + form._id}>
+              Xem bài đã đăng ↗
+            </Link>
+          )}
+        </div>
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            if (!form.title.trim() || !form.body.trim()) {
+              setError("Nhập tiêu đề và nội dung bài viết.");
+              return;
+            }
+            setBusy(true);
+            setError("");
+            try {
+              const post = await request("/editorial/posts", {
+                method: "POST",
+                body: JSON.stringify(form),
+              });
+              setPosts((prev) => [
+                post,
+                ...prev.filter((p) => p._id !== post._id),
+              ]);
+              setForm(post);
+              notify("Đã lưu bài viết");
+            } catch (e: any) {
+              setError(e.message);
+            } finally {
+              setBusy(false);
+            }
+          }}
+        >
+          <label>
+            Tiêu đề · {form.title.length}/150
+            <input
+              required
+              maxLength={150}
+              value={form.title}
+              onChange={(e) => setForm({ ...form, title: e.target.value })}
+            />
+          </label>
+          <label>
+            Ảnh bìa
+            <select
+              value={form.cover || "atelier"}
+              onChange={(e) => setForm({ ...form, cover: e.target.value })}
+            >
+              {Object.entries({
+                atelier: "Xưởng chế tác",
+                rings: "Nhẫn",
+                necklaces: "Dây chuyền",
+                earrings: "Bông tai",
+                bracelets: "Vòng tay",
+                hero: "Bộ sưu tập",
+              }).map(([value, name]) => (
+                <option key={value} value={value}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <img
+            width="175"
+            height="100"
+            style={{ objectFit: "cover" }}
+            alt="Ảnh bìa bài viết"
+            src={"/editorial/" + (form.cover || "atelier") + ".jpg"}
+          />
+          <label>
+            Nội dung · {form.body.length}/20000
+            <textarea
+              required
+              rows={8}
+              maxLength={20000}
+              value={form.body}
+              onChange={(e) => setForm({ ...form, body: e.target.value })}
+            />
+          </label>
+          <label>
+            <input
+              type="checkbox"
+              checked={form.published}
+              onChange={(e) =>
+                setForm({ ...form, published: e.target.checked })
+              }
+            />{" "}
+            Công khai trên website
+          </label>
+          <button disabled={busy} className="ui-primary">
+            Lưu bài viết
+          </button>
+          {form._id && (
+            <button type="button" onClick={() => setForm(empty)}>
+              Hủy sửa
+            </button>
+          )}
+        </form>
+        {error && <p role="alert">{error}</p>}
+      </div>
     </section>
   );
 }

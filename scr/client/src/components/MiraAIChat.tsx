@@ -1,4 +1,4 @@
-import MiraHamster from "./MiraHamster";
+import MiraChibi from "./MiraChibi";
 import Image from "./Image";
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { ChevronDown, Send, X } from "lucide-react";
@@ -67,7 +67,7 @@ export default function MiraAIChat() {
   const productSlug = useMatch("/product/:slug")?.params.slug;
   const [open, setOpen] = useState(false),
     [input, setInput] = useState("");
-  const [showGreeting, setShowGreeting] = useState(true);
+  const [greetingId, setGreetingId] = useState(1);
   const [wave, setWave] = useState(0);
   const { key } = useLocation();
   useEffect(() => {
@@ -77,10 +77,15 @@ export default function MiraAIChat() {
     reloadPending = false;
     sessionStorage.removeItem("mira_welcome_pending");
     if (welcome && !open) {
-      setShowGreeting(true);
+      setGreetingId((previous) => previous + 1);
       setWave((previous) => previous + 1);
     }
   }, [key, open]);
+  useEffect(() => {
+    if (!greetingId) return;
+    const timer = window.setTimeout(() => setGreetingId(0), 3000);
+    return () => window.clearTimeout(timer);
+  }, [greetingId]);
   useEffect(() => {
     if (!wave) return;
     const timer = window.setTimeout(() => setWave(0), 2600);
@@ -130,13 +135,7 @@ export default function MiraAIChat() {
         <section className="mira-ai-panel" aria-label="MIRA AI Assistant">
           <header>
             <div className="mira-ai-brand">
-              <img
-                style={{ borderRadius: "50%", objectFit: "cover" }}
-                src="/mira-hamster.png"
-                width="44"
-                height="44"
-                alt=""
-              />
+              <span className="mira-chibi-avatar" aria-hidden="true" style={{ width: 44, height: 44 }} />
               <div>
                 <b>MIRA AI</b>
                 <small>TRỢ LÝ AI</small>
@@ -146,11 +145,6 @@ export default function MiraAIChat() {
               <X size={19} />
             </button>
           </header>
-          <div className="mira-ai-modes">
-            <span>Trò chuyện</span>
-            <span>Dành cho bạn</span>
-            <span>Kim cương 4Cs</span>
-          </div>
           <div className="decision-actions chat-actions">
             <button disabled={busy} onClick={reset}>
               Hội thoại mới
@@ -253,13 +247,7 @@ export default function MiraAIChat() {
             )}
             {busy && (
               <div className="mira-thinking">
-                <img
-                  style={{ borderRadius: "50%", objectFit: "cover" }}
-                  src="/mira-hamster.png"
-                  width="24"
-                  height="24"
-                  alt=""
-                />{" "}
+                <span className="mira-chibi-avatar" aria-hidden="true" style={{ width: 24, height: 24 }} />{" "}
                 MIRA đang trả lời...
               </div>
             )}
@@ -292,13 +280,13 @@ export default function MiraAIChat() {
           )}
         </section>
       )}
-      {showGreeting && !open && (
+      {greetingId > 0 && !open && (
         <div className="mira-ai-greeting">
           <button
             type="button"
             className="mira-greeting-message"
             onClick={() => {
-              setShowGreeting(false);
+              setGreetingId(0);
               setOpen(true);
             }}
           >
@@ -309,7 +297,7 @@ export default function MiraAIChat() {
             type="button"
             className="mira-greeting-close"
             aria-label="Đóng lời chào của MIRA"
-            onClick={() => setShowGreeting(false)}
+            onClick={() => setGreetingId(0)}
           >
             <X size={17} />
           </button>
@@ -320,14 +308,14 @@ export default function MiraAIChat() {
         aria-expanded={open}
         className="mira-ai-launcher"
         onClick={() => {
-          setShowGreeting(false);
+          setGreetingId(0);
           setOpen((v) => !v);
         }}
       >
         {open ? (
           <ChevronDown size={23} />
         ) : (
-          <MiraHamster key={wave} waving={wave > 0} />
+          <MiraChibi key={wave} waving={wave > 0} />
         )}
       </button>
     </div>

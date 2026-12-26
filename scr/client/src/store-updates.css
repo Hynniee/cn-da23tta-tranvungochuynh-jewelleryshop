@@ -200,3 +200,53 @@
 .lux-topbar .track-link:hover {
   text-decoration: underline;
 }
+
+.province-control {
+  position: relative;
+}
+.province-control::after {
+  content: "";
+  position: absolute;
+  right: 16px;
+  top: calc(50% - 5px);
+  width: 7px;
+  height: 7px;
+  border: solid #735737;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+.province-control:has([aria-expanded="true"])::after {
+  transform: rotate(225deg);
+  top: calc(50% - 2px);
+}
+.province-picker .province-control input {
+  padding-right: 36px;
+  min-width: 0;
+}
+.province-control [role="listbox"] {
+  position: absolute;
+  top: calc(100% + 4px);
+  inset-inline: 0;
+  z-index: 15;
+  list-style: none;
+  margin: 0;
+  padding: 4px;
+  border: 1px solid #deceba;
+  border-radius: 10px;
+  background: white;
+  box-shadow: 0 8px 26px #39270d1a;
+  max-height: min(240px, 35vh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.province-control li {
+  padding: 11px 12px;
+  color: #382b21;
+  border-radius: 6px;
+  font: 400 14px/1.5 var(--font-ui);
+}
+.province-control [role="option"] { cursor: pointer; }
+.province-control .is-highlighted,
+.province-control [role="option"]:hover { background: #fbf1e2; }
+.province-control [aria-selected="true"] { font-weight: 600; }

@@ -1,0 +1,433 @@
+@media (min-width: 1101px) {
+  #root .lux-header {
+    grid-template-columns: minmax(160px, 1fr) auto minmax(270px, 1fr);
+  }
+  #root .lux-logo {
+    justify-self: start;
+  }
+  #root .lux-actions {
+    min-width: 0;
+  }
+  #root .lux-topbar {
+    padding-inline: clamp(20px, 3.5vw, 72px);
+  }
+  #root .lux-topbar > span:first-child {
+    justify-self: start;
+  }
+  #root .lux-topbar > .salon-booking-link {
+    justify-self: end;
+  }
+}
+@media (min-width: 1101px) and (max-width: 1260px) {
+  #root .lux-nav {
+    gap: 10px;
+  }
+  #root .lux-actions {
+    gap: 10px;
+  }
+}
+.footer-social {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin: 18px 0;
+}
+#root .footer-social a {
+  font-size: 13px;
+  color: #ebc98d;
+  margin: 0;
+}
+#root .footer-social a:hover,
+.appointment-aside li a:hover {
+  text-decoration: underline;
+}
+#main-content .wishlist-explore {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  padding: 10px 22px;
+  margin-top: 24px;
+  border: 1px solid #936f38;
+  border-radius: 8px;
+  color: #74511e;
+  background: transparent;
+  font-weight: 600;
+}
+#main-content .wishlist-explore:hover {
+  background: #f2e8d9;
+}
+.best-section {
+  scroll-margin-top: 96px;
+}
+#main-content .related-products {
+  width: min(1280px, calc(100% - 32px));
+  margin: 48px auto;
+  padding: 0;
+}
+#main-content .related-products .shop-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+@media (max-width: 900px) {
+  #main-content .related-products .shop-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+#main-content .related-products .product-card {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#main-content .related-products .photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.card-purchase {
+  display: flex;
+  align-items: stretch;
+  gap: 7px;
+  width: 100%;
+  margin-top: auto;
+  container-type: inline-size;
+}
+#main-content .card-purchase .product-buy-button {
+  flex: 1;
+  width: auto;
+  margin: 0;
+  padding-inline: 6px;
+  gap: 5px;
+  min-width: 0;
+}
+#main-content .card-cart {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 6px;
+  background: transparent;
+  border: 1px solid #95723c;
+  color: #735321;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+#main-content .card-cart:hover {
+  background: #f3e9d9;
+}
+@container (min-width:270px) {
+  #main-content .card-cart {
+    flex: 1;
+  }
+}
+@container (max-width:269px) {
+  .card-cart span {
+    display: none;
+  }
+}
+@container (max-width:190px) {
+  #main-content .card-purchase .product-buy-button {
+    font-size: 11px;
+    letter-spacing: 0;
+    padding: 4px;
+  }
+  .card-purchase .product-buy-button svg {
+    display: none;
+  }
+}
+#main-content dialog.card-size-picker {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(390px, 90vw);
+  max-height: 85dvh;
+  padding: 26px;
+  border: 1px solid #e2d3bf;
+  border-radius: 16px;
+  color: #31271f;
+  background: #fffdf8;
+  text-align: left;
+}
+.card-size-picker::backdrop {
+  background: #19120b70;
+}
+.card-size-picker .picker-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  padding: 6px;
+}
+.card-size-picker > div {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 16px 0;
+}
+.card-size-picker > div button {
+  border: 1px solid #c9b796;
+  border-radius: 7px;
+  min-width: 42px;
+  min-height: 42px;
+  padding: 6px;
+}
+.card-size-picker > div button:disabled {
+  opacity: 0.38;
+  text-decoration: line-through;
+}
+.card-size-picker > div button:hover:enabled {
+  background: #ede0c8;
+}
+.card-size-picker > a {
+  font-size: 13px;
+  text-decoration: underline;
+}
+.budget-labels {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.filters .budget-labels .budget-row {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  font-size: 12px;
+}
+.filters .budget-labels .budget-row:last-child {
+  text-align: right;
+}
+.budget-range {
+  position: relative;
+  height: 42px;
+  margin: 4px 0;
+}
+.budget-track {
+  position: absolute;
+  top: calc(50% - 2px);
+  height: 4px;
+  left: 9px;
+  right: 29px;
+  background: #ded6c9;
+  border-radius: 4px;
+}
+.budget-track span {
+  position: absolute;
+  inset-block: 0;
+  margin-right: -20px;
+  background: #865f22;
+}
+#main-content .budget-range input[type="range"] {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(100% - 20px);
+  height: 100%;
+  min-height: 0;
+  background: none;
+  appearance: none;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  pointer-events: none;
+  box-shadow: none;
+}
+#main-content .budget-range #budget-max {
+  left: 20px;
+}
+.budget-range input::-webkit-slider-thumb {
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #815c23;
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 1px #815c23;
+  pointer-events: auto;
+  cursor: grab;
+  touch-action: none;
+}
+.budget-range input::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #815c23;
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 1px #815c23;
+  pointer-events: auto;
+  cursor: grab;
+  touch-action: none;
+}
+#main-content .pd-main-image .product-breadcrumb {
+  display: flex;
+  position: absolute;
+  inset: 14px 14px auto;
+  z-index: 3;
+  align-items: center;
+  width: fit-content;
+  max-width: calc(100% - 28px);
+  min-width: 0;
+  gap: 7px;
+  flex-wrap: nowrap;
+  margin: 0;
+  padding: 8px 12px;
+  border: 1px solid #fff9;
+  border-radius: 9px;
+  background: #fffdf6ed;
+  color: #49391e;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.pd-main-image .product-breadcrumb a {
+  white-space: nowrap;
+}
+.pd-main-image .product-breadcrumb span:last-child {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.journal-desk {
+  display: grid;
+  grid-template-columns: minmax(260px, 1fr) minmax(0, 2fr);
+  gap: 22px;
+  align-items: start;
+  max-width: 1400px;
+  margin-inline: auto;
+}
+.journal-desk .admin-card,
+.bookings.admin-card {
+  min-width: 0;
+  margin: 0;
+  padding: clamp(16px, 2vw, 30px);
+  border-radius: 14px;
+}
+.desk-tools {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+.desk-tools h2 {
+  margin: 0;
+  font-size: 22px;
+}
+.journal-desk .story-row {
+  display: flex;
+  width: 100%;
+  text-align: left;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 10px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-bottom-color: #eee7dc;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.story-row img {
+  width: 66px;
+  height: 60px;
+  object-fit: cover;
+  border-radius: 6px;
+  flex: none;
+}
+.story-row small {
+  display: block;
+  color: #816543;
+  margin-top: 6px;
+}
+.journal-desk .story-row:is(:hover, [aria-pressed="true"]) {
+  background: #f8f3ea;
+  border-color: #dac6a5;
+  border-radius: 9px;
+}
+.journal-desk form {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 16px;
+  align-items: center;
+}
+.journal-desk label {
+  display: grid;
+  gap: 7px;
+  font-size: 14px;
+  font-weight: 500;
+}
+.journal-desk label:first-child,
+.journal-desk label:has(textarea),
+.journal-desk label:has([type="checkbox"]) {
+  grid-column: 1/-1;
+}
+.journal-desk label:has([type="checkbox"]) {
+  display: flex;
+  align-items: center;
+}
+.journal-desk form > img {
+  border-radius: 7px;
+  width: 125px;
+  height: 75px;
+}
+.journal-desk :is(input:not([type="checkbox"]), textarea, select),
+.bookings .desk-tools :is(input, select) {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid #d9d0c1;
+  border-radius: 8px;
+  background: white;
+  min-width: 0;
+}
+.journal-desk form textarea {
+  line-height: 1.7;
+  min-height: 260px;
+  resize: vertical;
+}
+.journal-desk .ui-primary {
+  width: fit-content;
+  padding-inline: 24px;
+}
+.bookings .desk-tools input {
+  flex: 1;
+  min-width: min(225px, 100%);
+}
+.bookings .desk-tools select {
+  width: auto;
+}
+.bookings article {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  border-top: 1px solid #e6dfd4;
+  padding: 20px 0;
+  overflow-wrap: anywhere;
+}
+.bookings article p {
+  margin: 6px 0;
+}
+.bookings em {
+  background: #f7e9cf;
+  color: #7a4d13;
+  padding: 3px 8px;
+  border-radius: 12px;
+  font-size: 12px;
+}
+@media (max-width: 950px) {
+  .journal-desk,
+  .bookings article {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .journal-desk aside {
+    max-height: 340px;
+    overflow: auto;
+  }
+}
+@media (max-width: 540px) {
+  .journal-desk form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .journal-desk form > img {
+    width: 100%;
+    height: 125px;
+  }
+}

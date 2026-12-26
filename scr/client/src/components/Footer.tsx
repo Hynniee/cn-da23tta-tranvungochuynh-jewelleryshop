@@ -27,7 +27,7 @@ export default function Footer({ compact = false }: { compact?: boolean }) {
               <h3>Buổi hẹn dành riêng cho bạn</h3>
               <p>
                 Chọn cửa hàng, thời gian và chia sẻ mong muốn của bạn. MIRA sẽ
-                chuẩn bị buổi tư vấn và gửi thông tin lịch hẹn qua email.
+                chuẩn bị buổi tư vấn. Bạn có thể lưu mã hẹn sau khi đặt lịch.
               </p>
               <Link to="/appointments" className="gold-btn">
                 Đặt lịch tư vấn
@@ -46,6 +46,29 @@ export default function Footer({ compact = false }: { compact?: boolean }) {
             Nhà chế tác kim hoàn và trang sức tuyển chọn, tôn vinh vẻ đẹp vượt
             thời gian bằng ngôn ngữ thiết kế tinh giản
           </p>
+          <nav className="footer-social" aria-label="Mạng xã hội">
+            <a
+              href="https://www.facebook.com/"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Facebook ↗
+            </a>
+            <a
+              href="https://www.instagram.com/"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Instagram ↗
+            </a>
+            <a
+              href="https://www.tiktok.com/"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              TikTok ↗
+            </a>
+          </nav>
           <div className="certs">
             <span>
               <Gem size={16} /> Chất liệu minh bạch

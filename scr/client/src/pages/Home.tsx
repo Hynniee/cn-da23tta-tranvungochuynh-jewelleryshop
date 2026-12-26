@@ -216,23 +216,40 @@ export default function Home() {
             <ProductCard key={p._id} p={p} />
           ))}
         </div>
-        {featuredCount < products.length && (
+        {products.length > 8 && (
           <div className="showcase-more">
             <span>
               Đã xem {best.length} / {products.length} sản phẩm
             </span>
-            <button
-              type="button"
-              onClick={() => setFeaturedCount((n) => n + 8)}
-            >
-              Xem thêm {Math.min(8, products.length - featuredCount)} mẫu
-            </button>
-            <button
-              type="button"
-              onClick={() => setFeaturedCount(products.length)}
-            >
-              Hiện toàn bộ
-            </button>
+            {featuredCount < products.length && (
+              <>
+                {" "}
+                <button
+                  type="button"
+                  onClick={() => setFeaturedCount((n) => n + 8)}
+                >
+                  Xem thêm {Math.min(8, products.length - featuredCount)} mẫu
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setFeaturedCount(products.length)}
+                >
+                  Hiện toàn bộ
+                </button>
+              </>
+            )}
+            {featuredCount > 8 && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  const section = e.currentTarget.closest("section");
+                  setFeaturedCount(8);
+                  section?.scrollIntoView({ block: "start" });
+                }}
+              >
+                Thu gọn
+              </button>
+            )}
           </div>
         )}
         {loading && <p role="status">Đang tải bộ sưu tập...</p>}

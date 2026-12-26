@@ -171,17 +171,6 @@ export default function ProductDetail() {
   }
   return (
     <main className="pd-page">
-      <div className="product-breadcrumb">
-        <Link to="/shop">Bộ sưu tập</Link>
-        <span>/</span>
-        <Link
-          to={`/shop?category=${encodeURIComponent(product.category || "")}`}
-        >
-          {product.category}
-        </Link>
-        <span>/</span>
-        <span>{product.name}</span>
-      </div>
       <section
         className="pd-product"
         ref={productSection}
@@ -189,6 +178,7 @@ export default function ProductDetail() {
         aria-label="Ảnh và thông tin sản phẩm"
       >
         <ProductGallery
+          category={product.category}
           name={product.name}
           images={images}
           activeImage={activeImage}
@@ -462,11 +452,13 @@ export default function ProductDetail() {
   );
 }
 function ProductGallery({
+  category,
   name,
   images,
   activeImage,
   onSelect,
 }: {
+  category?: string;
   name: string;
   images: string[];
   activeImage: number;
@@ -484,10 +476,15 @@ function ProductGallery({
           frame.style.setProperty("--zoom-origin", `${x}% ${y}%`);
         }}
       >
-        <div className="pd-badges">
-          <span>MIRA JEWELRY</span>
-          <span>MIRA COLLECTION</span>
-        </div>
+        <nav aria-label="Đường dẫn sản phẩm" className="product-breadcrumb">
+          <Link to="/shop">Bộ sưu tập</Link>
+          <span>/</span>
+          <Link to={`/shop?category=${encodeURIComponent(category || "")}`}>
+            {category}
+          </Link>
+          <span>/</span>
+          <span>{name}</span>
+        </nav>
         <Image src={images[activeImage]} alt={name} />
         <span className="pd-360">ẢNH MINH HỌA SẢN PHẨM</span>
       </div>

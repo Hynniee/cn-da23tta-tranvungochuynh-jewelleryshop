@@ -313,8 +313,33 @@ dialog.customer-detail {
 .customer-sheet [role="alert"] {
   color: #a73123;
 }
-.advisor-feedback p {
-  margin: 18px 0;
+.advisor-workspace {
+  max-width: 900px;
+  margin-inline: auto;
+}
+.advisor-workspace .advisor-box {
+  max-width: none;
+  margin: 16px 0 24px;
+}
+.advisor-feedback:not(:empty) {
+  margin-bottom: 18px;
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: #faf4eb;
+  color: #49351e;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.advisor-feedback p, .advisor-criteria p {
+  margin: 0;
+}
+.advisor-feedback p + p {
+  margin-top: 8px;
+}
+.advisor-workspace .advisor-box textarea {
+  resize: none;
+  overflow-y: auto;
+  margin-top: 6px;
 }
 .advisor-criteria {
   border-left: 3px solid #9a7746;
@@ -367,21 +392,6 @@ dialog.customer-detail {
   padding: 3px 8px;
   border-radius: 5px;
   background: #f2e9dc;
-}
-.advisor-products-result .smart-products details {
-  margin-top: 10px;
-  padding-top: 8px;
-  border-top: 1px solid var(--line);
-  font-size: 12px;
-  line-height: 1.6;
-}
-.advisor-products-result .smart-products summary {
-  cursor: pointer;
-}
-.advisor-products-result .smart-products ul {
-  margin: 6px 0 0;
-  padding-inline-start: 16px;
-  overflow-wrap: anywhere;
 }
 .advisor-products-result .product-comparison {
   margin-top: 24px;

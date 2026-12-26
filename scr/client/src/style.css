@@ -5302,7 +5302,7 @@ body {
   padding: 0;
   overflow: visible;
 }
-.mira-ai-launcher .mira-hamster {
+.mira-ai-launcher .mira-chibi {
   width: 100%;
   height: 100%;
   overflow: visible;
@@ -5310,24 +5310,21 @@ body {
   transition: transform 180ms ease;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .mira-hamster[data-waving="true"] .mira-hamster-paw {
-    transform-origin: 36px 80px;
+  .mira-chibi[data-waving="true"] .mira-chibi-hand {
+    transform-origin: 382px 785px;
     animation: mira-wave 2.5s ease-in-out;
-  }
-  .mira-hamster[data-waving="true"] .mira-hamster-body {
-    transform-origin: 60px 110px;
-    animation: mira-hello 2.5s ease-in-out;
   }
 }
 @keyframes mira-wave {
-  0%, 100% { transform: none; }
-  16%, 38%, 60%, 82% { transform: translate(-8px, -4px) rotate(162deg) scale(1.48); }
-  27%, 49%, 71% { transform: translate(-8px, -4px) rotate(118deg) scale(1.48); }
+  0%, 100% { transform: rotate(0); }
+  16%, 38%, 60%, 82% { transform: rotate(22deg); }
+  27%, 49%, 71% { transform: rotate(-16deg); }
 }
-@keyframes mira-hello {
-  0%, 100% { transform: none; }
-  16%, 60% { transform: translateY(-5px) rotate(5deg); }
-  38%, 82% { transform: translateY(-1px) rotate(2deg); }
+.mira-chibi-avatar {
+  display: inline-block;
+  flex: none;
+  border-radius: 50%;
+  background: #fff1db url("/mira-chibi.png") center 22% / 155% auto no-repeat;
 }
 .mira-ai-greeting {
   position: absolute;
@@ -5399,7 +5396,7 @@ body:has(.home-back-top) .mira-ai-greeting {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .mira-ai-launcher .mira-hamster {
+  .mira-ai-launcher .mira-chibi {
     transition: none;
   }
 }
@@ -5415,19 +5412,6 @@ body:has(.home-back-top) .mira-ai-greeting {
   font-size: 12px;
   letter-spacing: 0.18em;
   color: #8b7770;
-}
-.mira-ai-modes {
-  display: flex;
-  gap: 6px;
-  padding: 9px 12px;
-  border-bottom: 1px solid #f0e7e4;
-}
-.mira-ai-modes span {
-  font-size: 12px;
-  padding: 5px 8px;
-  border-radius: 12px;
-  background: #f7efed;
-  color: #705d56;
 }
 .mira-ai-messages {
   flex: 1;

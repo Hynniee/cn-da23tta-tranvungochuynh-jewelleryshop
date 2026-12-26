@@ -1,4 +1,5 @@
-import { FormEvent, useState } from "react";
+import { notify } from "../lib/notifications";
+import { FormEvent, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Ruler, ArrowRight } from "lucide-react";
 import { estimateRingSize, type MeasureMethod } from "../lib/personal-tools";
@@ -11,6 +12,7 @@ export default function RingSizer() {
   const [result, setResult] = useState<ReturnType<
     typeof estimateRingSize
   > | null>(null);
+  const input = useRef<HTMLInputElement>(null);
   const [error, setError] = useState("");
   function calculate(event: FormEvent) {
     event.preventDefault();
@@ -19,7 +21,12 @@ export default function RingSizer() {
     try {
       setResult(estimateRingSize(measurement, method));
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Không xác định được kích cỡ");
+      const message =
+        e instanceof Error ? e.message : "Không xác định được kích cỡ";
+      setError(message);
+      notify(message, "info", () => {
+        if (input.current?.value === measurement) input.current.focus();
+      });
     }
   }
   return (
@@ -90,15 +97,25 @@ export default function RingSizer() {
               : "Đường kính lòng nhẫn (mm)"}
             <input
               required
+              ref={input}
+              aria-invalid={!!error}
               inputMode="decimal"
               value={measurement}
               placeholder={
                 method === "circumference" ? "Ví dụ: 53,4" : "Ví dụ: 17"
               }
               onChange={(e) => {
-                setMeasurement(e.target.value);
+                const value = e.target.value;
+                setMeasurement(value);
                 setResult(null);
                 setError("");
+                if (value.length >= 2 && !/[,.]$/.test(value)) {
+                  try {
+                    estimateRingSize(value, method);
+                  } catch (e) {
+                    if (e instanceof Error) setError(e.message);
+                  }
+                }
               }}
             />
           </label>
@@ -143,8 +160,8 @@ export default function RingSizer() {
           <h2>Đo để đeo vừa vặn</h2>
           <p>
             Đo lại vài lần vào các thời điểm khác nhau, kiểm tra cả vị trí khớp
-            ngón tay. Kích cỡ có thể khác giữa các hãng và kiểu nhẫn; hãy xác nhận
-            trước khi đặt hàng.
+            ngón tay. Kích cỡ có thể khác giữa các hãng và kiểu nhẫn; hãy xác
+            nhận trước khi đặt hàng.
           </p>
           <div className="ring-diagram" aria-hidden="true">
             <span>

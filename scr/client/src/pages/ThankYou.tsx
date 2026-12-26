@@ -1,3 +1,4 @@
+import { paymentMethodLabel } from "../lib/commerce";
 import { PageLoading } from "../components/PageState";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -201,11 +202,7 @@ export default function ThankYou() {
             <strong className="thankyou-total">
               {order.total.toLocaleString("vi-VN")} ₫
             </strong>
-            <p>
-              {order.paymentMethod === "BANK_QR"
-                ? "Chuyển khoản ngân hàng"
-                : "Thanh toán khi nhận hàng"}
-            </p>
+            <p>{paymentMethodLabel(order.paymentMethod)}</p>
           </div>
         </div>
         <div className="thankyou-actions">

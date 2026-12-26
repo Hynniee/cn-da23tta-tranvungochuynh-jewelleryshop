@@ -1,3 +1,4 @@
+import { guides } from "../data/journal.js";
 import { storage } from "../showcase-storage.js";
 import { Router } from "express";
 import mongoose from "mongoose";
@@ -14,6 +15,7 @@ const Post = mongoose.model(
       title: { type: String, required: true, maxlength: 150 },
       body: { type: String, required: true, maxlength: 20000 },
       published: Boolean,
+      guideId: { type: String, unique: true, sparse: true },
       cover: { type: String, default: "atelier" },
     },
     { timestamps: true },
@@ -35,9 +37,17 @@ const Banner = mongoose.model(
 );
 const router = Router();
 router.use(requireDatabase);
-router.get("/blog", async (_, res) =>
-  res.json(await Post.find({ published: true }).sort({ createdAt: -1 }).lean()),
-);
+async function journalPosts(publicOnly = false) {
+  const rows = await Post.find().sort({ updatedAt: -1 }).lean();
+  const original = guides.map((guide) => {
+    const override = rows.find((row) => row.guideId === guide._id);
+    return { ...guide, published: true, ...override, _id: guide._id };
+  });
+  return [...rows.filter((row) => !row.guideId), ...original].filter(
+    (row) => !publicOnly || row.published,
+  );
+}
+router.get("/blog", async (_, res) => res.json(await journalPosts(true)));
 router.get("/banner", async (_, res) =>
   res.json((await Banner.findById("home").lean()) || {}),
 );
@@ -83,11 +93,10 @@ router.put("/banner", requireWritableDatabase, async (req, res) => {
     ),
   );
 });
-router.get("/posts", async (_, res) =>
-  res.json(await Post.find().sort({ createdAt: -1 }).lean()),
-);
+router.get("/posts", async (_, res) => res.json(await journalPosts()));
 router.post("/posts", requireWritableDatabase, async (req, res) => {
   const { _id, title, body, published } = req.body;
+  const guide = guides.find((g) => g._id === _id);
   if (
     typeof title !== "string" ||
     typeof body !== "string" ||
@@ -96,7 +105,7 @@ router.post("/posts", requireWritableDatabase, async (req, res) => {
     title.length > 150 ||
     body.length > 20000 ||
     typeof published !== "boolean" ||
-    (_id && !mongoose.isObjectIdOrHexString(_id))
+    (_id && !guide && !mongoose.isObjectIdOrHexString(_id))
   )
     return res
       .status(400)
@@ -112,6 +121,14 @@ router.post("/posts", requireWritableDatabase, async (req, res) => {
     ? req.body.cover
     : "atelier";
   const data = { cover, title: title.trim(), body: body.trim(), published };
+  if (guide) {
+    await Post.updateOne(
+      { guideId: guide._id },
+      { $set: data },
+      { upsert: true },
+    );
+    return res.json({ ...guide, ...data });
+  }
   const post = _id
     ? await Post.findByIdAndUpdate(_id, data, { new: true })
     : await Post.create(data);

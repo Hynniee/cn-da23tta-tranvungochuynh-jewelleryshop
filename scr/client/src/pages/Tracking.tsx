@@ -1,8 +1,8 @@
 import OrderProgress from "../components/OrderProgress";
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { request } from "../lib/api";
-import { orderLabels } from "../lib/commerce";
+import { request, token } from "../lib/api";
+import { orderLabels, paymentMethodLabel } from "../lib/commerce";
 export function rememberOrder(id: string, orderCode: string, phone: string) {
   try {
     sessionStorage.setItem(
@@ -21,23 +21,34 @@ export function credentials(id: string) {
 export default function Tracking() {
   const [params] = useSearchParams();
   const id = params.get("order") || "";
-  const [fields, setFields] = useState(() =>
-    JSON.parse(credentials(id) || '{"phone":"","orderCode":""}'),
-  );
-  const [order, setOrder] = useState<any>(null),
-    [error, setError] = useState(""),
-    [busy, setBusy] = useState(false);
-  async function find() {
+  const [fields, setFields] = useState({ email: "", phone: "" });
+  const [orders, setOrders] = useState<any[]>([]);
+  const [next, setNext] = useState<string | null>(null);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function find(before?: string, receipt?: string) {
     setBusy(true);
     setError("");
-    setOrder(null);
+    if (!before) {
+      setOrders([]);
+      setNext(null);
+    }
     try {
       const data = await request("/orders/lookup", {
         method: "POST",
-        body: JSON.stringify(fields),
+        body: receipt || JSON.stringify({ ...fields, before }),
       });
-      setOrder(data);
-      rememberOrder(data._id, data.orderCode, fields.phone);
+      if (receipt) {
+        setOrders([data]);
+      } else {
+        for (const order of data.orders)
+          rememberOrder(order._id, order.orderCode, fields.phone);
+        setOrders((previous) =>
+          before ? [...previous, ...data.orders] : data.orders,
+        );
+        setNext(data.next);
+      }
     } catch (e: any) {
       setError(e.message);
     } finally {
@@ -45,11 +56,20 @@ export default function Tracking() {
     }
   }
   useEffect(() => {
-    if (id && credentials(id)) void find();
+    const proof = id && credentials(id);
+    if (proof) void find(undefined, proof);
   }, [id]);
   return (
     <main className="mira-panel">
       <h1>Tra cứu đơn hàng</h1>
+      <p>
+        Nhập email và số điện thoại nhận hàng để tra các đơn cùng thông tin.
+      </p>
+      <Link className="ui-secondary" to="/account?tab=orders">
+        {token()
+          ? "Xem toàn bộ đơn của tôi"
+          : "Đăng nhập để xem lịch sử đơn hàng"}
+      </Link>
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -57,30 +77,37 @@ export default function Tracking() {
         }}
       >
         <label>
-          Mã đơn hàng
+          Email đặt hàng
           <input
             required
-            placeholder="MIRA…"
-            value={fields.orderCode}
-            onChange={(e) =>
-              setFields({ ...fields, orderCode: e.target.value })
-            }
+            type="email"
+            autoComplete="email"
+            disabled={busy}
+            placeholder="ban@example.com"
+            value={fields.email}
+            onChange={(e) => {
+              setNext(null);
+              setFields({ ...fields, email: e.target.value });
+            }}
           />
         </label>
         <label>
           Số điện thoại nhận hàng
           <input
             type="tel"
+            autoComplete="tel"
+            disabled={busy}
             required
             pattern="0[0-9]{9}"
             maxLength={10}
             value={fields.phone}
-            onChange={(e) =>
+            onChange={(e) => {
+              setNext(null);
               setFields({
                 ...fields,
                 phone: e.target.value.replace(/[^0-9]/g, "").slice(0, 10),
-              })
-            }
+              });
+            }}
           />
         </label>
         <button className="ui-primary" disabled={busy}>
@@ -88,10 +115,12 @@ export default function Tracking() {
         </button>
       </form>
       {error && <p role="alert">{error}</p>}
-      {order && (
-        <section aria-live="polite">
+      {orders.map((order) => (
+        <section key={order._id} aria-live="polite">
           <h2>{order.orderCode}</h2>
-          <p>Hãy lưu mã này để tra cứu lần sau.</p>
+          <p>
+            Ngày đặt {new Date(order.createdAt).toLocaleDateString("vi-VN")}
+          </p>
           <strong>
             {orderLabels[order.status] || order.status} ·{" "}
             {(
@@ -103,6 +132,9 @@ export default function Tracking() {
               } as Record<string, string>
             )[order.paymentStatus] || "Chưa thanh toán"}
           </strong>
+          <p>
+            Phương thức thanh toán · {paymentMethodLabel(order.paymentMethod)}
+          </p>
           <OrderProgress
             status={order.status}
             paymentStatus={order.paymentStatus}
@@ -123,6 +155,15 @@ export default function Tracking() {
               </Link>
             )}
         </section>
+      ))}
+      {next && (
+        <button
+          className="ui-secondary"
+          disabled={busy}
+          onClick={() => void find(next)}
+        >
+          Xem thêm đơn hàng
+        </button>
       )}
     </main>
   );
@@ -133,6 +174,7 @@ export function ClaimOrders({ refresh }: { refresh: () => void }) {
     [busy, setBusy] = useState(false);
   async function submit(verify: boolean) {
     setBusy(true);
+    setMessage(verify ? "Đang xác minh…" : "Đang gửi mã đến email tài khoản…");
     try {
       const result = await request("/orders/claim", {
         method: "POST",
@@ -169,16 +211,18 @@ export function ClaimOrders({ refresh }: { refresh: () => void }) {
         inputMode="numeric"
         maxLength={6}
         value={code}
-        onChange={(e) => setCode(e.target.value)}
+        autoComplete="one-time-code"
+        onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
       />
       <button
         className="ui-primary"
-        disabled={busy || code.length !== 6}
+        disabled={busy || !/^\d{6}$/.test(code)}
         onClick={() => submit(true)}
       >
         Liên kết
       </button>
       <p role="status">{message}</p>
+      <Link to="/track">Tra cứu đơn bằng email và số điện thoại →</Link>
     </details>
   );
 }

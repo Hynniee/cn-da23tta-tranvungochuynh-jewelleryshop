@@ -235,11 +235,11 @@ try {
       requests.push(request.postDataJSON());
   });
   await page.goto(`${web}/advisor`);
-  await expect(page.locator(".mira-ai-launcher, .advisor-history")).toHaveCount(
-    0,
-  );
+  await expect(page.locator(".mira-ai-launcher")).toBeVisible();
+  await expect(page.locator(".advisor-history")).toHaveCount(0);
   const input = page.getByLabel("Nhu cầu tư vấn trang sức");
-  const feedback = page.locator(".advisor-feedback");
+  const feedback = page.locator(".advisor-box .advisor-feedback");
+  await expect(input).toHaveCSS("resize", "none");
   async function send(text) {
     await input.fill(text);
     await page
@@ -264,14 +264,13 @@ try {
     .click();
   await expect(page.locator(".smart-products article")).toHaveCount(0);
   await expect(page.locator(".advisor-criteria")).toContainText("1.000.000");
-  await expect(page.locator(".mira-ai-launcher, .advisor-history")).toHaveCount(
-    0,
-  );
+  await expect(page.locator(".mira-ai-launcher")).toBeVisible();
+  await expect(page.locator(".advisor-history")).toHaveCount(0);
   check(
     requests.at(-1).conversationId !== firstId &&
       requests.at(-1).conversationId &&
       requests.at(-1).weights === undefined,
-    "the storefront chat shares criteria with the advisor page and disappears on navigation",
+    "the storefront chat shares criteria with the advisor page and remains available on navigation",
   );
   const activeId = requests.at(-1).conversationId;
   await page.reload();
@@ -295,6 +294,7 @@ try {
   check(true, "failed sends preserve the latest recommendation and results");
   await page.unroute("**/api/assistant");
   await page.setViewportSize({ width: 390, height: 844 });
+  const greetingResponse = page.waitForResponse("**/api/assistant");
   await send("hello");
   await expect(feedback).toContainText("Chào bạn! MIRA đây 👋");
   check(
@@ -304,12 +304,16 @@ try {
     "retained conversation UI fits mobile",
   );
   // The saved storefront chat history must survive the previous 25-message cap.
+  // Replay the greeting for this storage check to stay within the API rate limit.
+  const greeting = await (await greetingResponse).json();
+  await page.route("**/api/assistant", (route) => route.fulfill({ json: greeting }));
   for (let index = 0; index < 13; index++) {
     await send("hi");
     await expect(
       page.getByRole("button", { name: "Bắt đầu lại", exact: true }),
     ).toBeEnabled();
   }
+  await page.unroute("**/api/assistant");
   const saved = await page.evaluate(() =>
     JSON.parse(localStorage.getItem("mira_advisor:guest")),
   );
@@ -414,10 +418,7 @@ try {
         new Set(items.map((item) => item.getBoundingClientRect().top)).size,
     );
   assert.equal(await resultRows(), 1);
-  const reasons = results.first().locator("details");
-  await reasons.locator("summary").click();
-  await expect(reasons.locator("li").first()).toBeVisible();
-  await reasons.locator("summary").click();
+  await expect(results.locator("details")).toHaveCount(0);
   await page.setViewportSize({ width: 390, height: 844 });
   assert.equal(await resultRows(), 3);
   check(

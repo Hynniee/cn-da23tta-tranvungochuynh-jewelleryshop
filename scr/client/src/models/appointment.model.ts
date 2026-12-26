@@ -76,7 +76,7 @@ export function emailStatusText(appointment: Appointment) {
     case "sent":
       return `Email xác nhận đã được gửi tới ${appointment.email}. Bạn vui lòng kiểm tra cả mục thư rác`;
     case "not_configured":
-      return "Lịch hẹn đã được lưu. Dịch vụ email chưa được cấu hình; vui lòng giữ mã hẹn bên dưới";
+      return "Lịch hẹn đã được lưu. Vui lòng giữ mã hẹn bên dưới để xuất trình tại cửa hàng.";
     case "failed":
       return "Lịch hẹn đã được lưu nhưng chưa gửi được email xác nhận. Bạn có thể thử gửi lại sau một phút";
     default:

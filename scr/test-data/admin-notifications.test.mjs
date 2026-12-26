@@ -140,7 +140,18 @@ try {
     true,
     "notification counts and read markers require admin/manager permissions",
   );
+  const {default:Appointment}=await import("../server/dist/models/Appointment.js");
+  await Appointment.create({name:"Khách đặt lịch",email:"booking@example.com",phone:"0900123456",salonName:"MIRA",salonId:"hcm",date:"2030-01-01",time:"10:00",startsAt:new Date("2030-01-01T03:00Z"),timeZone:"Asia/Ho_Chi_Minh",interest:"Nhẫn",budget:"Chưa xác định",code:"MIRA-BOOK",accessTokenHash:"test",ipHash:"test"});
+  const bookings="/admin/notifications/appointments";
+  await api(bookings,{token:customer,status:403});
+  const {rows}=await api(bookings,{token:admin});
+  assert.equal(rows.length,1);
+  assert(!rows[0].ipHash && !rows[0].accessTokenHash);
   const notices = await api("/admin/notifications", { token: admin });
+  assert.equal(notices.appointments.count,1);
+  await api(bookings+"/read",{token:admin,method:"POST",body:{code:rows[0].code}});
+  assert.equal((await api("/admin/notifications",{token:admin})).appointments.count,0);
+  assert.equal((await api("/admin/notifications",{token:manager})).appointments.count,1);
   check(
     notices.orders.count === 2 &&
       notices.products.count === 1 &&

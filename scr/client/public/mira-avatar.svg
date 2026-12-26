@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="Hamster chibi MIRA">
+  <defs>
+    <linearGradient id="sun" x2="0" y2="1">
+      <stop stop-color="#fff5d4"/><stop offset="1" stop-color="#f7cc93"/>
+    </linearGradient>
+    <linearGradient id="fur" x2=".2" y2="1">
+      <stop stop-color="#ffcf80"/><stop offset="1" stop-color="#e89248"/>
+    </linearGradient>
+    <clipPath id="round"><circle cx="60" cy="60" r="59"/></clipPath>
+    <path id="face" d="M16 56C17 34 34 19 60 19S103 34 104 56C119 78 104 100 80 101Q60 106 40 101C16 100 1 78 16 56Z"/>
+    <clipPath id="mask"><use href="#face"/></clipPath>
+    <g id="ear">
+      <circle cx="27" cy="31" r="16" fill="#f3a658" stroke="#713b29" stroke-width="3.5"/>
+      <circle cx="27" cy="31" r="10" fill="#fa998c"/>
+    </g>
+    <g id="eye">
+      <ellipse cx="39" cy="57" rx="8" ry="9.4" fill="#39201e"/>
+      <circle cx="36.5" cy="53.5" r="3.1" fill="white"/>
+      <circle cx="42" cy="60.5" r="1.6" fill="#ffddaf"/>
+    </g>
+    <path id="spark" d="M0-9Q1-1 7 0Q1 1 0 9Q-1 1-7 0Q-1-1 0-9" fill="#fff"/>
+    <g id="paw">
+      <ellipse cx="42" cy="96" rx="10" ry="8" transform="rotate(28 42 96)" fill="#fff5e2" stroke="#81442c" stroke-width="3"/>
+      <path d="M45 94l-2 4m6-2-2 4" fill="none" stroke="#de9870" stroke-linecap="round" stroke-width="1.8"/>
+    </g>
+  </defs>
+  <g clip-path="url(#round)">
+    <rect width="120" height="120" fill="url(#sun)"/>
+    <use href="#ear"/><use href="#ear" transform="translate(120) scale(-1 1)"/>
+    <ellipse cx="60" cy="116" rx="36" ry="34" fill="#fff0d5" stroke="#713b29" stroke-width="3"/>
+    <use href="#face" fill="url(#fur)"/>
+    <g clip-path="url(#mask)" fill="#fff8e9">
+      <path d="M6 68Q28 59 42 65C59 68 48 39 60 36C72 39 61 68 78 65Q92 59 114 68V109H6Z"/>
+      <path d="M49 24Q53 36 57 25Q61 41 65 25Q70 34 73 23" fill="#df843d" opacity=".63"/>
+      <g fill="#ff9c93"><ellipse cx="29" cy="71" rx="10" ry="6"/><ellipse cx="91" cy="71" rx="10" ry="6"/></g>
+    </g>
+    <use href="#face" fill="none" stroke="#713b29" stroke-width="3.5"/>
+    <use href="#eye"/><use href="#eye" transform="translate(42)"/>
+    <path d="M55 62Q60 59 65 62Q65 65 60 68Q55 65 55 62" fill="#733529"/>
+    <path d="M54 72Q60 87 66 72" fill="#ff8b87" stroke="#592d26" stroke-width="2.5"/>
+    <path d="M50 69Q54 76 60 68Q66 76 70 69" fill="none" stroke="#592d26" stroke-width="3" stroke-linecap="round"/>
+    <path d="M42 94L50 85H70L78 94L60 113Z" fill="#28b6a7" stroke="#784325" stroke-width="3.5" stroke-linejoin="round"/>
+    <path d="M43 94L60 112L54 94L60 86L66 94L60 112L77 94Z" fill="#087268"/>
+    <path d="M44 94L50 86H70L76 94Z" fill="#90efe0"/>
+    <path d="M54 94L60 86L66 94Z" fill="#fffce1"/>
+    <use href="#paw"/><use href="#paw" transform="translate(120) scale(-1 1)"/>
+    <use href="#spark" x="96" y="41"/><use href="#spark" x="25" y="88"/>
+  </g>
+  <circle cx="60" cy="60" r="59" fill="none" stroke="#eac488" stroke-width="2"/>
+</svg>

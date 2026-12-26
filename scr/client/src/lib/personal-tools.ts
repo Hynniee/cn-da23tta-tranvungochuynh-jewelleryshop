@@ -9,7 +9,7 @@ export function estimateRingSize(raw: string, method: MeasureMethod) {
   const value = Number(raw.trim().replace(",", "."));
   const diameter = method === "diameter" ? value : value / Math.PI;
   if (!Number.isFinite(value) || diameter < 10 || diameter > 30)
-    throw new Error("Số đo chưa hợp lệ. Hãy kiểm tra đơn vị mm và đo lại");
+    throw new Error(method==="diameter" ? "Đường kính không hợp lệ. Vui lòng đo lại theo mm (10–30 mm)." : "Chu vi không hợp lệ. Vui lòng đo lại theo mm (31,42–94,24 mm).");
   const inRange =
     diameter >= ringSizeChart[0].diameter &&
     diameter <= ringSizeChart[ringSizeChart.length - 1].diameter + 0.0001;

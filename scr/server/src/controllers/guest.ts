@@ -4,10 +4,7 @@ import { randomInt } from "node:crypto";
 import User from "../models/User.js";
 import Order from "../models/Order.js";
 import type { AuthRequest } from "../middleware/auth.js";
-import {
-  mailConfigured,
-  createMailTransport,
-} from "../services/mail.service.js";
+import { otpConfigured, sendOtp } from "../services/otp.js";
 
 export function lookupFields(body: any) {
   const orderCode = String(body?.orderCode || "")
@@ -18,20 +15,53 @@ export function lookupFields(body: any) {
     return null;
   return { orderCode, "customer.phone": phone };
 }
-export const lookup: RequestHandler = async (req, res) => {
-  const fields = lookupFields(req.body);
-  const order =
-    fields &&
-    (await Order.findOne(fields)
-      .select(
-        "orderCode status paymentStatus paymentMethod total items.name items.quantity items.size createdAt",
-      )
-      .lean());
-  if (!order)
-    return res.status(404).json({
-      message: "Vui lòng kiểm tra mã đơn và số điện thoại nhận hàng.",
-    });
-  res.set("Cache-Control", "no-store").json(order);
+const publicOrderFields =
+  "orderCode status paymentStatus paymentMethod total items.name items.quantity items.size createdAt";
+export const lookup: RequestHandler = async (req: AuthRequest, res) => {
+  res.set("Cache-Control", "private, no-store");
+  // A post-checkout link still identifies one order by its stored receipt.
+  if (req.body?.orderCode && !req.body?.email) {
+    const fields = lookupFields(req.body);
+    const order =
+      fields && (await Order.findOne(fields).select(publicOrderFields).lean());
+    if (order) return res.json(order);
+  } else {
+    const email =
+      typeof req.body?.email === "string"
+        ? req.body.email.trim().toLowerCase()
+        : "";
+    const phone =
+      typeof req.body?.phone === "string" ? req.body.phone.trim() : "";
+    const before = req.body?.before;
+    if (
+      email.length <= 254 &&
+      /^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(email) &&
+      /^0\d{9}$/.test(phone) &&
+      (before === undefined ||
+        (typeof before === "string" && /^[a-f0-9]{24}$/.test(before)))
+    ) {
+      const ownProfile =
+        req.user && (await User.exists({ _id: req.user.id, email, phone }));
+      const contact = { "customer.email": email, "customer.phone": phone };
+      const rows = await Order.find({
+        ...(ownProfile ? { $or: [contact, { user: req.user!.id }] } : contact),
+        ...(before ? { _id: { $lt: before } } : {}),
+      })
+        .select(publicOrderFields)
+        .sort({ _id: -1 })
+        .limit(11)
+        .lean();
+      if (rows.length || before)
+        return res.json({
+          orders: rows.slice(0, 10),
+          next: rows.length > 10 ? rows[9]._id : null,
+        });
+    }
+  }
+  return res.status(404).json({
+    message:
+      "Không tìm thấy đơn hàng. Vui lòng kiểm tra email và số điện thoại nhận hàng.",
+  });
 };
 export async function attachOrders(id: string, email: string) {
   const result = await Order.updateMany(
@@ -67,10 +97,10 @@ export const claim: RequestHandler = async (req: AuthRequest, res) => {
       message: "Đã liên kết " + result.modifiedCount + " đơn hàng.",
     });
   }
-  if (!mailConfigured())
+  if (!otpConfigured())
     return res.status(503).json({
       message:
-        "Chưa cấu hình email xác minh. Bạn vẫn có thể tra cứu bằng mã đơn.",
+        "Tạm thời chưa thể gửi mã xác minh. Bạn có thể tra cứu đơn bằng email và số điện thoại.",
     });
   const code = String(randomInt(100000, 1000000));
   const sent = await User.updateOne(
@@ -87,15 +117,17 @@ export const claim: RequestHandler = async (req: AuthRequest, res) => {
     return res
       .status(429)
       .json({ message: "Vui lòng đợi 60 giây trước khi gửi lại mã." });
-  await createMailTransport().sendMail({
-    from: process.env.MAIL_FROM,
-    to: { name: "", address: user.email },
-    subject: "Liên kết đơn hàng MIRA",
-    text:
-      "Mã xác minh của bạn là " +
-      code +
-      ". Mã có hiệu lực 10 phút. Không chia sẻ mã này.",
-  });
+  try {
+    await sendOtp(user.email, code, "claim");
+  } catch {
+    await User.updateOne(
+      { _id: id, claimCode: code },
+      { $unset: { claimCode: 1, claimExpiry: 1 } },
+    );
+    return res
+      .status(503)
+      .json({ message: "Gửi mã không thành công. Vui lòng thử gửi lại." });
+  }
   res.json({
     message: "Đã gửi mã xác minh đến email tài khoản. Mã có hiệu lực 10 phút.",
   });

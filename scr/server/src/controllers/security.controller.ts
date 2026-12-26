@@ -2,10 +2,7 @@ import bcrypt from "bcryptjs";
 import { randomInt, createHmac } from "node:crypto";
 import type { RequestHandler } from "express";
 import { jwtSecret } from "../config.js";
-import {
-  createMailTransport,
-  mailConfigured,
-} from "../services/mail.service.js";
+import { otpConfigured, sendOtp } from "../services/otp.js";
 import { type AuthRequest } from "../middleware/auth.js";
 import User from "../models/User.js";
 import Product from "../models/Product.js";
@@ -25,7 +22,7 @@ const invalid = "Mật khẩu phải có ít nhất 8 ký tự và tối đa 72 
 const clearReset = { resetHash: 1, resetUntil: 1, resetAttempts: 1 };
 export const forgot: RequestHandler = async (req, res) => {
   const email = emailOf(req.body.email);
-  if (!mailConfigured())
+  if (!otpConfigured())
     return res.status(503).json({ message: "Dịch vụ email chưa sẵn sàng." });
   const code = String(randomInt(100000, 1000000)),
     resetHash = digest(email, code);
@@ -53,15 +50,7 @@ export const forgot: RequestHandler = async (req, res) => {
   });
   if (!user) return;
   try {
-    await createMailTransport().sendMail({
-      from: process.env.MAIL_FROM,
-      to: { name: "", address: user.email },
-      subject: "Đặt lại mật khẩu MIRA",
-      text:
-        "Mã đặt lại mật khẩu của bạn là " +
-        code +
-        ". Mã có hiệu lực 10 phút. Nếu không yêu cầu, hãy bỏ qua email này.",
-    });
+    await sendOtp(user.email, code, "reset");
   } catch {
     await User.updateOne({ _id: user.id, resetHash }, { $unset: clearReset });
     console.warn("Không gửi được thư khôi phục tài khoản.");
@@ -91,38 +80,31 @@ export const reset: RequestHandler = async (req, res) => {
       { ...condition, resetHash: { $ne: proof } },
       { $inc: { resetAttempts: 1 } },
     );
-    return res
-      .status(400)
-      .json({
-        message:
-          "Mã không đúng hoặc đã hết hạn. Hãy yêu cầu mã mới sau 60 giây.",
-      });
+    return res.status(400).json({
+      message: "Mã không đúng hoặc đã hết hạn. Hãy yêu cầu mã mới sau 60 giây.",
+    });
   }
   res.sendStatus(204);
 };
 export const change: RequestHandler = async (req: AuthRequest, res) => {
   const { current, password } = req.body;
   if (!valid(password) || password === current)
-    return res
-      .status(400)
-      .json({
-        message:
-          password === current
-            ? "Mật khẩu mới phải khác mật khẩu hiện tại."
-            : invalid,
-      });
+    return res.status(400).json({
+      message:
+        password === current
+          ? "Mật khẩu mới phải khác mật khẩu hiện tại."
+          : invalid,
+    });
   const user = await User.findById(req.user!.id);
   if (
     !user?.password ||
     typeof current !== "string" ||
     !(await bcrypt.compare(current, user.password))
   )
-    return res
-      .status(400)
-      .json({
-        message:
-          "Mật khẩu hiện tại chưa đúng. Tài khoản chỉ dùng Google cần quản lý mật khẩu tại Google.",
-      });
+    return res.status(400).json({
+      message:
+        "Mật khẩu hiện tại chưa đúng. Tài khoản chỉ dùng Google cần quản lý mật khẩu tại Google.",
+    });
   const result = await User.updateOne(
     { _id: user.id, password: user.password },
     {

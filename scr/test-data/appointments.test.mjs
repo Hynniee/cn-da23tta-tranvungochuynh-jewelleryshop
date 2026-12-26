@@ -283,7 +283,7 @@ test(
         async () => {
           await page.goto(web);
           await page
-            .getByRole("link", { name: "ĐẶT LỊCH TƯ VẤN", exact: true })
+            .getByRole("link", { name: /^Đặt lịch tư vấn$/i })
             .click();
           await page.waitForURL("**/appointments");
           await page.getByLabel("Họ và tên", { exact: false }).fill(body.name);
@@ -316,15 +316,13 @@ test(
             .getByLabel("Số điện thoại", { exact: false })
             .fill(body.phone);
           await page
-            .getByLabel("Salon", { exact: false })
+            .locator(".appointment-card select").first()
             .selectOption("hanoi");
           const dateInput = page.getByLabel("Ngày tư vấn", { exact: true });
           const yesterday = new Date(Date.now() + 7 * 3600000 - 86400000)
             .toISOString()
             .slice(0, 10)
-            .split("-")
-            .reverse()
-            .join("/");
+            ;
           await dateInput.fill(yesterday);
           await expect(page.locator("#appointment-date-error")).toContainText(
             "quá khứ",
@@ -333,14 +331,9 @@ test(
             await dateInput.evaluate((input) => input.checkValidity()),
             false,
           );
-          await dateInput.fill("31/02/2027");
-          await expect(page.locator("#appointment-date-error")).toContainText(
-            "ngày hợp lệ",
-          );
-          await dateInput.fill(date.split("-").reverse().join("/"));
-          await expect(dateInput).toHaveValue(
-            date.split("-").reverse().join("/"),
-          );
+          await expect(dateInput).toHaveAttribute("type","date");
+          await dateInput.fill(date);
+          await expect(dateInput).toHaveValue(date);
           assert.equal(
             await dateInput.evaluate((input) => input.checkValidity()),
             true,

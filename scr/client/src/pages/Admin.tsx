@@ -3,10 +3,16 @@ import { ErrorPage } from "../components/PageState";
 import Storefront from "../components/Storefront";
 import { PanelsTopLeft, Star, BookOpenText } from "lucide-react";
 import { compareProductStock } from "../lib/inventory";
-import { categories, orderLabels, orderTransitions } from "../lib/commerce";
+import {
+  categories,
+  orderLabels,
+  orderTransitions,
+  paymentMethodLabel,
+} from "../lib/commerce";
 import Image from "../components/Image";
 import AdminPromotions from "../components/AdminPromotions";
 import AdminCustomers from "../components/AdminCustomers";
+import AdminAppointments from "../components/AdminAppointments";
 import AdminMessages from "../components/AdminMessages";
 import AdminReports from "../components/AdminReports";
 import { Reviews, Blog, StatusPie } from "../components/Editorial";
@@ -24,6 +30,7 @@ import {
 } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
+  CalendarDays,
   Crown,
   BarChart3,
   ChevronDown,
@@ -57,6 +64,7 @@ type Tab =
   | "promotions"
   | "customers"
   | "membership"
+  | "appointments"
   | "blog"
   | "appearance"
   | "reviews"
@@ -203,6 +211,7 @@ export default function Admin() {
         "customers",
         "membership",
         "messages",
+        "appointments",
         "blog",
         "appearance",
         "reviews",
@@ -721,6 +730,11 @@ export default function Admin() {
                 label: "Trang chủ",
                 icon: <PanelsTopLeft size={17} />,
               },
+              {
+                id: "appointments",
+                label: "Lịch hẹn",
+                icon: <CalendarDays size={17} />,
+              },
               { id: "blog", label: "Blog", icon: <BookOpenText size={17} /> },
               {
                 id: "analytics",
@@ -827,9 +841,11 @@ export default function Admin() {
                               ? "Đánh giá sản phẩm"
                               : tab === "appearance"
                                 ? "Nội dung trang chủ"
-                                : tab === "blog"
-                                  ? "Blog"
-                                  : "Thống kê kinh doanh"}
+                                : tab === "appointments"
+                                  ? "Lịch hẹn khách hàng"
+                                  : tab === "blog"
+                                    ? "Blog"
+                                    : "Thống kê kinh doanh"}
             </h1>
           </div>
 
@@ -861,6 +877,12 @@ export default function Admin() {
         {tab === "promotions" && <AdminPromotions products={products} />}
         {tab === "reviews" && <Reviews includeShowcase={includeShowcase} />}
         {tab === "appearance" && <Storefront />}
+        {tab === "appointments" && (
+          <AdminAppointments
+            count={notifications.appointments?.count}
+            refresh={loadNotifications}
+          />
+        )}
         {tab === "blog" && <Blog />}
         {tab === "messages" && <AdminMessages />}
         {tab === "membership" && <AdminMembership />}
@@ -1754,11 +1776,7 @@ function OrderDetail({
                 <dd>
                   {!order.isTest &&
                     order.paymentMethod &&
-                    (order.paymentMethod === "BANK_QR"
-                      ? "Chuyển khoản"
-                      : order.paymentMethod === "COD"
-                        ? "Thanh toán khi nhận hàng"
-                        : order.paymentMethod) + " · "}
+                    paymentMethodLabel(order.paymentMethod) + " · "}
                   {paymentLabels[order.paymentStatus || ""] ||
                     order.paymentStatus ||
                     "—"}

@@ -39,6 +39,7 @@ const schema = new mongoose.Schema(
     birthday: String,
     gender: String,
     customerNotificationsSeenAt: Date,
+    appointmentNotificationsSeenAt: Date,
     role: {
       type: String,
       enum: ["customer", "staff", "product_manager", "manager", "admin"],

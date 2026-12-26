@@ -487,9 +487,8 @@ try {
     .click();
   await expect(checkout.locator(".checkout-total")).toContainText("580.000₫");
   await checkout.getByLabel("Số điện thoại", { exact: true }).fill(buyer.phone);
-  await checkout
-    .getByLabel("Tỉnh / thành phố", { exact: true })
-    .selectOption("79");
+  await checkout.getByLabel("Tỉnh / thành phố", { exact: true }).fill("ho chi");
+    await checkout.getByRole("option", {name:/Hồ Chí Minh/}).click();
   await checkout
     .getByLabel("Phường / xã / đặc khu", { exact: true })
     .selectOption("25747");

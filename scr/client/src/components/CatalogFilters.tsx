@@ -101,35 +101,50 @@ export default function CatalogFilters({
             );
           })}
         </div>
-        <label className="budget-row">
-          Từ <strong>{minPrice.toLocaleString("vi-VN")}₫</strong>
-        </label>
-        <input
-          aria-label="Ngân sách tối thiểu"
-          type="range"
-          min="0"
-          max={MAX_BUDGET}
-          step="100000"
-          value={minPrice}
-          onChange={(e) =>
-            change("minPrice", String(Math.min(+e.target.value, maxPrice)))
-          }
-        />
-        <label className="budget-row">
-          Đến <strong>{maxPrice.toLocaleString("vi-VN")}₫</strong>
-        </label>
-        <input
-          id="budget-max"
-          aria-label="Ngân sách tối đa"
-          type="range"
-          min="0"
-          max={MAX_BUDGET}
-          step="100000"
-          value={maxPrice}
-          onChange={(e) =>
-            change("maxPrice", String(Math.max(+e.target.value, minPrice)))
-          }
-        />
+        <div className="budget-labels">
+          <label htmlFor="budget-min" className="budget-row">
+            Từ <strong>{minPrice.toLocaleString("vi-VN")}₫</strong>
+          </label>
+          <label htmlFor="budget-max" className="budget-row">
+            Đến <strong>{maxPrice.toLocaleString("vi-VN")}₫</strong>
+          </label>
+        </div>
+        <div className="budget-range">
+          <div className="budget-track">
+            <span
+              style={{
+                left: (minPrice / MAX_BUDGET) * 100 + "%",
+                right: (1 - maxPrice / MAX_BUDGET) * 100 + "%",
+              }}
+            />
+          </div>
+          <input
+            id="budget-min"
+            aria-valuetext={minPrice.toLocaleString("vi-VN") + " đồng"}
+            aria-label="Ngân sách tối thiểu"
+            type="range"
+            min="0"
+            max={MAX_BUDGET}
+            step="100000"
+            value={minPrice}
+            onChange={(e) =>
+              change("minPrice", String(Math.min(+e.target.value, maxPrice)))
+            }
+          />
+          <input
+            aria-valuetext={maxPrice.toLocaleString("vi-VN") + " đồng"}
+            id="budget-max"
+            aria-label="Ngân sách tối đa"
+            type="range"
+            min="0"
+            max={MAX_BUDGET}
+            step="100000"
+            value={maxPrice}
+            onChange={(e) =>
+              change("maxPrice", String(Math.max(+e.target.value, minPrice)))
+            }
+          />
+        </div>
       </div>
       {sizes.length > 0 && (
         <Filter

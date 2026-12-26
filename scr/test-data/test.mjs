@@ -800,11 +800,14 @@ try {
   await checkoutEmail.fill("");
   const provinceSelect = page.getByLabel("Tỉnh / thành phố", { exact: true });
   const wardSelect = page.getByLabel("Phường / xã / đặc khu", { exact: true });
-  await expect(provinceSelect.locator("option")).toHaveCount(35);
+  await provinceSelect.click();
+  await expect(page.locator(".province-control [role=option]")).toHaveCount(34);
   await expect(wardSelect).toBeDisabled();
-  await provinceSelect.selectOption("79");
+  await provinceSelect.fill("ho chi");
+  await provinceSelect.press("Enter");
   await wardSelect.selectOption("25747");
-  await provinceSelect.selectOption("01");
+  await provinceSelect.fill("ha noi");
+  await provinceSelect.press("Enter");
   await expect(wardSelect).toHaveValue("");
   await expect(wardSelect.locator('option[value="00004"]')).toHaveCount(1);
   await expect(wardSelect.locator('option[value="25747"]')).toHaveCount(0);
@@ -812,9 +815,8 @@ try {
     true,
     "changing province resets ward and loads matching post-merger wards",
   );
-  await page
-    .getByLabel("Tỉnh / thành phố", { exact: true })
-    .selectOption(customer.provinceCode);
+  await page.getByLabel("Tỉnh / thành phố", { exact: true }).fill("ho chi");
+    await page.getByRole("option", {name:/Hồ Chí Minh/}).click();
   await page
     .getByLabel("Phường / xã / đặc khu", { exact: true })
     .selectOption(customer.wardCode);
@@ -888,9 +890,8 @@ try {
   await page
     .getByLabel("Email (không bắt buộc)", { exact: true })
     .fill(customer.email);
-  await page
-    .getByLabel("Tỉnh / thành phố", { exact: true })
-    .selectOption(customer.provinceCode);
+  await page.getByLabel("Tỉnh / thành phố", { exact: true }).fill("ho chi");
+    await page.getByRole("option", {name:/Hồ Chí Minh/}).click();
   await page
     .getByLabel("Phường / xã / đặc khu", { exact: true })
     .selectOption(customer.wardCode);

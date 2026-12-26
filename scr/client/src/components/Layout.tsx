@@ -3,7 +3,7 @@ import { syncWishlist } from "../store/wishlist";
 import { readStoredObject } from "../lib/storage";
 import { token } from "../lib/api";
 import { useLocation } from "react-router-dom";
-import { Outlet, ScrollRestoration, useMatch } from "react-router-dom";
+import { Outlet, ScrollRestoration } from "react-router-dom";
 import Header from "./Header";
 import Footer from "./Footer";
 import MiraAIChat from "./MiraAIChat";
@@ -30,7 +30,6 @@ export default function Layout() {
     /^\/(cart|checkout|track|account|login|register|forgot-password|thank-you|support)(\/|$)/.test(
       pathname,
     );
-  const isAdvisorPage = useMatch("/advisor");
   useEffect(() => {
     const click = (event: MouseEvent) => {
       const anchor =
@@ -56,9 +55,13 @@ export default function Layout() {
         <Outlet />
       </div>
       <Footer compact={compact} />
-      {!isAdvisorPage && <MiraAIChat />}
+      <MiraAIChat />
       <ScrollRestoration
-        getKey={(location) => location.pathname + location.search}
+        getKey={(location) =>
+          ["/shop", "/products"].includes(location.pathname)
+            ? location.key
+            : location.pathname + location.search
+        }
       />
     </>
   );

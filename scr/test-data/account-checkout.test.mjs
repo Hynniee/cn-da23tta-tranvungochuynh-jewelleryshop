@@ -81,11 +81,11 @@ try {
     material: "Bạc 925",
     price: 650000,
     stock: 50,
-    sizes: ["Tiêu chuẩn"],
+    sizes: ["12"],
     images: ["/products/nhan-bac-flora.svg"],
   });
   const orderBody = {
-    items: [{ product: String(product._id), quantity: 1, size: "Tiêu chuẩn" }],
+    items: [{ product: String(product._id), quantity: 1, size: "12" }],
     customer: { ...address, email: "" },
     paymentMethod: "COD",
   };
@@ -283,7 +283,7 @@ try {
   );
   await page.goto(web + "/account");
   await expect(
-    page.getByRole("heading", { name: "Thông Tin Cá Nhân", exact: true }),
+    page.getByRole("heading", { name: "Thông tin cá nhân", exact: true }),
   ).toBeVisible();
   await expect(
     page
@@ -301,18 +301,16 @@ try {
     await page
       .getByLabel("Số điện thoại NGƯỜI NHẬN", { exact: true })
       .fill("0901234567");
-    await page
-      .getByLabel("Tỉnh / thành phố", { exact: true })
-      .selectOption("79");
+    await page.getByLabel("Tỉnh / thành phố", { exact: true }).fill("ho chi");
+    await page.getByRole("option", {name:/Hồ Chí Minh/}).click();
     await page
       .getByLabel("Phường / xã / đặc khu", { exact: true })
       .selectOption("25747");
     await page.getByLabel("Địa chỉ cụ thể", { exact: true }).fill(line);
   }
   await page.getByRole("button", { name: "Thêm địa chỉ", exact: true }).click();
-  await expect(
-    page.getByLabel("Tỉnh / thành phố", { exact: true }).locator("option"),
-  ).toHaveCount(35);
+  await page.getByLabel("Tỉnh / thành phố", {exact:true}).click();
+  await expect(page.locator(".province-control [role=option]")).toHaveCount(34);
   await fillAddress("10 Đường Nhà Riêng");
   await page.getByRole("button", { name: "Lưu địa chỉ", exact: true }).click();
   await expect(page.locator(".saved-address-card")).toHaveCount(1);
@@ -363,7 +361,7 @@ try {
               slug: product.slug,
               price: product.price,
               quantity: 1,
-              size: "Tiêu chuẩn",
+              size: "12",
               stock: product.stock,
               image: product.images[0],
             },
@@ -396,7 +394,7 @@ try {
   );
   await page.getByLabel("Email (không bắt buộc)", { exact: true }).fill("");
   await page.getByRole("button", { name: /XÁC NHẬN ĐƠN HÀNG/ }).click();
-  await expect(page).toHaveURL(/\/account$/);
+  await expect(page).toHaveURL(/\/account\?tab=orders$/);
   const uiOrders = await api("/orders/mine", { token: ui.token });
   assert.equal(uiOrders[0].customer.addressLine, "12 Đường Nhà Riêng");
   await seedCart();
@@ -409,7 +407,8 @@ try {
   ).toBeVisible();
   await page.getByLabel("Họ và tên", { exact: true }).fill("Người nhận mới");
   await page.getByLabel("Số điện thoại", { exact: true }).fill("0907654321");
-  await page.getByLabel("Tỉnh / thành phố", { exact: true }).selectOption("79");
+  await page.getByLabel("Tỉnh / thành phố", { exact: true }).fill("ho chi");
+    await page.getByRole("option", {name:/Hồ Chí Minh/}).click();
   await page
     .getByLabel("Phường / xã / đặc khu", { exact: true })
     .selectOption("25747");
@@ -417,7 +416,7 @@ try {
     .getByLabel("Địa chỉ cụ thể", { exact: true })
     .fill("99 Địa Chỉ Mới");
   await page.getByRole("button", { name: /XÁC NHẬN ĐƠN HÀNG/ }).click();
-  await expect(page).toHaveURL(/\/account$/);
+  await expect(page).toHaveURL(/\/account\?tab=orders$/);
   const fresh = await api("/orders/mine", { token: ui.token });
   assert.equal(fresh[0].customer.addressLine, "99 Địa Chỉ Mới");
   assert.equal(
@@ -520,11 +519,17 @@ try {
       fullPage: true,
     });
   }
+  await page.getByRole("button", {name:"Mục tài khoản",exact:true}).click();
   await page.getByRole("button", { name: "Sổ địa chỉ", exact: true }).click();
   await page.getByRole("button", { name: "Thêm địa chỉ", exact: true }).click();
   await expect(
     page.getByLabel("Tỉnh / thành phố", { exact: true }),
   ).toBeVisible();
+  const province = page.getByRole("combobox", { name: "Tỉnh / thành phố" });
+  await province.fill("ha noi");
+  await expect(page.getByRole("option", {name:/Hà Nội/})).toBeVisible();
+  await province.press("Enter");
+  await expect(province).toHaveValue(/Hà Nội/);
   await page.screenshot({
     path: "scr/test-data/results/account-checkout/address-form-mobile.png",
     fullPage: true,

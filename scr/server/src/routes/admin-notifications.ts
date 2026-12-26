@@ -6,6 +6,7 @@ import {
 } from "../middleware/database.js";
 import User from "../models/User.js";
 import Product from "../models/Product.js";
+import Appointment from "../models/Appointment.js";
 import Order from "../models/Order.js";
 import Promotion from "../models/Promotion.js";
 import { unresolvedPaymentMismatches } from "../services/payment-status.service.js";
@@ -14,28 +15,42 @@ const router = Router();
 router.use(auth, admin, requireDatabase);
 router.get("/", async (req: AuthRequest, res) => {
   const user = await User.findById(req.user!.id)
-    .select("customerNotificationsSeenAt")
+    .select("customerNotificationsSeenAt appointmentNotificationsSeenAt")
     .lean();
   if (!user)
     return res.status(401).json({ message: "Tài khoản không tồn tại" });
   const now = new Date();
-  const [pending, pendingPayment, products, customers, promotions, analytics] =
-    await Promise.all([
-      Order.countDocuments({ status: "pending" }),
-      Order.countDocuments({ status: "pending_payment" }),
-      Product.countDocuments({ stock: { $lte: 5 } }),
-      User.countDocuments({
-        role: "customer",
-        createdAt: { $gt: user.customerNotificationsSeenAt || new Date(0) },
-      }),
-      Promotion.countDocuments({
-        active: true,
-        startsAt: { $lte: now },
-        endsAt: { $gt: now, $lte: new Date(now.getTime() + 86400000) },
-      }),
-      unresolvedPaymentMismatches(),
-    ]);
+  const [
+    pending,
+    pendingPayment,
+    products,
+    customers,
+    promotions,
+    analytics,
+    appointments,
+  ] = await Promise.all([
+    Order.countDocuments({ status: "pending" }),
+    Order.countDocuments({ status: "pending_payment" }),
+    Product.countDocuments({ stock: { $lte: 5 } }),
+    User.countDocuments({
+      role: "customer",
+      createdAt: { $gt: user.customerNotificationsSeenAt || new Date(0) },
+    }),
+    Promotion.countDocuments({
+      active: true,
+      startsAt: { $lte: now },
+      endsAt: { $gt: now, $lte: new Date(now.getTime() + 86400000) },
+    }),
+    unresolvedPaymentMismatches(),
+    Appointment.countDocuments({
+      createdAt: { $gt: user.appointmentNotificationsSeenAt || new Date(0) },
+    }),
+  ]);
   const entries = {
+    appointments: {
+      count: appointments,
+      message: `${appointments} lịch hẹn mới từ khách hàng`,
+    },
     orders: {
       count: pending + pendingPayment,
       message: `${pending} đơn chờ xác nhận, ${pendingPayment} đơn chờ thanh toán`,
@@ -71,6 +86,36 @@ router.post(
     if (!result.matchedCount)
       return res.status(401).json({ message: "Tài khoản không tồn tại" });
     res.json({ seenAt });
+  },
+);
+router.get("/appointments", async (req: AuthRequest, res) => {
+  res.set("Cache-Control", "private, no-store");
+  const user = await User.findById(req.user!.id)
+    .select("appointmentNotificationsSeenAt")
+    .lean();
+  const rows = await Appointment.find()
+    .select(
+      "name phone email salonName interest budget notes date time code createdAt startsAt",
+    )
+    .sort({ createdAt: -1 })
+    .lean();
+  res.json({ rows, seenAt: user?.appointmentNotificationsSeenAt });
+});
+router.post(
+  "/appointments/read",
+  requireWritableDatabase,
+  async (req: AuthRequest, res) => {
+    const latest = await Appointment.findOne({
+      code: String(req.body.code || ""),
+    })
+      .select("createdAt")
+      .lean();
+    if (!latest) return res.sendStatus(404);
+    await User.updateOne(
+      { _id: req.user!.id },
+      { $max: { appointmentNotificationsSeenAt: latest.createdAt } },
+    );
+    res.json({ seenAt: latest.createdAt });
   },
 );
 export default router;

@@ -59,7 +59,7 @@ export const listProducts: RequestHandler = async (req, res) => {
           (!stone || p.stone === stone) &&
           (!search ||
             matchesSearch(
-              `${p.name} ${p.description || ""} ${p.material} ${p.stone || ""} ${p.category}`,
+              `${p.name} ${p.material} ${p.stone || ""} ${p.category}`,
               search,
             )),
       ),

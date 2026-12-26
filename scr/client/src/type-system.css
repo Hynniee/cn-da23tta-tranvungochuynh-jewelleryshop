@@ -274,8 +274,7 @@ h6 {
 .care-guide-sources,
 .appointment-counter,
 .appointment-fields small,
-.mira-ai-brand small,
-.mira-ai-modes span {
+.mira-ai-brand small {
   font-size: var(--text-caption);
   line-height: 1.65;
   letter-spacing: 0;
