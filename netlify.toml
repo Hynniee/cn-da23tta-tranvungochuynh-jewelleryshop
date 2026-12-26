@@ -1,0 +1,6 @@
+[build]
+  command = "npm --workspace scr/client run build && node setup/scripts/netlify-redirects.mjs"
+  publish = "scr/client/dist"
+
+[build.environment]
+  NODE_VERSION = "24"
