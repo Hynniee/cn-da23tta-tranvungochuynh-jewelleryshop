@@ -2,14 +2,14 @@ import "dotenv/config";
 import mongoose from "mongoose";
 import Product from "../models/Product.js";
 import Diamond from "../models/Diamond.js";
-import { demoProducts } from "../data/demoProducts.js";
-import { demoDiamonds } from "../data/demoDiamonds.js";
+import { catalogProducts } from "../data/catalogProducts.js";
+import { catalogDiamonds } from "../data/catalogDiamonds.js";
 if (!process.env.MONGO_URI)
   throw new Error("Cần MONGO_URI để bổ sung danh mục");
 try {
   await mongoose.connect(process.env.MONGO_URI);
   const result = await Product.bulkWrite(
-    demoProducts.map((p) => ({
+    catalogProducts.map((p) => ({
       updateOne: {
         filter: { slug: p.slug },
         update: { $setOnInsert: { ...p, images: [p.image] } },
@@ -18,7 +18,7 @@ try {
     })),
   );
   await Diamond.bulkWrite(
-    demoDiamonds.map(({ _id, ...d }) => ({
+    catalogDiamonds.map(({ _id, ...d }) => ({
       updateOne: {
         filter: { code: d.code },
         update: { $setOnInsert: d },
@@ -27,7 +27,7 @@ try {
     })),
   );
   console.log(
-    `Danh mục sẵn sàng: ${demoProducts.length} mẫu; thêm ${result.upsertedCount} sản phẩm mới. Sản phẩm và đơn hàng hiện có được giữ lại.`,
+    `Danh mục sẵn sàng: ${catalogProducts.length} mẫu; thêm ${result.upsertedCount} sản phẩm mới. Sản phẩm và đơn hàng hiện có được giữ lại.`,
   );
 } finally {
   await mongoose.disconnect();

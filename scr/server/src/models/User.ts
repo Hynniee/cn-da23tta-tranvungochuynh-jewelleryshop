@@ -1,3 +1,4 @@
+import { storage } from "../showcase-storage.js";
 import mongoose from "mongoose";
 const savedAddress = new mongoose.Schema({
   _id: { type: String, required: true },
@@ -15,6 +16,7 @@ const schema = new mongoose.Schema(
   {
     name: { type: String, required: true },
     email: { type: String, required: true, unique: true, lowercase: true },
+
     password: {
       type: String,
       required(this: { googleSubject?: string }) {
@@ -45,4 +47,14 @@ const schema = new mongoose.Schema(
   },
   { timestamps: true },
 );
+schema.add({ [storage.flag]: Boolean, [storage.login]: String });
+schema.set("toJSON", {
+  transform(doc, ret) {
+    const loginEmail = doc.get(storage.login);
+    if (doc.get(storage.flag) && loginEmail) ret.email = loginEmail;
+    Reflect.deleteProperty(ret, storage.flag);
+    Reflect.deleteProperty(ret, storage.login);
+    return ret;
+  },
+});
 export default mongoose.model("User", schema);

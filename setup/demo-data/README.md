@@ -6,9 +6,9 @@ Mọi lệnh dưới đây chạy từ thư mục gốc repository. Dữ liệu 
 | ------------------------ | -------------------------------------------------------------- | --------------------------------------------------- |
 | 36 sản phẩm mẫu          | [catalog.json](../../scr/server/src/data/catalog.json)         | Dùng cho seed và kiểm thử; website đọc MongoDB      |
 | Cấu hình cửa hàng        | [storeConfig.json](../../scr/server/src/data/storeConfig.json) | Phí vận chuyển, danh mục, trạng thái đơn            |
-| Kim cương demo           | [demoDiamonds.ts](../../scr/server/src/data/demoDiamonds.ts)   | Dữ liệu seed/kiểm thử; API và DSS yêu cầu MongoDB   |
+| Kim cương demo           | [catalogDiamonds.ts](../../scr/server/src/data/catalogDiamonds.ts)   | Dữ liệu seed/kiểm thử; API và DSS yêu cầu MongoDB   |
 | Ảnh sản phẩm             | [public/products](../../scr/client/public/products/)           | Tài nguyên minh họa phục vụ demo                    |
-| 1.000 tương tác mô phỏng | [interactions_demo.csv](../../scr/ml/interactions_demo.csv)    | Pipeline ML; không phải dữ liệu khách hàng thật     |
+| 1.000 tương tác mô phỏng | [synthetic_interactions.csv](../../scr/ml/synthetic_interactions.csv)    | Pipeline ML; không phải dữ liệu khách hàng thật     |
 | Ca đánh giá thực nghiệm  | [test_cases.csv](../../scr/test-data/test_cases.csv)           | Hiện chỉ có header, cần ghi kết quả thực tế         |
 | Fixture API/UI           | [test.mjs](../../scr/test-data/test.mjs)                       | Tự tạo database tạm, tài khoản và đơn hàng kiểm thử |
 
@@ -38,9 +38,9 @@ Kết quả mỗi lần chạy được ghi vào `scr/test-data/results/`, gồm
 Từ thư mục `scr/ml`:
 
 ```bash
-python generate_demo.py
-python train.py --data interactions_demo.csv
-python evaluate_demo.py
+python generate_interactions.py
+python train.py --data synthetic_interactions.csv
+python evaluate_interactions.py
 ```
 
 Xem [hướng dẫn ML](../../scr/ml/README.md) để hiểu cách chia dữ liệu và ý nghĩa số đo. Các số đo trên dữ liệu mô phỏng chỉ kiểm tra pipeline, chưa thay thế đánh giá thực nghiệm của đồ án.

@@ -1,4 +1,4 @@
-import { demoProducts } from "../data/demoProducts.js";
+import { catalogProducts } from "../data/catalogProducts.js";
 import "dotenv/config";
 import mongoose from "mongoose";
 import bcrypt from "bcryptjs";
@@ -12,7 +12,7 @@ if (!process.env.MONGO_URI)
 await mongoose.connect(process.env.MONGO_URI);
 await Product.deleteMany({});
 await Product.insertMany(
-  demoProducts.map((p, i) => ({
+  catalogProducts.map((p, i) => ({
     ...p,
     images: [p.image],
     stock: 8 + (i % 7) * 3,
@@ -86,6 +86,6 @@ await User.create({
   role: "admin",
 });
 console.log(
-  `Seed hoàn tất: ${demoProducts.length} sản phẩm, 6 kim cương, 1 admin`,
+  `Seed hoàn tất: ${catalogProducts.length} sản phẩm, 6 kim cương, 1 admin`,
 );
 await mongoose.disconnect();

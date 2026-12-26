@@ -183,6 +183,16 @@ export function promotedProduct(raw: any, promotions: any[], now = new Date()) {
       winner = promotion;
     }
   }
+  // Only selected deals use the imported reference price as a strike-through price.
+  if (
+    raw.hotDeal === true &&
+    Number.isSafeInteger(raw.originalPrice) &&
+    raw.originalPrice > product.price &&
+    product.salePrice == null
+  ) {
+    product.salePrice = product.price;
+    product.price = raw.originalPrice;
+  }
   return winner
     ? {
         ...product,
@@ -201,6 +211,7 @@ export async function quoteOrder(
   voucherCode?: unknown,
   now = new Date(),
   readPreference: "primary" | "primaryPreferred" = "primaryPreferred",
+  userId?: string,
 ) {
   if (!Array.isArray(items) || !items.length || items.length > 100)
     fail("Giỏ hàng không hợp lệ");
@@ -302,12 +313,23 @@ export async function quoteOrder(
         `Voucher yêu cầu đơn từ ${promotion!.minSubtotal.toLocaleString("vi-VN")}₫`,
       );
     const promotionId = String(promotion!._id);
-    const singleUse = Boolean(promotion!.newsletterSubscriber);
+    if (
+      promotion!.membershipUser &&
+      String(promotion!.membershipUser) !== userId
+    )
+      fail("Voucher chỉ dành cho tài khoản được cấp mã");
+    const singleUse = Boolean(
+      promotion!.newsletterSubscriber || promotion!.membershipUser,
+    );
     if (
       singleUse &&
       (await Order.exists({ newsletterVoucher: promotionId }).read("primary"))
     )
-      fail("Voucher chào mừng đã được sử dụng");
+      fail(
+        promotion!.membershipUser
+          ? "Voucher thành viên đã được sử dụng"
+          : "Voucher chào mừng đã được sử dụng",
+      );
     voucher = {
       id: promotionId,
       code,

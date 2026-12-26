@@ -1471,6 +1471,19 @@ body {
   object-fit: cover;
   display: block;
 }
+@media (hover: hover) and (pointer: fine) {
+  .pd-main-image > img {
+    transform-origin: var(--zoom-origin, center);
+  }
+  .pd-main-image:hover > img {
+    transform: scale(1.8);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .pd-main-image > img {
+      transition: transform 250ms ease-out;
+    }
+  }
+}
 .pd-badges {
   position: absolute;
   z-index: 2;
@@ -5271,14 +5284,10 @@ body {
   gap: 10px;
   align-items: center;
 }
-.mira-ai-brand > span {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  background: #211b19;
-  color: #fff;
+@media (min-width: 761px) {
+  .mira-ai-launcher[aria-expanded="false"] {
+    padding-left: 6px;
+  }
 }
 .mira-ai-brand div {
   display: flex;
@@ -5321,6 +5330,8 @@ body {
   align-items: flex-end;
 }
 .mira-bubble {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
   max-width: 88%;
   padding: 10px 12px;
   border-radius: 13px;
@@ -5421,13 +5432,14 @@ body {
 }
 .mira-ai-suggestions {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
-  padding: 9px 12px;
-  overflow-x: auto;
-  border-top: 1px solid #f2e9e6;
+  margin: 8px 0;
 }
 .mira-ai-suggestions button {
-  flex: 0 0 auto;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
   border: 1px solid #e4d5d0;
   background: #fff;
   border-radius: 15px;

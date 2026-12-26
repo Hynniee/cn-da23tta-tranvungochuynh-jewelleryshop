@@ -1,15 +1,28 @@
+import { RouteLoading } from "./PageState";
 import { syncWishlist } from "../store/wishlist";
+import { readStoredObject } from "../lib/storage";
 import { token } from "../lib/api";
 import { useLocation } from "react-router-dom";
 import { Outlet, ScrollRestoration, useMatch } from "react-router-dom";
 import Header from "./Header";
 import Footer from "./Footer";
 import MiraAIChat from "./MiraAIChat";
-import { useEffect } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { trackBehavior } from "../lib/behavior";
+function subscribeSession(update: () => void) {
+  window.addEventListener("storage", update);
+  return () => window.removeEventListener("storage", update);
+}
+function isAdminSession() {
+  return (
+    Boolean(token()) &&
+    readStoredObject<{ role?: string }>("mira_user", {}).role === "admin"
+  );
+}
 export default function Layout() {
   const { pathname } = useLocation();
   const session = token();
+  const showAdmin = useSyncExternalStore(subscribeSession, isAdminSession);
   useEffect(() => {
     void syncWishlist();
   }, [session]);
@@ -34,7 +47,8 @@ export default function Layout() {
   }, []);
   return (
     <>
-      <Header />
+      <RouteLoading />
+      <Header showAdmin={showAdmin} />
       <a className="skip-link" href="#main-content">
         Đến nội dung chính
       </a>

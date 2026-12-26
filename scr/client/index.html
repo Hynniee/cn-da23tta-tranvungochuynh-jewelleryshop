@@ -4,10 +4,17 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1.0" />
     <meta name="theme-color" content="#fbf8f6" />
-    <link rel="icon" href="/mira-mark.svg" /><title>MIRA Jewelry — Trang sức tối giản</title>
+    <link rel="stylesheet" href="/src/page-state.css" />
+    <link rel="icon" href="/mira-mark.svg" />
+    <title>MIRA Jewelry — Trang sức tối giản</title>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="mira-wait" role="status">
+        <img src="/mira-solitaire.svg" alt="" width="100" height="108" />
+        <b>MIRA</b><span>Đang tải trang…</span><i aria-hidden="true"></i>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

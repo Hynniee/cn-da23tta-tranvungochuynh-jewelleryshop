@@ -8,12 +8,6 @@
   color: #746d65;
   margin: 8px 0 0;
 }
-.home-sold {
-  color: #866c42;
-  font-size: 12px;
-  font-weight: 600;
-  margin: 10px 0 0;
-}
 .home-testimonials {
   background: #f7f3ed;
 }
@@ -82,4 +76,31 @@
   html:focus-within {
     scroll-behavior: auto;
   }
+}
+
+.showcase-more {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin: 32px auto 0;
+  font-size: 13px;
+  color: #675742;
+}
+.showcase-more button {
+  border: 1px solid #a78755;
+  padding: 10px 18px;
+  color: #513b22;
+  background: transparent;
+  cursor: pointer;
+}
+.showcase-more button:hover,
+.showcase-more button:focus-visible {
+  background: #302a24;
+  color: white;
+}
+.home-testimonial-grid small {
+  color: #766650;
+  margin-top: 4px;
 }

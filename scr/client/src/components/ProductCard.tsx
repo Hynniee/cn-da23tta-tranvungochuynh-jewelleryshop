@@ -14,13 +14,22 @@ export default function ProductCard({ p }: { p: any }) {
   return (
     <article className="product-card">
       <div className="photo">
+        {!p.promotion && p.salePrice != null && p.salePrice < p.price && (
+          <span className="promotion-badge">
+            −{Math.round((1 - p.salePrice / p.price) * 100)}%
+          </span>
+        )}
         {p.promotion && (
           <span className="promotion-badge">
             {p.promotion.type === "flash_sale" ? "FLASH SALE" : "ƯU ĐÃI"}
           </span>
         )}
         <Link to={`/product/${p.slug}`}>
-          <Image src={p.images?.[0] || "/placeholder.svg"} alt={p.name} />
+          <Image
+            src={p.images?.[0] || "/placeholder.svg"}
+            alt={p.name}
+            loading="lazy"
+          />
         </Link>
         <button
           className="heart"

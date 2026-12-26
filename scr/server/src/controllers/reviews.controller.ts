@@ -1,7 +1,12 @@
+import { storage } from "../showcase-storage.js";
+import { sampleReviews } from "../services/showcase.service.js";
 import type { RequestHandler } from "express";
 import mongoose from "mongoose";
 import Product from "../models/Product.js";
-import { productLookup } from "../services/product-data.service.js";
+import {
+  catalogProduct,
+  productLookup,
+} from "../services/product-data.service.js";
 import Order from "../models/Order.js";
 import Review from "../models/Review.js";
 import { AuthRequest } from "../middleware/auth.js";
@@ -38,7 +43,7 @@ export const listReviews: RequestHandler = async (req: AuthRequest, res) => {
       ? requestedPage
       : 1,
   );
-  const [reviews, existing, order] = await Promise.all([
+  const [reviews, existing, order, samples] = await Promise.all([
     Review.find(match)
       .sort({ createdAt: -1, _id: -1 })
       .skip((page - 1) * 10)
@@ -49,9 +54,20 @@ export const listReviews: RequestHandler = async (req: AuthRequest, res) => {
       ? Review.exists({ product: product._id, user: req.user.id })
       : null,
     req.user ? purchased(req.user.id, product._id) : null,
+    page === 1 ? sampleReviews(product._id) : [],
   ]);
   // Public responses expose only the review author's name, never user/order identifiers.
   res.set("Cache-Control", "private, no-store").json({
+    samples: samples.map(
+      ({ _id, name, comment, rating, createdAt, isTest }) => ({
+        _id,
+        name,
+        comment,
+        rating,
+        createdAt,
+        isTest,
+      }),
+    ),
     reviews: reviews.map((review) => ({
       _id: review._id,
       name:
@@ -107,4 +123,49 @@ export const createReview: RequestHandler = async (req: AuthRequest, res) => {
       return res.status(409).json({ message: "Bạn đã đánh giá sản phẩm này" });
     throw error;
   }
+};
+
+export const myReviews: RequestHandler = async (req: AuthRequest, res) => {
+  const user = new mongoose.Types.ObjectId(req.user!.id);
+  const db = mongoose.connection;
+  const [profile, real] = await Promise.all([
+    db
+      .collection(storage.profiles)
+      .findOne(
+        { accountId: user, [storage.flag]: true },
+        { projection: { _id: 1 } },
+      ),
+    Review.find({ user })
+      .select("product rating comment createdAt hidden")
+      .lean(),
+  ]);
+  const samples = profile
+    ? await db
+        .collection(storage.reviews)
+        .find({ user: profile._id, [storage.flag]: true })
+        .toArray()
+    : [];
+  const rows = [...real, ...samples];
+  const products = await Product.find({
+    _id: { $in: rows.map((r) => r.product) },
+    visible: { $ne: false },
+  })
+    .select("name slug")
+    .lean();
+  const byId = new Map(products.map((p) => [String(p._id), catalogProduct(p)]));
+  res.set("Cache-Control", "private, no-store").json(
+    rows
+      .sort((a, b) => Number(b.createdAt) - Number(a.createdAt))
+      .map((r) => {
+        const p = byId.get(String(r.product));
+        return {
+          id: String(r._id),
+          rating: r.rating,
+          comment: r.comment,
+          createdAt: r.createdAt,
+          hidden: !!r.hidden,
+          product: p ? { name: p.name, slug: p.slug } : null,
+        };
+      }),
+  );
 };

@@ -2,7 +2,7 @@
 import csv,math,random
 from pathlib import Path
 rng=random.Random(20261020)
-out=Path(__file__).with_name('interactions_demo.csv')
+out=Path(__file__).with_name('synthetic_interactions.csv')
 features=['categoryMatch','materialMatch','styleMatch','priceFit','rating']
 with out.open('w',encoding='utf-8',newline='') as f:
  writer=csv.writer(f);writer.writerow(features+['label'])

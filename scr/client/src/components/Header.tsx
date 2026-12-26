@@ -4,6 +4,7 @@ import Image from "./Image";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import {
   CalendarDays,
+  LayoutDashboard,
   Gem,
   Heart,
   Search,
@@ -16,7 +17,7 @@ import { useEffect, useRef, useState } from "react";
 import { getCart } from "../store/cart";
 import HeaderDropdown from "./HeaderDropdown";
 
-export default function Header() {
+export default function Header({ showAdmin }: { showAdmin: boolean }) {
   const [n, setN] = useState(0);
   const [menuOpen, setMenuOpen] = useState(false);
   const [openMenu, setOpenMenu] = useState<string | null>(null);
@@ -362,7 +363,7 @@ export default function Header() {
           >
             <input
               aria-label="Tìm kiếm trang sức"
-              placeholder="Tìm trang sức…"
+              placeholder={showAdmin ? "Tìm…" : "Tìm trang sức…"}
               value={search}
               onChange={(event) => {
                 setPreview(true);
@@ -388,6 +389,16 @@ export default function Header() {
           <Link className="user-circle" to="/account" aria-label="Tài khoản">
             <UserRound size={18} />
           </Link>
+          {showAdmin && (
+            <Link
+              to="/admin"
+              className="store-admin-link"
+              aria-label="Quản lý cửa hàng"
+              title="Quản lý cửa hàng"
+            >
+              <LayoutDashboard size={18} aria-hidden="true" />
+            </Link>
+          )}
           <button
             ref={menuButton}
             className="mobile-menu-button"

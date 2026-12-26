@@ -16,6 +16,7 @@ export type AdvisorMessage = {
   from: "user" | "ai";
   text: string;
   reply?: AdvisorReply;
+  pageSlug?: string;
 };
 type Conversation = { conversationId?: string; messages: AdvisorMessage[] };
 const pending = new Set<string>();
@@ -56,7 +57,7 @@ function publish(key: string, value: Conversation) {
   }
   window.dispatchEvent(new Event("mira-advisor-change"));
 }
-export function useAdvisorConversation() {
+export function useAdvisorConversation(chat?: { productSlug?: string }) {
   const key = ownerKey();
   const [conversation, setConversation] = useState(() => current(key));
   const [busy, setBusy] = useState(pending.has(key)),
@@ -70,7 +71,11 @@ export function useAdvisorConversation() {
     window.addEventListener("mira-advisor-change", update);
     return () => window.removeEventListener("mira-advisor-change", update);
   }, [key]);
-  async function send(text: string, weights?: Record<string, number> | null) {
+  async function send(
+    text: string,
+    weights?: Record<string, number> | null,
+    targetSlug = chat?.productSlug,
+  ) {
     if (!text.trim() || pending.has(key)) return;
     pending.add(key);
     setError("");
@@ -85,9 +90,7 @@ export function useAdvisorConversation() {
         method: "POST",
         body: JSON.stringify({
           message: text.trim(),
-          productSlug: decodeURIComponent(
-            window.location.pathname.match(/^\/product\/([^/]+)/)?.[1] || "",
-          ),
+          ...(chat ? { channel: "chat", productSlug: targetSlug } : {}),
           conversationId: before.conversationId,
           ...(weights !== undefined ? { weights } : {}),
         }),
@@ -96,7 +99,12 @@ export function useAdvisorConversation() {
         conversationId: reply.conversationId,
         messages: [
           ...messages,
-          { from: "ai" as const, text: reply.answer, reply },
+          {
+            from: "ai" as const,
+            text: reply.answer,
+            reply,
+            pageSlug: chat?.productSlug,
+          },
         ],
       });
       return reply;

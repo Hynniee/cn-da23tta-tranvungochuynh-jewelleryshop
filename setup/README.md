@@ -72,7 +72,7 @@ npm run format:check
 
 ```bash
 npm run format
-python scr/ml/evaluate_demo.py
+python scr/ml/evaluate_interactions.py
 ```
 
 Script ML chỉ đánh giá dữ liệu mô phỏng. `scr/test-data/test_cases.csv` hiện chưa có dữ liệu thực nghiệm, nên chưa thể tính độ chính xác tư vấn trên truy vấn thực tế.

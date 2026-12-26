@@ -84,17 +84,8 @@ export default function Profile() {
             <Link to="/account">Đơn hàng của tôi</Link>
             <a href="#address">Sổ địa chỉ</a>
             <Link to="/wishlist">Danh sách yêu thích</Link>
-            <a href="#member">Đặc quyền thành viên</a>
+            <Link to="/account?tab=membership">Đặc quyền thành viên</Link>
           </nav>
-          <div className="profile-tier">
-            <small>HẠNG THÀNH VIÊN</small>
-            <strong>MIRA GOLD</strong>
-            <p>Private Client · Ưu tiên lịch hẹn tại cửa hàng</p>
-            <div>
-              <i />
-            </div>
-            <span>6.800 / 10.000 điểm để lên Platinum</span>
-          </div>
         </aside>
 
         <div className="profile-main">

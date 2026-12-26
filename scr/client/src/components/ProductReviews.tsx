@@ -3,14 +3,17 @@ import { Link } from "react-router-dom";
 import { request, token } from "../lib/api";
 import { notify } from "../lib/notifications";
 
+type ReviewEntry = {
+  isTest?: boolean;
+  _id: string;
+  name: string;
+  rating: number;
+  comment: string;
+  createdAt: string;
+};
 type ReviewData = {
-  reviews: {
-    _id: string;
-    name: string;
-    rating: number;
-    comment: string;
-    createdAt: string;
-  }[];
+  samples?: ReviewEntry[];
+  reviews: ReviewEntry[];
   total: number;
   average: number;
   page: number;
@@ -77,25 +80,23 @@ export default function ProductReviews({ slug }: { slug: string }) {
     >
       <div className="reviews-heading">
         <div>
-          <p className="pd-eyebrow">TRẢI NGHIỆM TỪ KHÁCH HÀNG</p>
+          <p className="pd-eyebrow">
+            {data?.samples?.length
+              ? "CÓ NHẬN XÉT MẪU"
+              : "TRẢI NGHIỆM TỪ KHÁCH HÀNG"}
+          </p>
           <h2 id="reviews-title">Đánh giá sản phẩm</h2>
         </div>
-        {data && (
+        {data && data.total > 0 && (
           <p className="reviews-summary">
-            {data.total ? (
-              <>
-                <strong>
-                  ★{" "}
-                  {data.average.toLocaleString("vi-VN", {
-                    maximumFractionDigits: 1,
-                  })}
-                  /5
-                </strong>
-                <span>{data.total} đánh giá</span>
-              </>
-            ) : (
-              "Chưa có đánh giá"
-            )}
+            <strong>
+              ★{" "}
+              {data.average.toLocaleString("vi-VN", {
+                maximumFractionDigits: 1,
+              })}
+              /5
+            </strong>
+            <span>{data.total} đánh giá</span>
           </p>
         )}
       </div>
@@ -178,11 +179,11 @@ export default function ProductReviews({ slug }: { slug: string }) {
               </p>
             )}
             <div className="review-list">
-              {data.reviews.map((review) => (
+              {[...data.reviews, ...(data.samples || [])].map((review) => (
                 <article className="review-item" key={review._id}>
                   <div className="review-author">
                     <b>{review.name}</b>
-                    <span>✓ Đã mua hàng</span>
+                    {!review.isTest && <span>✓ Đã mua hàng</span>}
                     <time dateTime={review.createdAt}>
                       {new Date(review.createdAt).toLocaleDateString("vi-VN")}
                     </time>
@@ -198,7 +199,7 @@ export default function ProductReviews({ slug }: { slug: string }) {
                 </article>
               ))}
             </div>
-            {!data.total && (
+            {!data.total && !data.samples?.length && (
               <p>Chưa có nhận xét từ khách hàng đã mua sản phẩm này</p>
             )}
             {data.pages > 1 && (

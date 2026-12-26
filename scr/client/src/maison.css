@@ -1276,3 +1276,30 @@ body,
   color: #6a6159;
   opacity: 1;
 }
+
+#root .lux-actions > .store-admin-link {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  min-height: 34px;
+  color: #785723;
+  background: #faf2e3;
+  border: 1px solid #ddc8a4;
+  border-radius: 50%;
+}
+#root .lux-actions > .store-admin-link:hover {
+  color: white;
+  background: #785723;
+}
+@media (max-width: 480px) {
+  #root .lux-actions:has(.store-admin-link) {gap: 4px}
+}
+@media (max-width: 360px) {
+  #root .lux-header:has(.store-admin-link) {padding-inline: 8px;gap: 4px}
+  #root .lux-actions:has(.store-admin-link) {gap: 1px}
+}
+#root .lux-actions:has(.store-admin-link) .lux-search input {
+  padding-inline: 0;
+}

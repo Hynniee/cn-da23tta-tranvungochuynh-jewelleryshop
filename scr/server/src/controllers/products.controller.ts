@@ -3,8 +3,11 @@ import { inventoryInput } from "../services/inventory.service.js";
 import type { RequestHandler } from "express";
 import mongoose from "mongoose";
 import Product from "../models/Product.js";
-import Order from "../models/Order.js";
-import Review from "../models/Review.js";
+import {
+  salesRanking,
+  storefrontReviews,
+} from "../services/showcase.service.js";
+
 import {
   catalogProduct,
   productLookup,
@@ -30,53 +33,10 @@ const normalize = (value: string) =>
 
 export const homeHighlights: RequestHandler = async (_req, res) => {
   const [sales, reviews] = await Promise.all([
-    Order.aggregate([
-      { $match: { status: "completed", paymentStatus: { $ne: "REFUNDED" } } },
-      { $unwind: "$items" },
-      {
-        $match: {
-          "items.product": { $ne: null },
-          "items.quantity": { $gt: 0 },
-        },
-      },
-      {
-        $group: {
-          _id: "$items.product",
-          quantity: { $sum: "$items.quantity" },
-        },
-      },
-      { $sort: { quantity: -1, _id: 1 } },
-    ]),
-    Review.find({ hidden: { $ne: true } })
-      .sort({ createdAt: -1, _id: -1 })
-      .limit(3)
-      .populate("user", "name")
-      .populate("product", "name slug")
-      .lean(),
+    salesRanking(),
+    storefrontReviews(),
   ]);
-  res.json({
-    sales: sales.map((item) => ({
-      product: String(item._id),
-      quantity: item.quantity,
-    })),
-    reviews: reviews.map((review) => ({
-      id: String(review._id),
-      name:
-        (review.user as unknown as { name?: string } | null)?.name ||
-        "Khách hàng MIRA",
-      product: review.product
-        ? {
-            name: (review.product as unknown as { name?: string }).name,
-            slug:
-              (review.product as unknown as { slug?: string; _id: unknown })
-                .slug ||
-              String((review.product as unknown as { _id: unknown })._id),
-          }
-        : null,
-      rating: review.rating,
-      comment: review.comment,
-    })),
-  });
+  res.json({ sales, reviews });
 };
 
 export const listProducts: RequestHandler = async (req, res) => {
@@ -119,17 +79,24 @@ export const featureAllProducts: RequestHandler = async (
   req: AuthRequest,
   res,
 ) => {
-  const result = await Product.updateMany({}, { $set: { featured: true } });
+  const featured = req.body?.featured === undefined ? true : req.body.featured;
+  if (typeof featured !== "boolean")
+    return res.status(400).json({ message: "Trạng thái nổi bật không hợp lệ" });
+  const result = await Product.updateMany({}, { $set: { featured } });
   await audit(
     req.user?.id,
-    "FEATURE_ALL_PRODUCTS",
+    featured ? "FEATURE_ALL_PRODUCTS" : "UNFEATURE_ALL_PRODUCTS",
     "Product",
     "all",
     null,
     { matched: result.matchedCount, updated: result.modifiedCount },
     req.ip,
   );
-  res.json({ matched: result.matchedCount, updated: result.modifiedCount });
+  res.json({
+    featured,
+    matched: result.matchedCount,
+    updated: result.modifiedCount,
+  });
 };
 
 export const getProduct: RequestHandler = async (req, res, next) => {

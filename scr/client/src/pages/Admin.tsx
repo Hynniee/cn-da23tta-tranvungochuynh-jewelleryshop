@@ -1,3 +1,5 @@
+import AdminMembership from "../components/AdminMembership";
+import { ErrorPage } from "../components/PageState";
 import Storefront from "../components/Storefront";
 import { PanelsTopLeft, Star, BookOpenText } from "lucide-react";
 import { compareProductStock } from "../lib/inventory";
@@ -22,6 +24,7 @@ import {
 } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
+  Crown,
   BarChart3,
   ChevronDown,
   Gem,
@@ -53,6 +56,7 @@ type Tab =
   | "analytics"
   | "promotions"
   | "customers"
+  | "membership"
   | "blog"
   | "appearance"
   | "reviews"
@@ -77,6 +81,7 @@ type Product = {
   engravingAllowed?: boolean;
 };
 type Order = {
+  isTest?: boolean;
   _id: string;
   total: number;
   status: string;
@@ -154,6 +159,7 @@ const slugify = (value: string) =>
     .replace(/^-|-$/g, "");
 
 export default function Admin() {
+  const includeShowcase = true;
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const user = readStoredObject<{
@@ -195,6 +201,7 @@ export default function Admin() {
         "analytics",
         "promotions",
         "customers",
+        "membership",
         "messages",
         "blog",
         "appearance",
@@ -399,10 +406,12 @@ export default function Admin() {
     try {
       const results = await Promise.allSettled([
         request("/products/admin/all").then(setProducts),
-        request("/orders").then((nextOrders) => {
-          if (version === orderVersion.current) setOrders(nextOrders);
-        }),
-        request("/analytics")
+        request(includeShowcase ? "/orders?includeShowcase=1" : "/orders").then(
+          (nextOrders) => {
+            if (version === orderVersion.current) setOrders(nextOrders);
+          },
+        ),
+        request(includeShowcase ? "/analytics?includeShowcase=1" : "/analytics")
           .then(setAnalytics)
           .catch(() => undefined),
         loadNotifications(),
@@ -532,15 +541,24 @@ export default function Admin() {
     }
   }
 
+  const allFeatured = products.length > 0 && products.every((p) => p.featured);
   async function featureAllProducts() {
+    const featured = !allFeatured;
     setUpdatingFlag("all");
     setError("");
     try {
-      await request("/products/admin/feature-all", { method: "POST" });
+      await request("/products/admin/feature-all", {
+        method: "POST",
+        body: JSON.stringify({ featured }),
+      });
       setProducts((current) =>
-        current.map((product) => ({ ...product, featured: true })),
+        current.map((product) => ({ ...product, featured })),
       );
-      notify("Đã bật Nổi bật cho tất cả sản phẩm");
+      notify(
+        featured
+          ? "Đã bật nổi bật cho tất cả sản phẩm"
+          : "Đã tắt nổi bật cho tất cả sản phẩm",
+      );
     } catch (e) {
       setError(e instanceof Error ? e.message : "Không thể cập nhật sản phẩm");
     } finally {
@@ -638,14 +656,7 @@ export default function Admin() {
   }
 
   if (!token() || !["admin", "manager"].includes(user.role || "")) {
-    return (
-      <section className="admin-locked">
-        <Gem size={38} />
-        <h1>403 · Khu vực quản trị MIRA</h1>
-        <p>Vui lòng đăng nhập bằng tài khoản quản trị để tiếp tục</p>
-        <Link to="/login">Đăng nhập ADMIN</Link>
-      </section>
-    );
+    return <ErrorPage code={403} admin />;
   }
 
   return (
@@ -690,6 +701,11 @@ export default function Admin() {
                 icon: <Users size={17} />,
               },
               {
+                id: "membership",
+                label: "Hạng thành viên",
+                icon: <Crown size={17} />,
+              },
+              {
                 id: "messages",
                 label: "Tin nhắn",
                 icon: <MessageCircle size={17} />,
@@ -719,7 +735,8 @@ export default function Admin() {
                     count: unreadMessages,
                     message: `${unreadMessages} tin nhắn khách hàng chưa đọc`,
                   }
-                : item.id === "overview" ||
+                : item.id === "membership" ||
+                    item.id === "overview" ||
                     item.id === "appearance" ||
                     item.id === "blog" ||
                     item.id === "reviews"
@@ -798,21 +815,24 @@ export default function Admin() {
                   ? "Quản lý sản phẩm"
                   : tab === "orders"
                     ? "Quản lý đơn hàng"
-                    : tab === "customers"
-                      ? "Quản lý khách hàng"
-                      : tab === "messages"
-                        ? "Tin nhắn khách hàng"
-                        : tab === "promotions"
-                          ? "Khuyến mãi & mã giảm giá"
-                          : tab === "reviews"
-                            ? "Đánh giá sản phẩm"
-                            : tab === "appearance"
-                              ? "Nội dung trang chủ"
-                              : tab === "blog"
-                                ? "Blog"
-                                : "Thống kê kinh doanh"}
+                    : tab === "membership"
+                      ? "Hạng thành viên"
+                      : tab === "customers"
+                        ? "Quản lý khách hàng"
+                        : tab === "messages"
+                          ? "Tin nhắn khách hàng"
+                          : tab === "promotions"
+                            ? "Khuyến mãi & mã giảm giá"
+                            : tab === "reviews"
+                              ? "Đánh giá sản phẩm"
+                              : tab === "appearance"
+                                ? "Nội dung trang chủ"
+                                : tab === "blog"
+                                  ? "Blog"
+                                  : "Thống kê kinh doanh"}
             </h1>
           </div>
+
           <Link to="/">XEM CỬA HÀNG ↗</Link>
         </header>
 
@@ -839,23 +859,29 @@ export default function Admin() {
             </div>
           )}
         {tab === "promotions" && <AdminPromotions products={products} />}
-        {tab === "reviews" && <Reviews />}
+        {tab === "reviews" && <Reviews includeShowcase={includeShowcase} />}
         {tab === "appearance" && <Storefront />}
         {tab === "blog" && <Blog />}
         {tab === "messages" && <AdminMessages />}
+        {tab === "membership" && <AdminMembership />}
         {tab === "customers" && (
           <AdminCustomers
+            includeShowcase={includeShowcase}
             onViewed={readCustomerNotifications}
             refreshKey={notifications.customers?.count || 0}
           />
         )}
         {tab === "overview" && (
           <>
-            <AdminReports key="overview" overview>
+            <AdminReports
+              includeShowcase={includeShowcase}
+              key="overview"
+              overview
+            >
               <StatusPie orders={orders} />
             </AdminReports>
             <div className="admin-grid">
-              <Reviews compact />
+              <Reviews includeShowcase={includeShowcase} compact />
               <section className="admin-card admin-stock">
                 <CardTitle
                   title="Tồn kho cần chú ý"
@@ -945,10 +971,14 @@ export default function Admin() {
               <button
                 type="button"
                 className="admin-feature-all"
-                disabled={updatingFlag !== null}
+                disabled={updatingFlag !== null || products.length === 0}
                 onClick={() => void featureAllProducts()}
               >
-                Bật Nổi bật cho tất cả
+                {updatingFlag === "all"
+                  ? "Đang cập nhật…"
+                  : allFeatured
+                    ? "Tắt nổi bật cho tất cả"
+                    : "Bật nổi bật cho tất cả"}
               </button>
             </p>
             <div className="product-admin-table">
@@ -1132,7 +1162,7 @@ export default function Admin() {
         )}
         {tab === "analytics" && (
           <>
-            <AdminReports key="analytics" />
+            <AdminReports includeShowcase={includeShowcase} key="analytics" />
             {analytics && (
               <details className="admin-card mira-report-history">
                 <summary>Thống kê toàn thời gian</summary>
@@ -1614,11 +1644,15 @@ function OrderTable({
               <b>{money(o.total)}</b>
             </span>
             <span className="admin-order-actions">
-              <AdminOrderStatus
-                order={o}
-                busy={updatingOrders.includes(o._id)}
-                onSave={onStatus}
-              />
+              {o.isTest ? (
+                <span>Hoàn tất</span>
+              ) : (
+                <AdminOrderStatus
+                  order={o}
+                  busy={updatingOrders.includes(o._id)}
+                  onSave={onStatus}
+                />
+              )}
             </span>
             <span className="admin-order-detail-action">
               <button
@@ -1718,12 +1752,13 @@ function OrderDetail({
               <div>
                 <dt>Thanh toán</dt>
                 <dd>
-                  {order.paymentMethod === "BANK_QR"
-                    ? "Chuyển khoản"
-                    : order.paymentMethod === "COD"
-                      ? "Thanh toán khi nhận hàng"
-                      : order.paymentMethod || "—"}{" "}
-                  ·{" "}
+                  {!order.isTest &&
+                    order.paymentMethod &&
+                    (order.paymentMethod === "BANK_QR"
+                      ? "Chuyển khoản"
+                      : order.paymentMethod === "COD"
+                        ? "Thanh toán khi nhận hàng"
+                        : order.paymentMethod) + " · "}
                   {paymentLabels[order.paymentStatus || ""] ||
                     order.paymentStatus ||
                     "—"}

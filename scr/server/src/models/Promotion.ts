@@ -37,9 +37,21 @@ const schema = new mongoose.Schema(
     },
     active: { type: Boolean, default: true },
     newsletterPending: Boolean,
+    membershipUser: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
+    membershipTier: String,
+    mailDueAt: Date,
+    mailSentAt: Date,
   },
   { timestamps: true },
 );
 schema.index({ active: 1, startsAt: 1, endsAt: 1 });
 schema.index({ newsletterPending: 1, active: 1, startsAt: 1, endsAt: 1 });
+schema.index(
+  { membershipUser: 1, membershipTier: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { membershipUser: { $exists: true } },
+  },
+);
+schema.index({ mailDueAt: 1 }, { sparse: true });
 export default mongoose.model("Promotion", schema);

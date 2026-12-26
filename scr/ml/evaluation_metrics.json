@@ -1,5 +1,5 @@
 {
-  "dataset": "SYNTHETIC DEMO ONLY",
+  "dataset": "SYNTHETIC DATA ONLY",
   "train_samples": 800,
   "test_samples": 200,
   "test_positive": 69,

@@ -24,14 +24,21 @@ const cats = [
 ];
 export default function Home() {
   const { data: banner } = useStorefront();
+  const [featuredCount, setFeaturedCount] = useState(8);
   const [products, setProducts] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
   const [highlights, setHighlights] = useState<{
-    sales: { product: string; quantity: number }[];
+    sales: {
+      product: string;
+      quantity: number;
+      orders: number;
+      showcaseOrders: number;
+    }[];
     reviews: {
       id: string;
+      isTest?: boolean;
       name: string;
       rating: number;
       comment: string;
@@ -75,10 +82,15 @@ export default function Home() {
       });
     return () => controller.abort();
   }, [attempt]);
-  const best = products.filter((p) => p.featured).slice(0, 4);
+  const best = [...products]
+    .sort((a, b) => Number(!!b.featured) - Number(!!a.featured))
+    .slice(0, featuredCount);
   const bestSellers = (highlights?.sales || [])
-    .map((sale) => products.find((p) => p._id === sale.product))
-    .filter(Boolean)
+    .map((sale) => ({
+      sale,
+      product: products.find((p) => p._id === sale.product),
+    }))
+    .filter(({ product }) => !!product)
     .slice(0, 4);
   const deals = products
     .filter((p) => p.salePrice != null && p.salePrice < p.price)
@@ -185,8 +197,7 @@ export default function Home() {
         <div className="split-title">
           <div>
             <span>GỢI Ý TỪ MIRA</span>
-            <h2>Thiết kế nổi bật</h2>
-            <p>Những thiết kế nổi bật được MIRA chọn lọc</p>
+            <h2>Sản phẩm nổi bật</h2>
           </div>
           <Link to="/products?group=featured">
             Xem tất cả <ArrowRight size={14} />
@@ -205,6 +216,25 @@ export default function Home() {
             <ProductCard key={p._id} p={p} />
           ))}
         </div>
+        {featuredCount < products.length && (
+          <div className="showcase-more">
+            <span>
+              Đã xem {best.length} / {products.length} sản phẩm
+            </span>
+            <button
+              type="button"
+              onClick={() => setFeaturedCount((n) => n + 8)}
+            >
+              Xem thêm {Math.min(8, products.length - featuredCount)} mẫu
+            </button>
+            <button
+              type="button"
+              onClick={() => setFeaturedCount(products.length)}
+            >
+              Hiện toàn bộ
+            </button>
+          </div>
+        )}
         {loading && <p role="status">Đang tải bộ sưu tập...</p>}
         {error && (
           <div className="catalog-notice" role="alert">
@@ -221,16 +251,19 @@ export default function Home() {
       <section className="best-section home-highlights">
         <div className="split-title">
           <div>
-            <span>ĐƯỢC YÊU THÍCH</span>
+            <span>
+              {bestSellers.some(({ sale }) => sale.showcaseOrders > 0)
+                ? "BẢNG XẾP HẠNG MINH HỌA"
+                : "ĐƯỢC YÊU THÍCH"}
+            </span>
             <h2>Best seller</h2>
-            <p>Xếp hạng theo số lượng trong các đơn hàng hoàn tất</p>
           </div>
           <Link to="/products?group=bestSeller">
             Xem tất cả <ArrowRight size={14} />
           </Link>
         </div>
         <div className="best-grid">
-          {bestSellers.map((product) => (
+          {bestSellers.map(({ product }) => (
             <ProductCard key={product._id} p={product} />
           ))}
         </div>
@@ -318,9 +351,12 @@ export default function Home() {
       </section>
       <section className="home-testimonials home-section">
         <div className="center-title">
-          <span>CHIA SẺ TỪ KHÁCH HÀNG</span>
+          <span>
+            {highlights?.reviews.some((review) => review.isTest)
+              ? "NHẬN XÉT MẪU"
+              : "CHIA SẺ TỪ KHÁCH HÀNG"}
+          </span>
           <h2>KHÁCH HÀNG NÓI GÌ?</h2>
-          <p>Một số phản hồi khách hàng sau khi mua sắm tại MIRA</p>
         </div>
         <div className="home-testimonial-grid">
           {highlights?.reviews.map((review) => (
@@ -334,6 +370,7 @@ export default function Home() {
               </div>
               <blockquote>“{review.comment}”</blockquote>
               <strong>{review.name}</strong>
+
               {review.product && (
                 <Link
                   to={`/product/${encodeURIComponent(review.product.slug)}#reviews`}

@@ -1,3 +1,5 @@
+import { refreshMembership } from "../services/membership.service.js";
+import { adminOrder, withShowcaseOrders } from "../services/admin-showcase.js";
 import Payment from "../models/Payment.js";
 import {
   reserveInventory,
@@ -83,6 +85,7 @@ export const createOrder: RequestHandler = async (req: AuthRequest, res) => {
     req.body.voucherCode,
     new Date(),
     "primary",
+    req.user?.id,
   );
   const normalized = calculation.items;
   const quantities = new Map<
@@ -170,9 +173,7 @@ export const createOrder: RequestHandler = async (req: AuthRequest, res) => {
       typeof error.keyPattern === "object" &&
       "newsletterVoucher" in error.keyPattern
     )
-      return res
-        .status(409)
-        .json({ message: "Voucher chào mừng đã được sử dụng" });
+      return res.status(409).json({ message: "Voucher đã được sử dụng" });
     if (error instanceof Error && "status" in error && error.status === 409)
       return res.status(409).json({ message: error.message });
     throw error;
@@ -191,8 +192,16 @@ export const getMyOrder: RequestHandler = async (req: AuthRequest, res) => {
 export const listMyOrders: RequestHandler = async (req: AuthRequest, res) =>
   res.json(await Order.find({ user: req.user!.id }).sort({ createdAt: -1 }));
 
-export const listOrders: RequestHandler = async (_req, res) =>
-  res.json(await Order.find().sort({ createdAt: -1 }));
+export const listOrders: RequestHandler = async (req, res) =>
+  res.json(
+    (
+      await Order.aggregate([
+        ...withShowcaseOrders(req.query.includeShowcase === "1", true),
+        { $unset: "newsletterVoucher" },
+        { $sort: { createdAt: -1, _id: -1 } },
+      ])
+    ).map(adminOrder),
+  );
 
 const updateStatus = async (
   req: AuthRequest,
@@ -285,6 +294,12 @@ const updateStatus = async (
     after,
     req.ip,
   );
+  if (
+    after.user &&
+    after.status === "completed" &&
+    after.paymentStatus === "PAID"
+  )
+    await refreshMembership(String(after.user));
   await recordPurchase(after).catch((error) =>
     console.error("purchase behavior:", error.name),
   );
@@ -307,12 +322,10 @@ export const recordRefund: RequestHandler = async (req: AuthRequest, res) => {
   };
   const before = await Order.findOne(filter).lean();
   if (!before)
-    return res
-      .status(409)
-      .json({
-        message:
-          "Chỉ xác nhận hoàn tiền cho đơn chuyển khoản đã thanh toán và đã hủy.",
-      });
+    return res.status(409).json({
+      message:
+        "Chỉ xác nhận hoàn tiền cho đơn chuyển khoản đã thanh toán và đã hủy.",
+    });
   const after = await Order.findOneAndUpdate(
     filter,
     {

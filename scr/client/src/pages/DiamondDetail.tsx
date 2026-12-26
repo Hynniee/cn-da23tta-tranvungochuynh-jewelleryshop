@@ -1,3 +1,4 @@
+import { ErrorPage, PageLoading } from "../components/PageState";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { request } from "../lib/api";
@@ -5,28 +6,37 @@ import Image from "../components/Image";
 export default function DiamondDetail() {
   const { id } = useParams();
   const [diamond, setDiamond] = useState<any>(null),
-    [error, setError] = useState("");
+    [error, setError] = useState<number>();
   useEffect(() => {
     const controller = new AbortController();
     setDiamond(null);
-    setError("");
+    setError(undefined);
     request(`/diamonds/${encodeURIComponent(id || "")}`, {
       signal: controller.signal,
     })
       .then(setDiamond)
       .catch((e) => {
-        if (!controller.signal.aborted) setError(e.message);
+        if (!controller.signal.aborted) setError(e.status || 500);
       });
     return () => controller.abort();
   }, [id]);
+  if (error)
+    return (
+      <ErrorPage
+        embedded
+        code={error === 404 ? 404 : 500}
+        subject="kim cương"
+      />
+    );
+  if (!diamond)
+    return <PageLoading embedded label="Đang tải thông tin kim cương…" />;
   return (
     <main className="smart-page">
       <header>
         <span>MIRA DIAMOND</span>
         <h1>{diamond ? `Kim cương ${diamond.code}` : "Thông tin kim cương"}</h1>
       </header>
-      {error && <p role="alert">{error}</p>}
-      {!diamond && !error && <p role="status">Đang tải thông tin…</p>}
+
       {diamond && (
         <section className="diamond-detail">
           <Image src={diamond.image || "/placeholder.svg"} alt={diamond.code} />

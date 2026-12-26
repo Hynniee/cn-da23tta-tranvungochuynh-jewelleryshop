@@ -1,3 +1,5 @@
+import { storage } from "../showcase-storage.js";
+import { refreshMembership } from "../services/membership.service.js";
 import type { RequestHandler } from "express";
 import { jwtSecret } from "../config.js";
 import bcrypt from "bcryptjs";
@@ -14,7 +16,12 @@ export function authSession(user: InstanceType<typeof User>) {
         expiresIn: "7d",
       },
     ),
-    user: { id: user._id, name: user.name, email: user.email, role: user.role },
+    user: {
+      id: user._id,
+      name: user.name,
+      email: (user.get(storage.flag) && user.get(storage.login)) || user.email,
+      role: user.role,
+    },
   };
 }
 
@@ -50,6 +57,7 @@ export const register: RequestHandler = async (req, res) => {
       password: await bcrypt.hash(password, 10),
       privacyPolicyAcceptedAt: new Date(),
     });
+    await refreshMembership(u.id);
     res.status(201).json(authSession(u));
   } catch (e) {
     res.status(500).json({ message: "Không thể đăng ký" });
@@ -57,11 +65,17 @@ export const register: RequestHandler = async (req, res) => {
 };
 
 export const login: RequestHandler = async (req, res) => {
-  const u = await User.findOne({
-    email: String(req.body.email || "")
-      .trim()
-      .toLowerCase(),
-  });
+  const email = String(req.body.email || "")
+    .trim()
+    .toLowerCase();
+  // A real account always takes precedence. Test aliases never receive recovery mail.
+  const u =
+    (await User.findOne({ email })) ??
+    (await User.findOne({
+      [storage.flag]: true,
+      role: "customer",
+      [storage.login]: email,
+    }));
   if (
     !u?.password ||
     !(await bcrypt.compare(
@@ -70,6 +84,7 @@ export const login: RequestHandler = async (req, res) => {
     ))
   )
     return res.status(401).json({ message: "Email hoặc mật khẩu không đúng" });
+  if (u.role === "customer") await refreshMembership(u.id);
   res.json(authSession(u));
 };
 

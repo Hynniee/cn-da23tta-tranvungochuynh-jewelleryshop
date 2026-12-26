@@ -1,19 +1,64 @@
 import Image from "./Image";
 import { FormEvent, useEffect, useRef, useState } from "react";
-import { Bot, ChevronDown, Send, Sparkles, X } from "lucide-react";
-import { Link, useLocation } from "react-router-dom";
+import { ChevronDown, Send, X } from "lucide-react";
+import { Link, useMatch } from "react-router-dom";
 import { token } from "../lib/api";
-import { useAdvisorConversation } from "../controllers/useAdvisorConversation";
+import {
+  useAdvisorConversation,
+  type AdvisorReply,
+} from "../controllers/useAdvisorConversation";
 
-const suggestions = [
-  "Trang sức bạc dưới 2 triệu",
-  "Bông tai ngọc trai dưới 2 triệu",
-  "Lắc tay bạc dưới 3 triệu",
-  "Nhẫn cầu hôn dưới 30 triệu",
-];
+type FollowUp = { label: string; question: string; slug?: string };
 
+function followUps(reply: AdvisorReply): FollowUp[] {
+  const products = reply.products || [];
+  const first = products[0];
+  if (!first) {
+    const diamond = reply.diamonds?.[0];
+    if (!diamond) return [];
+    return [
+      {
+        label: `Màu ${diamond.color} là gì?`,
+        question: `Màu ${diamond.color} của viên kim cương ${diamond.carat} ct vừa gợi ý có ý nghĩa gì?`,
+      },
+      {
+        label: `Độ sạch ${diamond.clarity}`,
+        question: `Giải thích giúp mình độ tinh khiết ${diamond.clarity} của viên kim cương vừa gợi ý.`,
+      },
+    ];
+  }
+  const options: FollowUp[] = [];
+  const add = (label: string, question: string) =>
+    options.push({ label, question, slug: first.slug });
+  if (products.length > 1) {
+    const price = (p: typeof first) => Number(p.salePrice ?? p.price);
+    const cheapest = products.reduce((a, b) => (price(a) <= price(b) ? a : b));
+    options.push({
+      label: "Mẫu nào hợp hơn?",
+      question:
+        "Trong các mẫu vừa gợi ý, cái nào ok hơn? So sánh giúp mình nhé.",
+    });
+    if (price(cheapest) < price(first))
+      options.push({
+        label: "Xem mẫu giá thấp nhất",
+        question: `Tư vấn giúp mình mẫu có giá thấp nhất trong danh sách là ${cheapest.name}.`,
+        slug: cheapest.slug,
+      });
+  }
+  if (first.stock > 0 && (first.sizes?.length || first.sizeStocks?.length))
+    add("Còn size nào?", `${first.name} còn những size nào?`);
+  if (first.engravingAllowed)
+    add("Khắc tên được không?", `${first.name} có hỗ trợ khắc tên không?`);
+  if (first.material)
+    add(
+      `Bảo quản ${first.material}`,
+      `Cách bảo quản ${first.name} bằng ${first.material} thế nào?`,
+    );
+  add("Cách phối đồ", `Mình nên phối đồ thế nào với ${first.name}?`);
+  return options;
+}
 export default function MiraAIChat() {
-  const location = useLocation();
+  const productSlug = useMatch("/product/:slug")?.params.slug;
   const [open, setOpen] = useState(false),
     [input, setInput] = useState("");
   const {
@@ -22,7 +67,14 @@ export default function MiraAIChat() {
     error,
     send: sendConversation,
     reset,
-  } = useAdvisorConversation();
+  } = useAdvisorConversation({ productSlug });
+  const latest = messages[messages.length - 1];
+  const suggestions =
+    !busy && latest?.reply && latest.pageSlug === productSlug
+      ? followUps(latest.reply)
+          .filter((s) => s.question !== messages[messages.length - 2]?.text)
+          .slice(0, 2)
+      : [];
   const messageList = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -32,13 +84,13 @@ export default function MiraAIChat() {
     const list = messageList.current;
     if (open && list)
       list.scrollTo({ top: list.scrollHeight, behavior: "instant" });
-  }, [messages, busy, open]);
-  async function send(text = input) {
+  }, [messages, busy, open, productSlug]);
+  async function send(text = input, targetSlug?: string) {
     const q = text.trim();
     if (!q || busy) return;
     setInput("");
     try {
-      await sendConversation(q);
+      await sendConversation(q, undefined, targetSlug);
     } catch {
       setInput(q);
     }
@@ -53,12 +105,16 @@ export default function MiraAIChat() {
         <section className="mira-ai-panel" aria-label="MIRA AI Assistant">
           <header>
             <div className="mira-ai-brand">
-              <span>
-                <Sparkles size={17} />
-              </span>
+              <img
+                style={{ borderRadius: "50%", objectFit: "cover" }}
+                src="/mira-hamster.png"
+                width="44"
+                height="44"
+                alt=""
+              />
               <div>
                 <b>MIRA AI</b>
-                <small>TRỢ LÝ TRANG SỨC</small>
+                <small>TRỢ LÝ AI</small>
               </div>
             </div>
             <button onClick={() => setOpen(false)} aria-label="Đóng">
@@ -66,7 +122,7 @@ export default function MiraAIChat() {
             </button>
           </header>
           <div className="mira-ai-modes">
-            <span>Tư vấn AI</span>
+            <span>Trò chuyện</span>
             <span>Dành cho bạn</span>
             <span>Kim cương 4Cs</span>
           </div>
@@ -81,7 +137,13 @@ export default function MiraAIChat() {
           <div className="mira-ai-messages" ref={messageList}>
             {messages.map((m, i) => (
               <div key={i} className={`mira-msg ${m.from}`}>
-                <div className="mira-bubble">{m.text}</div>
+                <div className="mira-bubble">
+                  {i === 0 && m.from === "ai" && !m.reply
+                    ? productSlug
+                      ? "Mình có thể tư vấn về mẫu bạn đang xem hoặc trò chuyện cùng bạn. Bạn muốn hỏi gì nè?"
+                      : "Chào bạn, mình là MIRA. Hôm nay bạn muốn trò chuyện về điều gì?"
+                    : m.text}
+                </div>
                 {m.reply?.products?.length ? (
                   <div className="mira-chat-products">
                     {m.reply.products.map((p) => (
@@ -155,43 +217,43 @@ export default function MiraAIChat() {
                 ) : null}
               </div>
             ))}
+            {suggestions.length > 0 && (
+              <div className="mira-ai-suggestions">
+                {suggestions.map(({ label, question, slug }) => (
+                  <button key={question} onClick={() => send(question, slug)}>
+                    {label}
+                  </button>
+                ))}
+              </div>
+            )}
             {busy && (
               <div className="mira-thinking">
-                <Bot size={16} /> MIRA đang phân tích...
+                <img
+                  style={{ borderRadius: "50%", objectFit: "cover" }}
+                  src="/mira-hamster.png"
+                  width="24"
+                  height="24"
+                  alt=""
+                />{" "}
+                MIRA đang trả lời...
               </div>
             )}
           </div>
           {!token() && (
             <div className="mira-ai-login">
-              AI gợi ý từ sản phẩm của cửa hàng. Đăng nhập để MIRA ghi nhớ hành
-              vi và cá nhân hóa sâu hơn{" "}
+              Đăng nhập để MIRA ghi nhớ sở thích và gợi ý phù hợp hơn{" "}
               <Link to="/login" onClick={() => setOpen(false)}>
                 Đăng nhập
               </Link>
             </div>
           )}
-          <div className="mira-ai-suggestions">
-            {(location.pathname.startsWith("/product/")
-              ? [
-                  "Tư vấn mẫu này",
-                  "Giá và chất liệu",
-                  "Còn size nào?",
-                  "Gợi ý mẫu khác",
-                ]
-              : suggestions
-            ).map((s) => (
-              <button key={s} onClick={() => send(s)} disabled={busy}>
-                {s}
-              </button>
-            ))}
-          </div>
           <form onSubmit={submit}>
             <input
               ref={inputRef}
               aria-label="Tin nhắn cho MIRA AI"
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Nhập nhu cầu của bạn..."
+              placeholder="Nhắn cho MIRA..."
               maxLength={2000}
             />
             <button disabled={busy || !input.trim()} aria-label="Gửi">
@@ -205,12 +267,23 @@ export default function MiraAIChat() {
           )}
         </section>
       )}
-      <button className="mira-ai-launcher" onClick={() => setOpen((v) => !v)}>
+      <button
+        aria-label={open ? "Thu gọn MIRA" : "Hỏi MIRA"}
+        aria-expanded={open}
+        className="mira-ai-launcher"
+        onClick={() => setOpen((v) => !v)}
+      >
         {open ? (
           <ChevronDown size={23} />
         ) : (
           <>
-            <Sparkles size={20} />
+            <img
+              style={{ borderRadius: "50%", objectFit: "cover" }}
+              src="/mira-hamster.png"
+              width="40"
+              height="40"
+              alt=""
+            />
             <span>Hỏi MIRA</span>
           </>
         )}

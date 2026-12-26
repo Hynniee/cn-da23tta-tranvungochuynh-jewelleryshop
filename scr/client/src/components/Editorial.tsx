@@ -10,7 +10,13 @@ type Review = {
   product?: { name: string };
   user?: { name: string };
 };
-export function Reviews({ compact = false }: { compact?: boolean }) {
+export function Reviews({
+  compact = false,
+  includeShowcase = false,
+}: {
+  compact?: boolean;
+  includeShowcase?: boolean;
+}) {
   const [page, setPage] = useState(1),
     [data, setData] = useState<{ rows: Review[]; more: boolean }>(),
     [error, setError] = useState(""),
@@ -18,7 +24,11 @@ export function Reviews({ compact = false }: { compact?: boolean }) {
   useEffect(() => {
     let active = true;
     setError("");
-    request("/editorial/reviews?page=" + page)
+    request(
+      "/editorial/reviews?page=" +
+        page +
+        (includeShowcase ? "&includeShowcase=1" : ""),
+    )
       .then((d) => {
         if (active) setData(d);
       })
@@ -28,7 +38,7 @@ export function Reviews({ compact = false }: { compact?: boolean }) {
     return () => {
       active = false;
     };
-  }, [page, refresh]);
+  }, [page, refresh, includeShowcase]);
   return (
     <section className="admin-card editorial">
       <h2>Đánh giá sản phẩm</h2>

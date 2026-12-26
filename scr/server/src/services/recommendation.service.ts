@@ -129,13 +129,15 @@ export async function recommendForAdvisor(
   userId: string,
   limit: number,
   criteria: any,
+  seen: ReadonlySet<string> = new Set(),
 ) {
   const { products, pref, weights } = await recommendationCandidates(
     userId,
     criteria,
   );
-  const eligible = products.filter((p) =>
-    matchesCategoryAndExclusions(p, criteria),
+  const eligible = products.filter(
+    (p) =>
+      !seen.has(String(p._id)) && matchesCategoryAndExclusions(p, criteria),
   );
   const within = eligible.filter((p) => withinBudget(p, criteria));
   const matches = within.filter((p) => matchesRequestedDetails(p, criteria));

@@ -3,7 +3,7 @@ import { chromium } from "@playwright/test";
 import fs from "node:fs";
 const products = JSON.parse(
   fs.readFileSync("scr/server/src/data/catalog.json", "utf8"),
-).map((p, i) => ({ ...p, _id: "demo-" + i, images: [p.image], stock: 20 }));
+).map((p, i) => ({ ...p, _id: "catalog-" + i, images: [p.image], stock: 20 }));
 const server = await createServer({
   root: "scr/client",
   server: { host: "127.0.0.1", port: 0 },

@@ -256,7 +256,7 @@ try {
   await panel.locator("form input").fill("hi");
   await panel.getByRole("button", { name: "Gửi", exact: true }).click();
   await expect(panel.locator(".mira-ai-messages")).toContainText(
-    "Bạn muốn mình hỗ trợ thêm",
+    "Chào bạn! MIRA đây 👋",
   );
   await expect(panel.locator(".mira-chat-product-card")).toHaveCount(1);
   await panel
@@ -276,7 +276,7 @@ try {
   const activeId = requests.at(-1).conversationId;
   await page.reload();
   await expect(page.locator(".smart-products article")).toHaveCount(0);
-  await expect(feedback).toContainText("Bạn muốn mình hỗ trợ thêm");
+  await expect(feedback).toContainText("Chào bạn! MIRA đây 👋");
   await send("rẻ hơn");
   assert.equal(requests.at(-1).conversationId, activeId);
   await expect(page.locator(".smart-products article")).toHaveCount(1);
@@ -296,7 +296,7 @@ try {
   await page.unroute("**/api/assistant");
   await page.setViewportSize({ width: 390, height: 844 });
   await send("hello");
-  await expect(feedback).toContainText("Bạn muốn mình hỗ trợ thêm");
+  await expect(feedback).toContainText("Chào bạn! MIRA đây 👋");
   check(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,

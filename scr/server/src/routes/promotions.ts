@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { auth, admin } from "../middleware/auth.js";
+import { auth, admin, optionalAuth } from "../middleware/auth.js";
 import {
   requireDatabase,
   requireWritableDatabase,
@@ -7,8 +7,8 @@ import {
 import * as controller from "../controllers/promotions.controller.js";
 const router = Router();
 router.use(requireDatabase);
-router.get("/available", controller.available);
-router.post("/quote", controller.quote);
+router.get("/available", optionalAuth, controller.available);
+router.post("/quote", optionalAuth, controller.quote);
 router.use(auth, admin);
 router.get("/", controller.list);
 router.post("/", requireWritableDatabase, controller.create);

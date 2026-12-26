@@ -1,3 +1,4 @@
+import { deliverMembershipMail } from "./services/membership.service.js";
 import "dotenv/config";
 import mongoose from "mongoose";
 import dns from "node:dns";
@@ -17,6 +18,7 @@ const hasRealMongo =
   !uri.includes("<");
 const server = app.listen(port, "0.0.0.0");
 const newsletterTimer = setInterval(() => {
+  void deliverMembershipMail();
   void deliverWelcomeVouchers();
   void deliverPromotionNewsletters();
 }, 60_000);

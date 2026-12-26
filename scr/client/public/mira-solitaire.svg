@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 260" fill="none">
+  <defs>
+    <linearGradient id="band" x1="0" y1="0" x2="1" y2=".26">
+      <stop stop-color="#885021"/><stop offset=".055" stop-color="#f0c779"/><stop offset=".12" stop-color="#fff4c6"/><stop offset=".22" stop-color="#a46122"/><stop offset=".36" stop-color="#ebbe73"/><stop offset=".48" stop-color="#fff9dd"/><stop offset=".62" stop-color="#d9a454"/><stop offset=".76" stop-color="#864c20"/><stop offset=".85" stop-color="#ffe7aa"/><stop offset=".94" stop-color="#f9d38d"/><stop offset="1" stop-color="#9e5a21"/>
+    </linearGradient>
+    <linearGradient id="inner" x2=".25" y2="1">
+      <stop stop-color="#744118"/><stop offset=".15" stop-color="#bf873b"/><stop offset=".44" stop-color="#fff1b8"/><stop offset=".61" stop-color="#99602a"/><stop offset=".78" stop-color="#facd77"/><stop offset="1" stop-color="#fff7d1"/>
+    </linearGradient>
+    <linearGradient id="stone" x1=".1" y1="0" x2=".8" y2="1"><stop stop-color="white"/><stop offset=".32" stop-color="#bed0dd"/><stop offset=".63" stop-color="#fff"/><stop offset="1" stop-color="#8597b0"/></linearGradient>
+    <radialGradient id="shadow"><stop stop-color="#724623" stop-opacity=".22"/><stop offset="1" stop-color="#987349" stop-opacity="0"/></radialGradient>
+    <g id="facet">
+      <path d="M120 12L133 15L127 30L120 23Z" fill="#fff"/>
+      <path d="M120 12L120 23L113 30Z" fill="#788caa"/>
+      <path d="M107 15L120 12L113 30Z" fill="#ebf3ff"/>
+      <path d="M113 30L120 23L127 30L120 28Z" fill="#abc0d4"/>
+    </g>
+    <path id="shine" d="M0-17C1-3 3-1 14 0C3 1 1 3 0 17C-1 3-3 1-14 0C-3-1-1-3 0-17Z" fill="#fff"/>
+  </defs>
+  <ellipse cx="120" cy="243" rx="88" ry="8" fill="url(#shadow)"/>
+  <g transform="rotate(-13 120 147)">
+    <circle cx="120" cy="147" r="84" stroke="url(#inner)" stroke-width="17"/>
+    <circle cx="120" cy="147" r="88" stroke="url(#band)" stroke-width="12"/>
+    <circle cx="120" cy="147" r="93" stroke="#fff4c3" stroke-width="1.5"/>
+    <circle cx="120" cy="147" r="82" stroke="#8e5629" stroke-width="1.2"/>
+    <circle cx="120" cy="147" r="80" stroke="#fff8ce" stroke-width="1.5"/>
+    <path d="M36 111Q57 59 97 44L143 44Q183 59 204 111Q175 70 120 72Q65 70 36 111Z" fill="url(#band)" stroke="#aa793e"/>
+    <circle cx="120" cy="47" r="39" fill="url(#band)" stroke="#90602d"/>
+    <circle cx="120" cy="47" r="35" fill="url(#stone)" stroke="#fffae6" stroke-width="2"/>
+    <use href="#facet"/><use href="#facet" transform="rotate(45 120 47)"/><use href="#facet" transform="rotate(90 120 47)"/><use href="#facet" transform="rotate(135 120 47)"/><use href="#facet" transform="rotate(180 120 47)"/><use href="#facet" transform="rotate(225 120 47)"/><use href="#facet" transform="rotate(270 120 47)"/><use href="#facet" transform="rotate(315 120 47)"/>
+    <path d="M113 30H127L137 40V54L127 64H113L103 54V40Z" fill="url(#stone)" stroke="white" stroke-width="1.8"/>
+    <path d="M103 40L127 30L113 64L137 54L127 64H113L103 54Z" fill="#fff" opacity=".62"/>
+    <g fill="url(#band)" stroke="#a67438"><circle cx="93" cy="20" r="4.5"/><circle cx="147" cy="20" r="4.5"/><circle cx="93" cy="74" r="4.5"/><circle cx="147" cy="74" r="4.5"/></g>
+    <use href="#shine" transform="translate(139 26) scale(1.45)"/><use href="#shine" transform="translate(34 117) scale(.85)"/>
+  </g>
+</svg>

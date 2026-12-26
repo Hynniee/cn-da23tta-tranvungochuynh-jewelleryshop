@@ -89,7 +89,10 @@ export function diamondCriteria(message: string, previous: any = {}) {
 type DiamondCriterion = keyof typeof diamondWeights;
 const criteria = Object.keys(diamondWeights) as DiamondCriterion[];
 
-export async function rankDiamonds(input: any = {}) {
+export async function rankDiamonds(
+  input: any = {},
+  seen: ReadonlySet<string> = new Set(),
+) {
   if (!input || typeof input !== "object" || Array.isArray(input))
     throw Object.assign(new Error("Tiêu chí xếp hạng không hợp lệ"), {
       status: 400,
@@ -135,6 +138,7 @@ export async function rankDiamonds(input: any = {}) {
     stock: { $gt: 0 },
   }).lean();
   return ds
+    .filter((d) => !seen.has(String(d._id)))
     .map((d) => {
       const carat = Math.max(0, 1 - Math.abs(d.carat - target) / target);
       const values = {

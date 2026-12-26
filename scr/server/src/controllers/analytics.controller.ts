@@ -1,5 +1,8 @@
 import Product from "../models/Product.js";
-import User from "../models/User.js";
+import {
+  customerCount as countCustomers,
+  withShowcaseOrders,
+} from "../services/admin-showcase.js";
 import type { RequestHandler } from "express";
 import type { PipelineStage } from "mongoose";
 import Behavior from "../models/Behavior.js";
@@ -84,6 +87,7 @@ type RetailProduct = {
   name: string;
   image?: string;
   quantity: number;
+  orders: number;
   revenue: number;
 };
 
@@ -142,7 +146,7 @@ export const getRetailAnalytics: RequestHandler = async (req, res) => {
     },
   ];
   const topProducts = (
-    sort: "revenue" | "quantity",
+    sort: "revenue" | "quantity" | "orders",
   ): PipelineStage.FacetPipelineStage[] => [
     current,
     { $match: { paymentStatus: "PAID", status: { $ne: "cancelled" } } },
@@ -156,11 +160,19 @@ export const getRetailAnalytics: RequestHandler = async (req, res) => {
         _id: "$items.product",
         name: { $last: "$items.name" },
         image: { $last: "$items.image" },
+        orderIds: { $addToSet: "$_id" },
         quantity: { $sum: "$items.quantity" },
         revenue: { $sum: { $multiply: ["$items.quantity", "$items.price"] } },
       },
     },
-    { $sort: { [sort]: -1, _id: 1 } },
+    { $set: { orders: { $size: "$orderIds" } } },
+    { $unset: "orderIds" },
+    {
+      $sort:
+        sort === "orders"
+          ? { orders: -1, quantity: -1, _id: 1 }
+          : { [sort]: -1, _id: 1 },
+    },
     { $limit: 5 },
   ];
 
@@ -170,7 +182,9 @@ export const getRetailAnalytics: RequestHandler = async (req, res) => {
       customers: CustomerDay[];
       byRevenue: RetailProduct[];
       byQuantity: RetailProduct[];
+      byOrders: RetailProduct[];
     }>([
+      ...withShowcaseOrders(req.query.includeShowcase === "1"),
       {
         $match: {
           createdAt: {
@@ -220,6 +234,7 @@ export const getRetailAnalytics: RequestHandler = async (req, res) => {
           ],
           byRevenue: topProducts("revenue"),
           byQuantity: topProducts("quantity"),
+          byOrders: topProducts("orders"),
         },
       },
     ]),
@@ -245,17 +260,22 @@ export const getRetailAnalytics: RequestHandler = async (req, res) => {
     current: retailSeries(start, days, report.daily, report.customers),
     previous:
       compare === "1" ? retailSeries(previousStart, days, report.daily) : [],
-    bestSellers: { revenue: report.byRevenue, quantity: report.byQuantity },
+    bestSellers: {
+      revenue: report.byRevenue,
+      quantity: report.byQuantity,
+      orders: report.byOrders,
+    },
     inventory: inventory ?? { units: 0, value: 0 },
   });
 };
 
-export const getAnalytics: RequestHandler = async (_q, res) => {
-  const [events, recs, ai, paid, mismatch] = await Promise.all([
+export const getAnalytics: RequestHandler = async (req, res) => {
+  const include = req.query.includeShowcase === "1";
+  const source = withShowcaseOrders(include);
+  const [events, recs, ai, mismatch] = await Promise.all([
     Behavior.countDocuments(),
     RecommendationLog.countDocuments(),
     AIConversation.countDocuments(),
-    Order.countDocuments({ paymentStatus: "PAID" }),
     unresolvedPaymentMismatches(),
   ]);
   const clicks = await RecommendationLog.countDocuments({
@@ -272,10 +292,14 @@ export const getAnalytics: RequestHandler = async (_q, res) => {
     customerCount,
   ] = await Promise.all([
     Order.aggregate([
+      ...source,
       {
         $group: {
           _id: null,
           totalOrders: { $sum: 1 },
+          paid: {
+            $sum: { $cond: [{ $eq: ["$paymentStatus", "PAID"] }, 1, 0] },
+          },
           revenue: {
             $sum: {
               $cond: [
@@ -307,8 +331,12 @@ export const getAnalytics: RequestHandler = async (_q, res) => {
         },
       },
     ]),
-    Order.aggregate([{ $group: { _id: "$status", count: { $sum: 1 } } }]),
     Order.aggregate([
+      ...source,
+      { $group: { _id: "$status", count: { $sum: 1 } } },
+    ]),
+    Order.aggregate([
+      ...source,
       { $match: { paymentStatus: "PAID", status: { $ne: "cancelled" } } },
       {
         $group: {
@@ -327,17 +355,21 @@ export const getAnalytics: RequestHandler = async (_q, res) => {
       { $limit: 12 },
     ]),
     Order.aggregate([
-      { $match: { status: "completed" } },
+      ...source,
+      { $match: { status: "completed", paymentStatus: { $ne: "REFUNDED" } } },
       { $unwind: "$items" },
       {
         $group: {
           _id: "$items.product",
           name: { $last: "$items.name" },
+          orderIds: { $addToSet: "$_id" },
           quantity: { $sum: "$items.quantity" },
           revenue: { $sum: { $multiply: ["$items.price", "$items.quantity"] } },
         },
       },
-      { $sort: { quantity: -1 } },
+      { $set: { orders: { $size: "$orderIds" } } },
+      { $unset: "orderIds" },
+      { $sort: { orders: -1, quantity: -1, _id: 1 } },
       { $limit: 5 },
     ]),
     Product.aggregate([
@@ -351,7 +383,7 @@ export const getAnalytics: RequestHandler = async (_q, res) => {
         },
       },
     ]),
-    User.countDocuments({ role: "customer" }),
+    countCustomers(include),
   ]);
   const summary = orderSummary[0] || {
     totalOrders: 0,
@@ -378,7 +410,7 @@ export const getAnalytics: RequestHandler = async (_q, res) => {
     events,
     recommendations: recs,
     aiConversations: ai,
-    paidOrders: paid,
+    paidOrders: summary.paid ?? 0,
     paymentMismatches: mismatch,
     recommendationCTR: recs ? clicks / recs : 0,
     recommendationCartRate: recs ? carts / recs : 0,

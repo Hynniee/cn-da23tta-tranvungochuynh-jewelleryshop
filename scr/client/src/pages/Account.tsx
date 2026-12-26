@@ -1,3 +1,8 @@
+import {
+  MemberPanel,
+  MemberSummary,
+  useMembership,
+} from "../components/Membership";
 import { ClaimOrders } from "./Tracking";
 import { ChevronDown } from "lucide-react";
 import { orderLabels } from "../lib/commerce";
@@ -29,7 +34,8 @@ type User = {
   gender?: string;
   role?: string;
 };
-type AccountTab = "profile" | "orders" | "address" | "wishlist";
+type AccountTab =
+  "membership" | "reviews" | "profile" | "orders" | "address" | "wishlist";
 
 export default function Account() {
   const nav = useNavigate();
@@ -40,9 +46,12 @@ export default function Account() {
   const requestedTab = params.get("tab");
   const tab = selectedOrderId
     ? "orders"
-    : ["orders", "address", "wishlist"].includes(requestedTab || "")
+    : ["membership", "orders", "address", "wishlist", "reviews"].includes(
+          requestedTab || "",
+        )
       ? requestedTab
       : "profile";
+  const member = useMembership(tab === "membership");
   function setTab(value: AccountTab) {
     setParams({ tab: value });
     setMenuOpen(false);
@@ -203,6 +212,13 @@ export default function Account() {
               Đơn hàng của tôi <b>{orders.length}</b>
             </button>
             <button
+              className={tab === "reviews" ? "active" : ""}
+              aria-current={tab === "reviews" ? "page" : undefined}
+              onClick={() => setTab("reviews")}
+            >
+              Đánh giá của tôi
+            </button>
+            <button
               className={tab === "address" ? "active" : ""}
               aria-current={tab === "address" ? "page" : undefined}
               onClick={() => setTab("address")}
@@ -216,22 +232,30 @@ export default function Account() {
             >
               Danh sách yêu thích
             </button>
+            {member.data !== null && (
+              <button
+                className={tab === "membership" ? "active" : ""}
+                aria-current={tab === "membership" ? "page" : undefined}
+                onClick={() => setTab("membership")}
+              >
+                Hạng thành viên
+              </button>
+            )}
             <Link to="/support">Liên hệ hỗ trợ</Link>
             <button onClick={logout}>Đăng xuất</button>
           </nav>
-          <div className="account-tier">
-            <small>HẠNG THÀNH VIÊN</small>
-            <strong>MIRA GOLD</strong>
-            <p>Private Client · Ưu tiên lịch hẹn tại cửa hàng</p>
-            <div>
-              <i />
-            </div>
-            <span>6.800 / 10.000 điểm để lên Platinum</span>
-          </div>
+          {member.data && (
+            <MemberSummary
+              data={member.data}
+              open={() => setTab("membership")}
+            />
+          )}
         </aside>
 
         <section className="account-main">
           {message && <p role="status">{message}</p>}
+          {tab === "membership" && <MemberPanel {...member} />}
+          {tab === "reviews" && <MyReviews />}
           {tab === "profile" && (
             <div className="account-card">
               <header>
@@ -488,5 +512,76 @@ export default function Account() {
         />
       )}
     </main>
+  );
+}
+
+type MyReview = {
+  id: string;
+  rating: number;
+  comment: string;
+  createdAt: string;
+  hidden: boolean;
+  product: { name: string; slug: string } | null;
+};
+function MyReviews() {
+  const [items, setItems] = useState<MyReview[] | null>(null);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    const controller = new AbortController();
+    request("/auth/me/reviews", { signal: controller.signal })
+      .then((data) => {
+        if (!controller.signal.aborted) setItems(data);
+      })
+      .catch((err) => {
+        if (!controller.signal.aborted) setError(err.message);
+      });
+    return () => controller.abort();
+  }, []);
+  return (
+    <div className="account-card">
+      <header>
+        <div>
+          <p>NHẬN XÉT SẢN PHẨM</p>
+          <h2>Đánh giá của tôi</h2>
+        </div>
+      </header>
+      {error ? (
+        <p role="alert">{error}</p>
+      ) : !items ? (
+        <p role="status">Đang tải đánh giá…</p>
+      ) : !items.length ? (
+        <p>Bạn chưa viết đánh giá nào.</p>
+      ) : (
+        <div className="review-list">
+          {items.map((item) => (
+            <article key={item.id} className="review-item">
+              <div className="review-author">
+                {item.product ? (
+                  <Link
+                    to={`/product/${encodeURIComponent(item.product.slug)}#reviews`}
+                  >
+                    <b>{item.product.name}</b>
+                  </Link>
+                ) : (
+                  <b>Sản phẩm không còn hiển thị</b>
+                )}
+                <time dateTime={item.createdAt}>
+                  {new Date(item.createdAt).toLocaleDateString("vi-VN")}
+                </time>
+              </div>
+              <p
+                className="review-score"
+                aria-label={`${item.rating} trên 5 sao`}
+              >
+                {"★".repeat(item.rating)}
+                {"☆".repeat(5 - item.rating)}
+              </p>
+              <p className="review-comment">{item.comment}</p>
+              {item.hidden && <small>Nhận xét đang được ẩn.</small>}
+            </article>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }

@@ -26,15 +26,16 @@ type Product = {
   image?: string;
   revenue: number;
   quantity: number;
+  orders: number;
 };
 type Report = {
   current: Day[];
   previous: Day[];
   inventory: { units: number; value: number };
-  bestSellers: { revenue: Product[]; quantity: Product[] };
+  bestSellers: { revenue: Product[]; quantity: Product[]; orders: Product[] };
 };
 
-function downloadReport(days: Day[]) {
+function downloadReport(days: Day[], includeShowcase: boolean) {
   if (!days.length) return;
   const csv = [
     "Ngày,Doanh thu thuần,Số đơn,Đơn đã thanh toán,Sản phẩm đã bán,Giá trị đơn trung bình",
@@ -55,7 +56,11 @@ function downloadReport(days: Day[]) {
   const link = document.createElement("a");
   link.href = url;
   link.download =
-    "MIRA-" + days[0].date + "-" + days[days.length - 1].date + ".csv";
+    (includeShowcase ? "MIRA-co-du-lieu-mau-" : "MIRA-") +
+    days[0].date +
+    "-" +
+    days[days.length - 1].date +
+    ".csv";
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
@@ -241,28 +246,32 @@ function Comparison({ value, previous }: { value: number; previous: number }) {
 }
 
 export default function AdminReports({
+  includeShowcase = false,
   overview = false,
   children,
 }: {
+  includeShowcase?: boolean;
   overview?: boolean;
   children?: ReactNode;
 }) {
   const [period, setPeriod] = useState(overview ? "week" : "30");
   const [compare, setCompare] = useState(overview);
   const [metric, setMetric] = useState<Metric>(metrics[0]);
-  const [rank, setRank] = useState<"revenue" | "quantity">("revenue");
+  const [rank, setRank] = useState<"revenue" | "quantity" | "orders">(
+    includeShowcase ? "orders" : "revenue",
+  );
   const [revision, setRevision] = useState(0);
   const [state, setState] = useState<{
     key: string;
     data?: Report;
     error?: string;
   }>();
-  const key = `${period}:${compare}:${revision}`;
+  const key = `${period}:${compare}:${revision}:${includeShowcase}`;
 
   useEffect(() => {
     const controller = new AbortController();
     void request(
-      `/analytics/retail?period=${period}&compare=${Number(compare)}`,
+      `/analytics/retail?period=${period}&compare=${Number(compare)}${includeShowcase ? "&includeShowcase=1" : ""}`,
       { signal: controller.signal },
     )
       .then((data: Report) => {
@@ -301,7 +310,7 @@ export default function AdminReports({
           {!overview && report && (
             <button
               className="ui-secondary"
-              onClick={() => downloadReport(report.current)}
+              onClick={() => downloadReport(report.current, includeShowcase)}
             >
               Tải báo cáo CSV
             </button>
@@ -424,12 +433,17 @@ export default function AdminReports({
                 value={rank}
                 onChange={(event) =>
                   setRank(
-                    event.target.value === "quantity" ? "quantity" : "revenue",
+                    event.target.value === "orders"
+                      ? "orders"
+                      : event.target.value === "quantity"
+                        ? "quantity"
+                        : "revenue",
                   )
                 }
               >
                 <option value="revenue">Doanh số</option>
                 <option value="quantity">Số lượng</option>
+                <option value="orders">Số đơn</option>
               </select>
             </div>
             {report.bestSellers[rank].length ? (
@@ -440,7 +454,11 @@ export default function AdminReports({
                     <span>{product.name}</span>
                     <div>
                       <b>{format(product.revenue, true)}</b>
-                      <small>{format(product.quantity, false)} đã bán</small>
+                      <small>
+                        {rank === "orders"
+                          ? format(product.orders, false) + " đơn"
+                          : format(product.quantity, false) + " đã bán"}
+                      </small>
                     </div>
                   </li>
                 ))}

@@ -13,7 +13,7 @@ export type ProductInformationData = {
   carat?: number;
   ringStyle?: string;
   engravingAllowed?: boolean;
-  isDemo?: boolean;
+  isIllustrative?: boolean;
   imageSource?: string;
 };
 
@@ -29,7 +29,7 @@ const shapeLabels: Readonly<Record<string, string>> = {
 function productDescription(product: ProductInformationData) {
   const description = product.description?.trim();
   const code = product.slug.match(/^trang-suc-(\d{4})$/)?.[1];
-  const imported = code && product.isDemo && storefrontDescriptions[code];
+  const imported = code && product.isIllustrative && storefrontDescriptions[code];
   const boilerplate =
     description?.startsWith(`${product.name}. `) &&
     /Chất liệu\/đá quý chỉ ghi|Thông số thương mại chỉ phục vụ/u.test(
@@ -62,7 +62,7 @@ export default function ProductInformation({
   const specs = [
     ["Loại trang sức", product.category],
     [
-      product.isDemo && product.slug === "trang-suc-0013"
+      product.isIllustrative && product.slug === "trang-suc-0013"
         ? "Chất liệu khóa"
         : "Chất liệu",
       material || "Chưa xác định",
@@ -112,7 +112,7 @@ export default function ProductInformation({
         </dl>
       </div>
       <div className="pd-information-support">
-        {product.isDemo && (
+        {product.isIllustrative && (
           <p>
             Ảnh và thông số thương mại dùng để minh họa.
             {product.imageSource?.startsWith(

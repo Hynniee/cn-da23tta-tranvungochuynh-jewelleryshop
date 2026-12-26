@@ -1,3 +1,5 @@
+import { membership } from "../services/membership.service.js";
+import { myReviews } from "../controllers/reviews.controller.js";
 import * as security from "../controllers/security.controller.js";
 import { limit } from "../middleware/limits.js";
 import {
@@ -38,7 +40,9 @@ r.delete(
 );
 r.post("/register", controller.register);
 r.post("/login", controller.login);
+r.get("/me/membership", auth, membership);
 r.get("/me", auth, controller.getProfile);
+r.get("/me/reviews", auth, myReviews);
 r.patch("/me", auth, controller.updateProfile);
 r.get("/me/addresses", auth, addresses.listAddresses);
 r.post("/me/addresses", auth, requireWritableDatabase, addresses.createAddress);

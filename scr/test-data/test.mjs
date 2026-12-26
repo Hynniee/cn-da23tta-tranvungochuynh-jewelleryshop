@@ -113,7 +113,7 @@ try {
     "/products",
     "/products/not-real",
     "/diamonds",
-    "/recommendations/demo",
+    "/recommendations/public",
   ]) {
     await api(endpoint, { status: 503 });
   }
@@ -136,7 +136,7 @@ try {
   );
   await api("/locations/provinces/invalid/wards", { status: 404 });
 
-  const demo = JSON.parse(
+  const catalog = JSON.parse(
     await fs.readFile(
       path.join(root, "scr/server/src/data/catalog.json"),
       "utf8",
@@ -250,7 +250,7 @@ try {
       salePrice: 18000000,
       stock: 10,
       sizes: ["12"],
-      images: [demo[0].images[0]],
+      images: [catalog[0].images[0]],
     },
     status: 201,
   });
@@ -610,7 +610,7 @@ try {
   const page = await browser.newPage({
     viewport: { width: 1440, height: 1000 },
   });
-  const illustrations = demo.filter((p) => p.image.startsWith("/products/"));
+  const illustrations = catalog.filter((p) => p.image.startsWith("/products/"));
   const assets = await Promise.all(
     illustrations.map((p) => fetch("http://127.0.0.1:5187" + p.image)),
   );
@@ -1208,7 +1208,7 @@ try {
       {
         checks,
         passed: true,
-        scope: "Demo APIs, isolated MongoDB integration and Chrome browser",
+        scope: "Public APIs, isolated MongoDB integration and Chrome browser",
         screenshots: ["shop-desktop.png", "shop-mobile.png"],
       },
       null,

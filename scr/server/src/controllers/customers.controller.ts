@@ -1,3 +1,8 @@
+import {
+  adminOrder,
+  customerSource,
+  withShowcaseOrders,
+} from "../services/admin-showcase.js";
 import type { RequestHandler } from "express";
 import mongoose from "mongoose";
 import User from "../models/User.js";
@@ -21,7 +26,6 @@ export const listCustomers: RequestHandler = async (req, res) => {
     .slice(0, 100);
   const escaped = search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const query = {
-    role: "customer",
     ...(search
       ? {
           $or: ["name", "email", "phone"].map((key) => ({
@@ -30,16 +34,26 @@ export const listCustomers: RequestHandler = async (req, res) => {
         }
       : {}),
   };
-  const [customers, total] = await Promise.all([
-    User.find(query)
-      .select(fields)
-      .sort({ createdAt: -1, _id: -1 })
-      .skip((page - 1) * 20)
-      .limit(20)
-      .lean(),
-    User.countDocuments(query),
+  const include = req.query.includeShowcase === "1";
+  const [result] = await User.aggregate([
+    ...customerSource(include),
+    { $match: query },
+    { $sort: { createdAt: -1, _id: -1 } },
+    {
+      $facet: {
+        customers: [{ $skip: (page - 1) * 20 }, { $limit: 20 }],
+        counts: [{ $count: "total" }],
+      },
+    },
   ]);
+  const customers: {
+    _id: mongoose.Types.ObjectId | string;
+    name: string;
+    email: string;
+  }[] = result.customers;
+  const total = result.counts[0]?.total ?? 0;
   const stats = await Order.aggregate([
+    ...withShowcaseOrders(include),
     { $match: { user: { $in: customers.map((c) => c._id) } } },
     {
       $group: {
@@ -78,23 +92,34 @@ export const listCustomers: RequestHandler = async (req, res) => {
   });
 };
 export const customerDetail: RequestHandler = async (req, res) => {
-  if (!mongoose.isValidObjectId(req.params.id))
+  const include = req.query.includeShowcase === "1";
+  const id = String(req.params.id);
+  const registered = mongoose.isObjectIdOrHexString(id);
+  if (!registered && !(include && /^showcase-user-\d+$/.test(id)))
     return res.status(400).json({ message: "Mã khách hàng không hợp lệ" });
-  const customer = await User.findOne({ _id: req.params.id, role: "customer" })
-    .select(fields)
-    .lean();
+  const [customer] = await User.aggregate([
+    ...customerSource(include),
+    { $match: { _id: registered ? new mongoose.Types.ObjectId(id) : id } },
+  ]);
   if (!customer)
     return res.status(404).json({ message: "Không tìm thấy khách hàng" });
   const [orders, preference] = await Promise.all([
-    Order.find({ user: customer._id })
-      .sort({ createdAt: -1 })
-      .limit(100)
-      .lean(),
-    UserPreference.findOne({ user: customer._id })
-      .select("categories materials styles priceMin priceMax updatedFromEvents")
-      .lean(),
+    Order.aggregate([
+      ...withShowcaseOrders(include),
+      { $match: { user: customer._id } },
+      { $unset: "newsletterVoucher" },
+      { $sort: { createdAt: -1 } },
+      { $limit: 100 },
+    ]),
+    registered
+      ? UserPreference.findOne({ user: customer._id })
+          .select(
+            "categories materials styles priceMin priceMax updatedFromEvents",
+          )
+          .lean()
+      : null,
   ]);
-  res.json({ customer, orders, preference });
+  res.json({ customer, orders: orders.map(adminOrder), preference });
 };
 export const updateCustomer: RequestHandler = async (req: AuthRequest, res) => {
   if (!mongoose.isValidObjectId(req.params.id))

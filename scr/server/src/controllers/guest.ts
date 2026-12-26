@@ -1,3 +1,4 @@
+import { refreshMembership } from "../services/membership.service.js";
 import type { RequestHandler } from "express";
 import { randomInt } from "node:crypto";
 import User from "../models/User.js";
@@ -27,18 +28,18 @@ export const lookup: RequestHandler = async (req, res) => {
       )
       .lean());
   if (!order)
-    return res
-      .status(404)
-      .json({
-        message: "Vui lòng kiểm tra mã đơn và số điện thoại nhận hàng.",
-      });
+    return res.status(404).json({
+      message: "Vui lòng kiểm tra mã đơn và số điện thoại nhận hàng.",
+    });
   res.set("Cache-Control", "no-store").json(order);
 };
 export async function attachOrders(id: string, email: string) {
-  return Order.updateMany(
+  const result = await Order.updateMany(
     { user: null, "customer.email": email },
     { $set: { user: id } },
   );
+  await refreshMembership(id);
+  return result;
 }
 export const claim: RequestHandler = async (req: AuthRequest, res) => {
   const id = req.user!.id;
@@ -67,12 +68,10 @@ export const claim: RequestHandler = async (req: AuthRequest, res) => {
     });
   }
   if (!mailConfigured())
-    return res
-      .status(503)
-      .json({
-        message:
-          "Chưa cấu hình email xác minh. Bạn vẫn có thể tra cứu bằng mã đơn.",
-      });
+    return res.status(503).json({
+      message:
+        "Chưa cấu hình email xác minh. Bạn vẫn có thể tra cứu bằng mã đơn.",
+    });
   const code = String(randomInt(100000, 1000000));
   const sent = await User.updateOne(
     {

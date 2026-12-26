@@ -1,3 +1,4 @@
+import { PageLoading } from "../components/PageState";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
@@ -59,12 +60,7 @@ export default function ThankYou() {
         </Link>
       </section>
     );
-  if (loading)
-    return (
-      <section className="lux-empty" role="status">
-        Đang tải đơn hàng…
-      </section>
-    );
+  if (loading) return <PageLoading embedded label="Đang tải đơn hàng…" />;
   if (!order)
     return (
       <section className="lux-empty">

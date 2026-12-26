@@ -1,0 +1,102 @@
+import assert from "node:assert/strict";
+import { once } from "node:events";
+import mongoose from "mongoose";
+import { MongoMemoryServer } from "mongodb-memory-server";
+process.env.JWT_SECRET = "isolated-more-results-test-secret";
+process.env.GEMINI_API_KEY = "";
+const mongo = await MongoMemoryServer.create({
+  instance: { launchTimeout: 90000 },
+});
+let server;
+try {
+  await mongoose.connect(mongo.getUri());
+  const { default: app } = await import("../server/dist/app.js");
+  const { asksForMore } =
+    await import("../server/dist/services/advisor-message.js");
+  for (const text of [
+    "còn mẫu nào hong",
+    "còn mẫu khác không?",
+    "con mau nao nua ko",
+    "cho t xem thêm vài mẫu",
+    "còn mẫu nào khác nữa hông shop ơi",
+    "mẫu khác đi",
+    "còn nữa khum",
+  ])
+    assert.ok(asksForMore(text), text);
+  for (const text of [
+    "hi",
+    "còn màu nào hong",
+    "còn size nào",
+    "mẫu nào ok hơn",
+    "không cần thêm mẫu",
+  ])
+    assert.ok(!asksForMore(text), text);
+  const products = Array.from({ length: 15 }, (_, i) => ({
+    name: "Nhẫn bạc " + i,
+    slug: "ring-" + i,
+    category: i === 14 ? "Dây chuyền" : "Nhẫn",
+    material: "Bạc 925",
+    price: i === 13 ? 5000000 : 500000 + i,
+    stock: i === 12 ? 0 : 2,
+    visible: i !== 11,
+  }));
+  await mongoose.connection.db.collection("products").insertMany(products);
+  server = app.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  const ask = async (message, conversationId, productSlug) => {
+    const r = await fetch(
+      "http://127.0.0.1:" + server.address().port + "/api/assistant",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          message,
+          conversationId,
+          channel: "chat",
+          productSlug,
+        }),
+      },
+    );
+    const data = await r.json();
+    assert.equal(r.status, 200, JSON.stringify(data));
+    return data;
+  };
+  const first = await ask("tìm nhẫn bạc dưới 1 triệu");
+  const id = first.conversationId;
+  assert.equal(first.products.length, 5);
+  assert.equal((await ask("hi", id)).products.length, 0);
+  // Simulate an active conversation created before the seenIds field existed.
+  await mongoose.connection.db
+    .collection("advisorsessions")
+    .updateOne({ sessionId: id }, { $unset: { seenIds: 1 } });
+  const second = await ask("còn mẫu nào hong", id);
+  const third = await ask("con mau khac nua ko", id);
+  const all = [...first.products, ...second.products, ...third.products];
+  assert.equal(all.length, 11);
+  assert.equal(new Set(all.map((p) => p._id)).size, 11);
+  assert.ok(
+    all.every(
+      (p) =>
+        p.category === "Nhẫn" &&
+        p.price <= 1000000 &&
+        p.stock > 0 &&
+        p.visible !== false,
+    ),
+  );
+  const end = await ask("xem thêm", id);
+  assert.equal(end.products.length, 0);
+  assert.match(end.answer, /gửi hết/);
+  const detail = await ask("còn mẫu nào hong", undefined, "ring-0");
+  assert.equal(detail.products.length, 5);
+  assert.ok(
+    detail.products.every((p) => p.slug !== "ring-0" && p.category === "Nhẫn"),
+  );
+  assert.equal((await ask("còn mẫu nào hong")).products.length, 5);
+  console.log(
+    "PASS chat follow-up, no duplicates, budget, visibility, stock, exhaustion, product page and fresh chat",
+  );
+} finally {
+  server?.close();
+  await mongoose.disconnect();
+  await mongo.stop();
+}

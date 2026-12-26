@@ -25,31 +25,11 @@ import About from "./pages/About";
 import PrivacyPolicy from "./pages/PrivacyPolicy";
 import NewsletterUnsubscribe from "./pages/NewsletterUnsubscribe";
 import { Wishlist } from "./pages/Simple";
-function ErrorPage({ code }: { code: number }) {
-  return (
-    <section className="lux-empty">
-      <h1>
-        {code} ·{" "}
-        {code === 403
-          ? "Bạn không có quyền truy cập"
-          : code === 404
-            ? "Không tìm thấy trang"
-            : "Không thể tải trang"}
-      </h1>
-      <p>
-        {code === 403
-          ? "Vui lòng dùng tài khoản có quyền truy cập."
-          : code === 404
-            ? "Đường dẫn có thể đã thay đổi."
-            : "Vui lòng thử lại sau."}
-      </p>
-      <a className="ui-secondary" href="/">
-        Về trang chủ
-      </a>
-    </section>
-  );
-}
+import { ErrorPage, PageLoading } from "./components/PageState";
 const router = createBrowserRouter([
+  { path: "/403", element: <ErrorPage code={403} /> },
+  { path: "/500", element: <ErrorPage code={500} /> },
+  { path: "*", element: <ErrorPage code={404} /> },
   {
     element: <Layout />,
     errorElement: <ErrorPage code={500} />,
@@ -63,14 +43,14 @@ const router = createBrowserRouter([
         lazy: async () => ({
           Component: (await import("./pages/Journal")).default,
         }),
-        hydrateFallbackElement: <p role="status">Đang tải…</p>,
+        hydrateFallbackElement: <PageLoading />,
       },
       {
         path: "/blog/:id",
         lazy: async () => ({
           Component: (await import("./pages/Journal")).default,
         }),
-        hydrateFallbackElement: <p role="status">Đang tải…</p>,
+        hydrateFallbackElement: <PageLoading />,
       },
       { path: "/track", element: <Tracking /> },
       { path: "/cart", element: <Cart /> },
@@ -88,14 +68,14 @@ const router = createBrowserRouter([
         lazy: async () => ({
           Component: (await import("./pages/Advisor")).default,
         }),
-        hydrateFallbackElement: <p role="status">Đang tải…</p>,
+        hydrateFallbackElement: <PageLoading />,
       },
       {
         path: "/ring-sizer",
         lazy: async () => ({
           Component: (await import("./pages/RingSizer")).default,
         }),
-        hydrateFallbackElement: <p role="status">Đang tải…</p>,
+        hydrateFallbackElement: <PageLoading />,
       },
       { path: "/jewelry-care", element: <JewelryCare /> },
       { path: "/services/bespoke", element: <ServicePage kind="bespoke" /> },
@@ -112,14 +92,14 @@ const router = createBrowserRouter([
         lazy: async () => ({
           Component: (await import("./pages/JewelryQuiz")).default,
         }),
-        hydrateFallbackElement: <p role="status">Đang tải…</p>,
+        hydrateFallbackElement: <PageLoading />,
       },
       {
         path: "/appointments",
         lazy: async () => ({
           Component: (await import("./pages/Appointment")).default,
         }),
-        hydrateFallbackElement: <p role="status">Đang tải…</p>,
+        hydrateFallbackElement: <PageLoading />,
       },
       { path: "/appointments/:code", element: <AppointmentConfirmation /> },
       { path: "/for-you", element: <Recommendations /> },
@@ -128,25 +108,22 @@ const router = createBrowserRouter([
         lazy: async () => ({
           Component: (await import("./pages/DiamondDSS")).default,
         }),
-        hydrateFallbackElement: <p role="status">Đang tải…</p>,
+        hydrateFallbackElement: <PageLoading />,
       },
       {
         path: "/diamond/:id",
         lazy: async () => ({
           Component: (await import("./pages/DiamondDetail")).default,
         }),
-        hydrateFallbackElement: <p role="status">Đang tải…</p>,
+        hydrateFallbackElement: <PageLoading />,
       },
-      { path: "/403", element: <ErrorPage code={403} /> },
-      { path: "/500", element: <ErrorPage code={500} /> },
-      { path: "*", element: <ErrorPage code={404} /> },
     ],
   },
   {
     path: "/admin",
     errorElement: <ErrorPage code={500} />,
     lazy: async () => ({ Component: (await import("./pages/Admin")).default }),
-    hydrateFallbackElement: <p role="status">Đang tải trang quản trị…</p>,
+    hydrateFallbackElement: <PageLoading label="Đang tải trang quản trị…" />,
   },
 ]);
 export default function App() {

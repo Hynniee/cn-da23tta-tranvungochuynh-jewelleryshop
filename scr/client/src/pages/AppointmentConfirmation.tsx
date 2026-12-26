@@ -1,3 +1,4 @@
+import { PageLoading } from "../components/PageState";
 import { CalendarCheck, Check, Mail } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useAppointmentConfirmation } from "../controllers/useAppointmentController";
@@ -9,12 +10,7 @@ import {
 export default function AppointmentConfirmation() {
   const { appointment, loading, sending, error, resend } =
     useAppointmentConfirmation();
-  if (loading)
-    return (
-      <main className="appointment-page appointment-empty" aria-busy="true">
-        <p role="status">Đang tải lịch hẹn…</p>
-      </main>
-    );
+  if (loading) return <PageLoading embedded label="Đang tải lịch hẹn…" />;
   if (!appointment)
     return (
       <main className="appointment-page appointment-empty">

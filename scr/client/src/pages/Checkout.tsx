@@ -1,3 +1,4 @@
+import { PageLoading } from "../components/PageState";
 import { readStoredObject } from "../lib/storage";
 import { credentials, rememberOrder } from "./Tracking";
 import { shippingFee } from "../lib/commerce";
@@ -273,11 +274,7 @@ export default function Checkout() {
   }
 
   if (loadingPayment)
-    return (
-      <section className="lux-empty" role="status">
-        Đang tải thông tin thanh toán...
-      </section>
-    );
+    return <PageLoading embedded label="Đang tải thông tin thanh toán…" />;
   if (orderId && error)
     return (
       <section className="lux-empty">

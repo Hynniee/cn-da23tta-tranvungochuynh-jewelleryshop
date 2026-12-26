@@ -1,4 +1,4 @@
-export const demoDiamonds = [
+export const catalogDiamonds = [
   {
     _id: "dia-1",
     code: "GIA-MIRA-1001",

@@ -21,6 +21,26 @@ const greeting =
 const restart =
   /^(?:bat dau lai(?: tu dau)?|bat dau (?:hoi thoai|tu van) moi|hoi thoai moi|tu van moi|lam lai tu dau|reset|start over|new chat|tu van lai tu dau|doi chu de|quen (?:cac |nhung )?(?:tieu chi|thong tin|nhu cau)(?: cu| truoc do| truoc)?)(?:\s+|$)/;
 
+export function asksForMore(message: string) {
+  // Keep colour and size enquiries on the product-advice path.
+  if (/\bmàu(?:\s|$)/iu.test(message) && !message.toLowerCase().includes("mẫu"))
+    return false;
+  const text = normalizeAdvisorText(message);
+  if (/\b(?:size|kich co|so sanh|khong can them|khong muon xem)\b/.test(text))
+    return false;
+  return (
+    /\b(?:con|co) (?:them )?(?:mau|cai|kieu|mon|san pham|sp|lua chon|thiet ke|vien)(?: nao)?(?: khac| nua| khac nua)?(?: khong| ko| k| hong| hem| hok| hum| hung| khum| nua| nao| khac)\b/.test(
+      text,
+    ) ||
+    /\b(?:them (?:vai |may )?(?:mau|san pham|sp|lua chon)|(?:mau|cai|kieu|mon|san pham|sp|lua chon|goi y|vien) khac|mau nua|xem tiep)\b/.test(
+      text,
+    ) ||
+    /^(?:con (?:gi |cai gi )?nua|(?:cho (?:minh|t|toi|em) )?(?:xem|goi y) them)(?: hong| khong| ko| k| hem| khum| hok| di| nhe| nha| a)*$/.test(
+      text,
+    )
+  );
+}
+
 function isShoppingMessage(text: string) {
   return (
     /\b(?:trang suc|nhan(?! vien| tin)|day chuyen|mat day|bong tai|hoa tai|vong tay|lac tay|lac chan|charm|kim cuong|diamond|jewelry|jewellery|ring|necklace|earrings?|bracelet|bac|vang|bach kim|platinum|ngoc trai|ruby|sapphire|emerald|zircon|da mau|loai da|dinh da|khong da|tron|thach anh|chat lieu|phong cach|toi gian|don gian|co dien|hien dai|cau hon|sinh nhat|ky niem|qua tang|mua qua|tim qua|qua cho|tang qua|hang ngay|ngan sach|budget|carat|4cs|clarity|cut|color|giac cat|tinh khiet|trong so|uu tien|tieu chi|danh gia|re hon|dat hon|cheaper|mau khac|loai khac|cai khac|mau nay|mau do|mau thu|mau dau|mau cuoi|mau so|chi tiet|cai nay|cai do|cai thu|san pham|lua chon|so sanh|them mau|giam|tang len|giu nguyen|bo gioi han)\b/.test(
@@ -37,14 +57,20 @@ function isShoppingMessage(text: string) {
 export function classifyAdvisorMessage(message: string): {
   kind: "continue" | "restart" | "unrelated";
   hasRequest: boolean;
+  greetingOnly: boolean;
 } {
   let text = normalizeAdvisorText(message);
   let startsFresh = false;
+  let greeted = false;
+  let restarted = false;
   // Consume repeated salutations, optional names and explicit restart commands.
   for (let count = 0; count < 5; count++) {
-    const prefix = text.match(greeting) || text.match(restart);
+    const salutation = text.match(greeting);
+    const prefix = salutation || text.match(restart);
     if (!prefix) break;
     startsFresh = true;
+    if (salutation) greeted = true;
+    else restarted = true;
     text = text
       .slice(prefix[0].length)
       .replace(
@@ -53,10 +79,12 @@ export function classifyAdvisorMessage(message: string): {
       )
       .trim();
   }
-  const hasRequest = isShoppingMessage(text);
+  const hasRequest = isShoppingMessage(text) || asksForMore(message);
   return {
     kind: startsFresh ? "restart" : hasRequest ? "continue" : "unrelated",
     hasRequest,
+    greetingOnly:
+      greeted && !restarted && /^(?:a|nha|nhe|ne|nhe shop)?$/.test(text),
   };
 }
 

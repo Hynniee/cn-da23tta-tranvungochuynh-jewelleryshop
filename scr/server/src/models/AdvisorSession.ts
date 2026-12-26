@@ -5,6 +5,8 @@ const schema = new mongoose.Schema(
     user: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
     mode: { type: String, enum: ["advisor", "diamond"], default: "advisor" },
     intent: { type: mongoose.Schema.Types.Mixed, default: {} },
+    seenIds: { type: [String], default: [] },
+    lastResults: { type: [mongoose.Schema.Types.Mixed], default: [] },
     turns: { type: [{ role: String, text: String }], default: [] },
     expiresAt: { type: Date, required: true, index: { expires: 0 } },
   },

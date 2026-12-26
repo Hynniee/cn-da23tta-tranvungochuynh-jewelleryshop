@@ -63,7 +63,7 @@ npm run build
 npm test
 npm run format:check
 npm audit
-python scr/ml/evaluate_demo.py
+python scr/ml/evaluate_interactions.py
 ```
 
 Test Node chạy demo và MongoDB tạm trên cổng 5107, Vite trên 5187, Chrome headless. Test không dùng database thật trong `.env`; database tạm được dọn khi kết thúc. Lần đầu cần tải MongoDB binary. Có thể dùng `TEST_BROWSER_CHANNEL=msedge` nếu máy dùng Edge.

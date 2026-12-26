@@ -1,3 +1,4 @@
+import { ErrorPage, PageLoading } from "../components/PageState";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { request } from "../lib/api";
@@ -63,26 +64,26 @@ export default function Journal() {
   const cover = (s: Story) => "/editorial/" + (s.cover || "atelier") + ".jpg";
   if (id) {
     const post = all.find((x) => x._id === id);
+    if (!post)
+      return loading ? (
+        <PageLoading embedded label="Đang tải bài viết…" />
+      ) : (
+        <ErrorPage embedded subject="bài viết" code={error ? 500 : 404} />
+      );
     return (
       <main className="journal-story">
         <Link to="/blog">← Nhật ký MIRA</Link>
-        {post ? (
-          <article>
-            <p className="page-kicker">{post.topic || "Nhật ký"}</p>
-            <h1>{post.title}</h1>
-            <Image src={cover(post)} alt="" />
-            {post.body.split(/\n+/).map((part, i) => (
-              <p key={i}>{part}</p>
-            ))}
-            <Link className="ui-primary" to={post.to || "/products"}>
-              {post.action || "Khám phá trang sức"} <ArrowRight size={15} />
-            </Link>
-          </article>
-        ) : (
-          <h1>
-            {loading ? "Đang tải…" : error || "404 · Không tìm thấy bài viết"}
-          </h1>
-        )}
+        <article>
+          <p className="page-kicker">{post.topic || "Nhật ký"}</p>
+          <h1>{post.title}</h1>
+          <Image src={cover(post)} alt="" />
+          {post.body.split(/\n+/).map((part, i) => (
+            <p key={i}>{part}</p>
+          ))}
+          <Link className="ui-primary" to={post.to || "/products"}>
+            {post.action || "Khám phá trang sức"} <ArrowRight size={15} />
+          </Link>
+        </article>
       </main>
     );
   }

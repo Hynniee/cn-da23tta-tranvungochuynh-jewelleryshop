@@ -1,3 +1,4 @@
+import Order from "../models/Order.js";
 import type { RequestHandler } from "express";
 import Promotion from "../models/Promotion.js";
 import Product from "../models/Product.js";
@@ -10,13 +11,14 @@ import { audit } from "../services/audit.service.js";
 import type { AuthRequest } from "../middleware/auth.js";
 import { deliverPromotionNewsletters } from "../services/promotion-newsletter.service.js";
 
-export const available: RequestHandler = async (_, res) => {
+export const available: RequestHandler = async (req: AuthRequest, res) => {
   const now = new Date();
   const rows = await Promotion.find({
     type: "voucher",
     discoverable: true,
     active: true,
     newsletterSubscriber: { $exists: false },
+    membershipUser: { $exists: false },
     startsAt: { $lte: now },
     endsAt: { $gt: now },
   })
@@ -24,11 +26,32 @@ export const available: RequestHandler = async (_, res) => {
     .sort({ minSubtotal: 1, endsAt: 1 })
     .limit(30)
     .lean();
+  res.set("Cache-Control", "private, no-store");
+  if (req.user?.role === "customer") {
+    const used = await Order.distinct("newsletterVoucher", {
+      user: req.user.id,
+      newsletterVoucher: { $exists: true },
+    });
+    const own = await Promotion.find({
+      membershipUser: req.user.id,
+      active: true,
+      startsAt: { $lte: now },
+      endsAt: { $gt: now },
+    })
+      .select(
+        "code name value discountType minSubtotal maxDiscount tiers endsAt",
+      )
+      .lean();
+    rows.unshift(...own.filter((v) => !used.includes(String(v._id))));
+  }
   res.json(rows);
 };
 export const list: RequestHandler = async (_req, res) =>
   res.json(
-    await Promotion.find({ newsletterSubscriber: { $exists: false } })
+    await Promotion.find({
+      newsletterSubscriber: { $exists: false },
+      membershipUser: { $exists: false },
+    })
       .sort({ createdAt: -1 })
       .lean(),
   );
@@ -64,6 +87,7 @@ export const update: RequestHandler = async (req: AuthRequest, res) => {
   const before = await Promotion.findOne({
     _id: req.params.id,
     newsletterSubscriber: { $exists: false },
+    membershipUser: { $exists: false },
   }).lean();
   if (!before)
     return res.status(404).json({ message: "Không tìm thấy chương trình" });
@@ -98,6 +122,7 @@ export const toggle: RequestHandler = async (req: AuthRequest, res) => {
   const before = await Promotion.findOne({
     _id: req.params.id,
     newsletterSubscriber: { $exists: false },
+    membershipUser: { $exists: false },
   }).lean();
   if (!before)
     return res.status(404).json({ message: "Không tìm thấy chương trình" });
@@ -125,5 +150,13 @@ export const toggle: RequestHandler = async (req: AuthRequest, res) => {
   res.json(value);
   if (value?.active) void deliverPromotionNewsletters();
 };
-export const quote: RequestHandler = async (req, res) =>
-  res.json(await quoteOrder(req.body.items, req.body.voucherCode));
+export const quote: RequestHandler = async (req: AuthRequest, res) =>
+  res.json(
+    await quoteOrder(
+      req.body.items,
+      req.body.voucherCode,
+      new Date(),
+      "primaryPreferred",
+      req.user?.id,
+    ),
+  );

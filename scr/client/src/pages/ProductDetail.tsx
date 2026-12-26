@@ -1,3 +1,4 @@
+import { ErrorPage, PageLoading } from "../components/PageState";
 import { selectedStock } from "../lib/inventory";
 import ProductReviews from "../components/ProductReviews";
 import Image from "../components/Image";
@@ -35,7 +36,7 @@ export default function ProductDetail() {
   const navigate = useNavigate();
   const [product, setProduct] = useState<Product | null>(null);
   const [related, setRelated] = useState<Product[]>([]);
-  const [error, setError] = useState("");
+  const [error, setError] = useState<404 | 500>();
   const [activeImage, setActiveImage] = useState(0);
   const [quantity, setQuantity] = useState(1);
   const [size, setSize] = useState("");
@@ -58,7 +59,7 @@ export default function ProductDetail() {
   useEffect(() => {
     let active = true;
     setProduct(null);
-    setError("");
+    setError(undefined);
     setEngraving("");
     setQuantity(1);
     setSizeError("");
@@ -82,16 +83,12 @@ export default function ProductDetail() {
     request(`/products/${encodeURIComponent(slug || "")}`)
       .then((data: Product) => {
         show(data);
-        if (!data._id.startsWith("demo-"))
+        if (/^[a-f0-9]{24}$/i.test(data._id))
           trackBehavior("VIEW", { product: data._id });
       })
       .catch((error) => {
         if (!active) return;
-        setError(
-          error.status === 404
-            ? "404 · Không tìm thấy sản phẩm"
-            : "Không tải được sản phẩm. Vui lòng thử lại",
-        );
+        setError(error.status === 404 ? 404 : 500);
       });
     request("/products")
       .then((data) => {
@@ -104,19 +101,8 @@ export default function ProductDetail() {
       active = false;
     };
   }, [slug]);
-  if (error)
-    return (
-      <section className="lux-empty" role="alert">
-        <h2>{error}</h2>
-        <Link to="/shop">Về bộ sưu tập</Link>
-      </section>
-    );
-  if (!product)
-    return (
-      <div className="pd-loading" role="status">
-        Đang tải sản phẩm...
-      </div>
-    );
+  if (error) return <ErrorPage code={error} subject="sản phẩm" embedded />;
+  if (!product) return <PageLoading embedded label="Đang tải sản phẩm…" />;
   const images = product.images?.length ? product.images : ["/placeholder.svg"];
   const sizes = productSizes(product);
   const price = product.salePrice ?? product.price;
@@ -488,7 +474,16 @@ function ProductGallery({
 }) {
   return (
     <div className="pd-gallery">
-      <div className="pd-main-image">
+      <div
+        className="pd-main-image"
+        onMouseMove={(event) => {
+          const frame = event.currentTarget;
+          const rect = frame.getBoundingClientRect();
+          const x = ((event.clientX - rect.left) / rect.width) * 100;
+          const y = ((event.clientY - rect.top) / rect.height) * 100;
+          frame.style.setProperty("--zoom-origin", `${x}% ${y}%`);
+        }}
+      >
         <div className="pd-badges">
           <span>MIRA JEWELRY</span>
           <span>MIRA COLLECTION</span>

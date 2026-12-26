@@ -1,0 +1,304 @@
+.mira-state,
+.mira-wait {
+  --metal: #956728;
+  --serif: "Noto Serif", Georgia, serif;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  min-height: 100svh;
+  color: #34251c;
+  background: radial-gradient(
+    ellipse at 52% 40%,
+    #fffdf9 2%,
+    #fcf8ef 54%,
+    #f1e4d2 100%
+  );
+  text-align: center;
+  overflow: hidden;
+  box-sizing: border-box;
+  padding: 32px 22px;
+}
+.mira-state {
+  justify-content: space-between;
+  gap: 32px;
+}
+.mira-state::before,
+.mira-state::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  border: 1px solid #b3884244;
+  border-radius: 50%;
+  width: 88vw;
+  height: 120vh;
+  transform: rotate(-34deg);
+  box-shadow:
+    0 0 0 19px #fff7,
+    0 0 0 20px #b3884224,
+    0 0 0 54px #fff3,
+    0 0 0 55px #b3884224;
+}
+.mira-state::before {
+  right: 76%;
+  top: -66%;
+}
+.mira-state::after {
+  left: 76%;
+  bottom: -66%;
+}
+.mira-state.is-embedded,
+.mira-wait.is-embedded {
+  min-height: 66svh;
+}
+.mira-state.is-embedded {
+  justify-content: center;
+  padding-block: 52px;
+}
+.mira-state .state-brand,
+.mira-wait b {
+  display: block;
+  font: 400 32px/1.1 var(--serif);
+  letter-spacing: 0.21em;
+  text-indent: 0.21em;
+  color: #37271b;
+  text-decoration: none;
+}
+.state-brand small {
+  display: block;
+  font:
+    500 9px/1.5 "Be Vietnam Pro",
+    sans-serif;
+  letter-spacing: 0.43em;
+  text-indent: 0.43em;
+  margin-top: 5px;
+}
+.state-center {
+  width: 100%;
+  max-width: 740px;
+}
+.state-code {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font: 400 clamp(110px, min(17vw, 23vh), 218px)/1 var(--serif);
+  color: #543c27;
+  margin: 0 auto 28px;
+  position: relative;
+}
+.state-code > span {
+  font: inherit;
+  letter-spacing: -0.05em;
+}
+.state-code > span:last-child {
+  padding-right: 0.05em;
+}
+.state-gem {
+  width: 1.08em;
+  position: relative;
+  margin: -0.28em 0.025em 0;
+}
+.state-gem img {
+  width: 100%;
+  display: block;
+  height: auto;
+}
+.state-gem svg {
+  position: absolute;
+  width: 0.24em;
+  height: 0.24em;
+  left: 50%;
+  top: 57%;
+  transform: translate(-50%, -50%);
+  color: var(--metal);
+}
+.state-code::before,
+.state-code::after {
+  content: "";
+  position: absolute;
+  width: 0.15em;
+  height: 0.2em;
+  background: #c49c5c;
+  clip-path: polygon(
+    50% 0,
+    60% 39%,
+    100% 50%,
+    60% 61%,
+    50% 100%,
+    40% 61%,
+    0 50%,
+    40% 39%
+  );
+}
+.state-code::before {
+  top: 3%;
+  left: calc(50% - 1.24em);
+}
+.state-code::after {
+  right: calc(50% - 1.3em);
+  bottom: 8%;
+  scale: 0.72;
+}
+#root .mira-state h1 {
+  color: #30231c;
+  font: 400 clamp(28px, 3.5vw, 46px)/1.32 var(--serif);
+  letter-spacing: -0.035em;
+  margin: 0;
+  text-wrap: balance;
+}
+.state-sr {
+  position: absolute;
+  clip-path: inset(50%);
+  height: 1px;
+  width: 1px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+#root .mira-state p {
+  max-width: 475px;
+  color: #75695f;
+  font:
+    400 15px/1.8 "Be Vietnam Pro",
+    sans-serif;
+  margin: 15px auto 0;
+  text-wrap: balance;
+}
+.state-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin-top: 32px;
+  flex-wrap: wrap;
+}
+.mira-state .state-actions > * {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 50px;
+  padding: 0 23px;
+  border-radius: 4px;
+  border: 1px solid #bca684;
+  font:
+    500 14px/1.4 "Be Vietnam Pro",
+    sans-serif;
+  color: #493524;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background 0.2s,
+    color 0.2s;
+}
+.mira-state .state-actions > :first-child {
+  background: #30251f;
+  border-color: #30251f;
+  color: #fff9ee;
+}
+.mira-state .state-actions > :hover {
+  color: white;
+  background: #865c27;
+  border-color: #865c27;
+}
+.mira-state .state-support {
+  font-size: 13px;
+  color: #705839;
+  text-underline-offset: 5px;
+  text-decoration: underline;
+  text-decoration-color: #b99b74;
+}
+.mira-wait:not(.is-embedded) {
+  position: fixed;
+  inset: 0;
+  z-index: 4000;
+}
+.mira-wait img {
+  display: block;
+  width: 100px;
+  height: auto;
+  margin-bottom: 18px;
+  animation: mira-float 2.4s ease-in-out infinite;
+}
+.mira-wait span {
+  margin: 14px 0 20px;
+  color: #74634f;
+  font:
+    400 14px/1.6 "Be Vietnam Pro",
+    sans-serif;
+}
+.mira-wait i {
+  display: block;
+  width: 148px;
+  height: 2px;
+  background: #e5d8c2;
+  overflow: hidden;
+}
+.mira-wait i::after {
+  content: "";
+  display: block;
+  width: 50%;
+  height: 100%;
+  background: linear-gradient(90deg, #ba8a41, #f7d88e, #926129);
+  animation: mira-travel 1.45s ease-in-out infinite alternate;
+}
+@keyframes mira-float {
+  50% {
+    transform: translateY(-7px) rotate(6deg);
+  }
+}
+@keyframes mira-travel {
+  to {
+    transform: translateX(100%);
+  }
+}
+@media (max-width: 540px) {
+  .mira-state {
+    padding-block: 25px;
+    gap: 30px;
+  }
+  .state-code {
+    font-size: clamp(86px, 28vw, 125px);
+    margin-bottom: 23px;
+  }
+  #root .mira-state h1 {
+    text-wrap: balance;
+  }
+  .state-actions {
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 25px;
+  }
+  .mira-state .state-actions > * {
+    width: min(100%, 270px);
+  }
+  #root .mira-state p {
+    font-size: 14px;
+    max-width: 330px;
+  }
+  .mira-state::before,
+  .mira-state::after {
+    width: 100vw;
+    height: 100vw;
+    opacity: 0.68;
+  }
+  .mira-state::before {
+    right: 78%;
+    top: -72vw;
+  }
+  .mira-state::after {
+    left: 78%;
+    bottom: -72vw;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mira-wait img,
+  .mira-wait i::after {
+    animation: none;
+  }
+  .mira-wait i::after {
+    width: 100%;
+  }
+}

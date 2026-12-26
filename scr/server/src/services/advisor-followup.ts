@@ -1,0 +1,137 @@
+import { fold } from "./catalog-search.js";
+
+type Rate = { rate: number; date: string };
+let cached: { value: Promise<Rate | undefined>; until: number } | undefined;
+
+function exchangeRate() {
+  if (cached && cached.until > Date.now()) return cached.value;
+  const value = fetch("https://api.frankfurter.dev/v2/rate/USD/VND", {
+    signal: AbortSignal.timeout(3500),
+  })
+    .then(async (response) => {
+      if (!response.ok) return;
+      const data = await response.json();
+      if (
+        data.base === "USD" &&
+        data.quote === "VND" &&
+        Number.isFinite(data.rate) &&
+        data.rate > 0 &&
+        /^\d{4}-\d{2}-\d{2}$/.test(data.date)
+      )
+        return { rate: data.rate, date: data.date } as Rate;
+    })
+    .catch(() => undefined);
+  cached = { value, until: Date.now() + 3600000 };
+  void value.then((rate) => {
+    if (!rate && cached?.value === value) cached.until = Date.now() + 60000;
+  });
+  return value;
+}
+
+export async function dollarAmount(message: string) {
+  const pattern =
+    /(?:\$|\busd\s*)\s*(\d+(?:[.,]\d+)?)|(\d+(?:[.,]\d+)?)\s*(?:usd|đô(?: la)?(?: mỹ)?|do la|dollars?|\$)(?![\p{L}\d])/giu;
+  const matches = [...message.matchAll(pattern)];
+  if (!matches.length) return;
+  const amounts = matches.map((m) =>
+    Number((m[1] || m[2]).replace(/[.,](?=\d{3}$)/, "").replace(",", ".")),
+  );
+  const text = fold(message.replace(pattern, " MONEY "));
+  const conversion =
+    /\b(bao nhieu (tien viet|dong|vnd|tien vn)|quy doi|sang vnd|doi ra|bang may|bang bao nhieu|ty gia)\b/.test(
+      text,
+    );
+  const amountOnly =
+    /^(?:gia |tam |khoang |duoi |cho |con |the |thu |ngan sach |toi da )*money( (di|thoi|nhe|nha|thi sao|dc ko|duoc khong|a|ha))*$/.test(
+      text,
+    );
+  const budget =
+    amountOnly ||
+    /\b(tim|ngan sach|muc gia|gia money|duoi|toi da|goi y|mua|nhan|bong tai|day chuyen|trang suc|co mau|tam money|khoang money)\b/.test(
+      text,
+    );
+  const fx = await exchangeRate();
+  const vnd = fx && amounts.map((amount) => Math.round(amount * fx.rate));
+  if (!fx || !vnd?.every((n) => Number.isSafeInteger(n) && n > 0))
+    return {
+      conversion,
+      budget,
+      note: "Mình chưa quy đổi được số tiền này. Bạn cho mình mức tiền bằng đồng Việt Nam nhé?",
+    };
+  const note =
+    amounts
+      .map(
+        (n, i) =>
+          `${n.toLocaleString("vi-VN")} USD ≈ ${vnd[i].toLocaleString("vi-VN")} ₫`,
+      )
+      .join(", ") +
+    ` (tỷ giá tham khảo ngày ${fx.date.split("-").reverse().join("/")}).`;
+  return {
+    conversion,
+    budget,
+    note,
+    amountOnly,
+    budgetMax: Math.max(...vnd),
+    budgetMin: vnd.length > 1 ? Math.min(...vnd) : undefined,
+  };
+}
+
+export function resultSummary(p: any) {
+  return {
+    name: p.name || p.code,
+    priceVND: p.salePrice ?? p.price,
+    category: p.category,
+    material: p.material,
+    stone: p.stone,
+    style: p.style,
+    occasion: p.occasion,
+    rating: p.rating || undefined,
+    carat: p.carat,
+    color: p.color,
+    clarity: p.clarity,
+    cut: p.cut,
+    score: p.score,
+    description: p.description?.slice(0, 300),
+    availableSizes: p.inventoryEstimated
+      ? undefined
+      : p.sizeStocks?.filter((s: any) => s.stock > 0).map((s: any) => s.size),
+  };
+}
+
+export function compareResults(
+  items: ReturnType<typeof resultSummary>[],
+  message: string,
+) {
+  if (items.length < 2)
+    return "Bạn muốn so sánh hai mẫu nào? Gửi mình tên hoặc đường dẫn của hai mẫu nhé.";
+  const money = (value: number) => value.toLocaleString("vi-VN") + " ₫";
+  const cheapest = items.reduce((a, b) => (a.priceVND <= b.priceVND ? a : b));
+  const best = /\b(re|tiet kiem|gia thap)\b/.test(fold(message))
+    ? cheapest
+    : items[0];
+  const other = best === cheapest ? items.find((p) => p !== best)! : cheapest;
+  const gap = Math.abs(best.priceVND - other.priceVND);
+  const describe = (p: typeof best) =>
+    [
+      p.name,
+      money(p.priceVND),
+      p.material,
+      p.stone,
+      p.style,
+      p.carat && p.carat + " ct",
+      p.clarity,
+      p.cut,
+    ]
+      .filter(Boolean)
+      .join(" · ");
+  const reason =
+    best === cheapest
+      ? "có giá thấp nhất trong nhóm"
+      : "được xếp đầu theo tiêu chí bạn đã chọn";
+  return (
+    `Mình nghiêng về ${best.name} vì mẫu này ${reason}.\n${describe(best)}\n${describe(other)}\n` +
+    (gap
+      ? `Chọn ${cheapest.name} sẽ tiết kiệm ${money(gap)} so với mẫu còn lại.`
+      : "Hai mẫu cùng giá, bạn có thể chọn theo thiết kế mình thích.")
+  );
+}

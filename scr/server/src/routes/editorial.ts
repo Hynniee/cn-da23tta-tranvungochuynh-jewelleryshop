@@ -1,3 +1,4 @@
+import { storage } from "../showcase-storage.js";
 import { Router } from "express";
 import mongoose from "mongoose";
 import Review from "../models/Review.js";
@@ -122,16 +123,78 @@ router.get("/reviews", async (req, res) => {
     1,
     Math.min(100000, Number.parseInt(String(req.query.page)) || 1),
   );
-  const rows = await Review.find()
+  const query = Review.aggregate();
+  if (req.query.includeShowcase === "1")
+    query.append({
+      $unionWith: {
+        coll: storage.reviews,
+        pipeline: [
+          { $match: { [storage.flag]: true } },
+          {
+            $lookup: {
+              from: storage.profiles,
+              localField: "user",
+              foreignField: "_id",
+              as: "profiles",
+            },
+          },
+          { $set: { profile: { $first: "$profiles" } } },
+          { $set: { user: { $ifNull: ["$profile.accountId", "$user"] } } },
+        ],
+      },
+    });
+  const rows = await query
     .sort({ createdAt: -1, _id: -1 })
     .skip((page - 1) * 20)
     .limit(21)
-    .populate("product", "name")
-    .populate("user", "name")
-    .lean();
+    .append(
+      {
+        $lookup: {
+          from: "products",
+          localField: "product",
+          foreignField: "_id",
+          as: "products",
+        },
+      },
+      {
+        $lookup: {
+          from: "users",
+          localField: "user",
+          foreignField: "_id",
+          as: "authors",
+        },
+      },
+      {
+        $project: {
+          comment: 1,
+          rating: 1,
+          createdAt: 1,
+          hidden: 1,
+          isTest: "$" + storage.flag,
+          product: { name: { $first: "$products.name" } },
+          user: {
+            name: { $ifNull: [{ $first: "$authors.name" }, "$profile.name"] },
+          },
+        },
+      },
+    );
   res.json({ rows: rows.slice(0, 20), more: rows.length > 20 });
 });
 router.patch("/reviews/:id", requireWritableDatabase, async (req, res) => {
+  if (
+    typeof req.body.hidden === "boolean" &&
+    typeof req.params.id === "string" &&
+    /^showcase-review-[a-f0-9]{24}$/i.test(req.params.id)
+  ) {
+    const result = await mongoose.connection
+      .collection<{ _id: string; hidden?: boolean }>(storage.reviews)
+      .updateOne(
+        { _id: req.params.id, [storage.flag]: true },
+        { $set: { hidden: req.body.hidden } },
+      );
+    if (!result.matchedCount) return res.sendStatus(404);
+    return res.json({ _id: req.params.id, hidden: req.body.hidden });
+  }
   if (
     typeof req.body.hidden !== "boolean" ||
     !mongoose.isObjectIdOrHexString(req.params.id)

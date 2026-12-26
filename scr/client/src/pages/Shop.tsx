@@ -29,6 +29,7 @@ export default function Shop({
   );
   const [products, setProducts] = useState<Product[]>([]);
   const [sales, setSales] = useState<Record<string, number>>({});
+  const [hasShowcaseSales, setHasShowcaseSales] = useState(false);
   const [salesLoading, setSalesLoading] = useState(true);
   const [salesError, setSalesError] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -42,7 +43,7 @@ export default function Shop({
   const group = params.get("group");
   const groupLabel =
     group === "featured"
-      ? "Thiết kế nổi bật"
+      ? "Sản phẩm nổi bật"
       : group === "bestSeller"
         ? "Best seller"
         : group === "hotDeal"
@@ -117,15 +118,24 @@ export default function Shop({
     setSalesError(false);
     request("/products/home-highlights", { signal: controller.signal })
       .then((data) => {
-        if (active)
-          setSales(
-            Object.fromEntries(
-              data.sales.map((sale: { product: string; quantity: number }) => [
-                sale.product,
-                sale.quantity,
-              ]),
+        if (!active) return;
+        setHasShowcaseSales(
+          data.sales.some(
+            (sale: { showcaseOrders: number }) => sale.showcaseOrders > 0,
+          ),
+        );
+        setSales(
+          Object.fromEntries(
+            data.sales.map(
+              (sale: {
+                product: string;
+                orders: number;
+                quantity: number;
+                showcaseOrders: number;
+              }) => [sale.product, sale.orders ?? sale.quantity],
             ),
-          );
+          ),
+        );
       })
       .catch(() => {
         if (active) {
@@ -175,7 +185,7 @@ export default function Shop({
       (p) =>
         (!groupLabel ||
           (group === "featured"
-            ? p.featured
+            ? true
             : group === "bestSeller"
               ? (sales[p._id] || 0) > 0
               : p.salePrice != null && p.salePrice < p.price)) &&
@@ -206,7 +216,14 @@ export default function Shop({
           ? price(b) - price(a)
           : sort === "name"
             ? a.name.localeCompare(b.name, "vi")
-            : (sales[b._id] || 0) - (sales[a._id] || 0) || price(a) - price(b),
+            : group === "bestSeller"
+              ? (sales[b._id] || 0) - (sales[a._id] || 0) ||
+                Object.keys(sales).indexOf(a._id) -
+                  Object.keys(sales).indexOf(b._id)
+              : group === "hotDeal"
+                ? price(a) / a.price - price(b) / b.price
+                : Number(!!b.featured) - Number(!!a.featured) ||
+                  price(a) - price(b),
     );
   }, [products, sales, category, params.toString(), maxPrice, search, sort]);
   const pages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
@@ -257,7 +274,13 @@ export default function Shop({
           }
           alt=""
         />
-        <span>{allProducts ? "SẢN PHẨM MIRA" : "BỘ SƯU TẬP MIRA"}</span>
+        <span>
+          {group === "bestSeller" && hasShowcaseSales
+            ? "BẢNG XẾP HẠNG MINH HỌA"
+            : allProducts
+              ? "SẢN PHẨM MIRA"
+              : "BỘ SƯU TẬP MIRA"}
+        </span>
         <h1>
           {groupLabel
             ? groupLabel
@@ -269,16 +292,18 @@ export default function Shop({
                   collectionLabels[collection] ||
                   "Bộ sưu tập trang sức MIRA"}
         </h1>
-        <p>
-          {groupLabel
-            ? `Khám phá tất cả sản phẩm ${groupLabel} được MIRA chọn lọc`
-            : offersOnly
-              ? "Khám phá các sản phẩm đang có giá ưu đãi tại MIRA. Giá hiển thị theo chương trình hiện hành của từng sản phẩm"
-              : allProducts
-                ? "Khám phá toàn bộ nhẫn, dây chuyền, bông tai, vòng tay, lắc chân, charm và bộ trang sức MIRA"
-                : collectionInfo?.description ||
-                  "Chọn thiết kế theo danh mục, chất liệu và ngân sách của bạn"}
-        </p>
+        {group !== "bestSeller" && (
+          <p>
+            {groupLabel
+              ? `Khám phá tất cả sản phẩm ${groupLabel} được MIRA chọn lọc`
+              : offersOnly
+                ? "Khám phá các sản phẩm đang có giá ưu đãi tại MIRA. Giá hiển thị theo chương trình hiện hành của từng sản phẩm"
+                : allProducts
+                  ? "Khám phá toàn bộ nhẫn, dây chuyền, bông tai, vòng tay, lắc chân, charm và bộ trang sức MIRA"
+                  : collectionInfo?.description ||
+                    "Chọn thiết kế theo danh mục, chất liệu và ngân sách của bạn"}
+          </p>
+        )}
         <div>
           <b>{filtered.length}</b>
           <small>SẢN PHẨM</small>
