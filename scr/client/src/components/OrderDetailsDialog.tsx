@@ -122,11 +122,6 @@ export default function OrderDetailsDialog({
         {paid && !cancelled ? <CheckCircle2 size={20} /> : <Clock3 size={20} />}
         <div>
           <strong>{paymentLabel}</strong>
-          {waiting && !needsReview && (
-            <Link className="ui-secondary" to={"/checkout?order=" + order._id}>
-              Mở lại mã QR
-            </Link>
-          )}
           {waiting && (
             <p>
               {transferSubmitted
@@ -144,6 +139,11 @@ export default function OrderDetailsDialog({
             />
           )}
         </div>
+        {waiting && !needsReview && (
+          <Link className="ui-secondary" to={"/checkout?order=" + order._id}>
+            Mở lại mã QR
+          </Link>
+        )}
       </div>
       {error && waiting && (
         <div className="form-error" role="alert">

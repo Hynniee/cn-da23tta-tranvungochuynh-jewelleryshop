@@ -466,6 +466,15 @@ function ProductGallery({
 }) {
   return (
     <div className="pd-gallery">
+      <nav aria-label="Đường dẫn sản phẩm" className="product-breadcrumb">
+        <Link to="/shop">Bộ sưu tập</Link>
+        <span>/</span>
+        <Link to={`/shop?category=${encodeURIComponent(category || "")}`}>
+          {category}
+        </Link>
+        <span>/</span>
+        <span>{name}</span>
+      </nav>
       <div
         className="pd-main-image"
         onMouseMove={(event) => {
@@ -476,15 +485,6 @@ function ProductGallery({
           frame.style.setProperty("--zoom-origin", `${x}% ${y}%`);
         }}
       >
-        <nav aria-label="Đường dẫn sản phẩm" className="product-breadcrumb">
-          <Link to="/shop">Bộ sưu tập</Link>
-          <span>/</span>
-          <Link to={`/shop?category=${encodeURIComponent(category || "")}`}>
-            {category}
-          </Link>
-          <span>/</span>
-          <span>{name}</span>
-        </nav>
         <Image src={images[activeImage]} alt={name} />
         <span className="pd-360">ẢNH MINH HỌA SẢN PHẨM</span>
       </div>

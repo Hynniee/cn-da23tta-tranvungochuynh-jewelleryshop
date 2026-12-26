@@ -805,21 +805,24 @@ try {
   await expect(wardSelect).toBeDisabled();
   await provinceSelect.fill("ho chi");
   await provinceSelect.press("Enter");
-  await wardSelect.selectOption("25747");
+  await wardSelect.fill("thu dau mot");
+  await wardSelect.press("Enter");
+  await expect(wardSelect).toHaveValue("Phường Thủ Dầu Một");
   await provinceSelect.fill("ha noi");
   await provinceSelect.press("Enter");
   await expect(wardSelect).toHaveValue("");
-  await expect(wardSelect.locator('option[value="00004"]')).toHaveCount(1);
-  await expect(wardSelect.locator('option[value="25747"]')).toHaveCount(0);
+  await wardSelect.click();
+  await expect(page.locator('[role="option"][id$="-00004"]')).toHaveCount(1);
+  await expect(page.locator('[role="option"][id$="-25747"]')).toHaveCount(0);
+  await wardSelect.press("Escape");
   check(
     true,
     "changing province resets ward and loads matching post-merger wards",
   );
   await page.getByLabel("Tỉnh / thành phố", { exact: true }).fill("ho chi");
     await page.getByRole("option", {name:/Hồ Chí Minh/}).click();
-  await page
-    .getByLabel("Phường / xã / đặc khu", { exact: true })
-    .selectOption(customer.wardCode);
+  await page.getByLabel("Phường / xã / đặc khu", { exact: true }).fill("thu dau mot");
+  await page.getByRole("option", { name: "Phường Thủ Dầu Một", exact: true }).click();
   await page
     .getByLabel("Địa chỉ cụ thể", { exact: true })
     .fill(customer.addressLine);
@@ -892,9 +895,8 @@ try {
     .fill(customer.email);
   await page.getByLabel("Tỉnh / thành phố", { exact: true }).fill("ho chi");
     await page.getByRole("option", {name:/Hồ Chí Minh/}).click();
-  await page
-    .getByLabel("Phường / xã / đặc khu", { exact: true })
-    .selectOption(customer.wardCode);
+  await page.getByLabel("Phường / xã / đặc khu", { exact: true }).fill("thu dau mot");
+  await page.getByRole("option", { name: "Phường Thủ Dầu Một", exact: true }).click();
   await page
     .getByLabel("Địa chỉ cụ thể", { exact: true })
     .fill(customer.addressLine);

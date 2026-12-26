@@ -303,9 +303,8 @@ try {
       .fill("0901234567");
     await page.getByLabel("Tỉnh / thành phố", { exact: true }).fill("ho chi");
     await page.getByRole("option", {name:/Hồ Chí Minh/}).click();
-    await page
-      .getByLabel("Phường / xã / đặc khu", { exact: true })
-      .selectOption("25747");
+    await page.getByLabel("Phường / xã / đặc khu", { exact: true }).fill("thu dau mot");
+    await page.getByRole("option", { name: "Phường Thủ Dầu Một", exact: true }).click();
     await page.getByLabel("Địa chỉ cụ thể", { exact: true }).fill(line);
   }
   await page.getByRole("button", { name: "Thêm địa chỉ", exact: true }).click();
@@ -409,9 +408,8 @@ try {
   await page.getByLabel("Số điện thoại", { exact: true }).fill("0907654321");
   await page.getByLabel("Tỉnh / thành phố", { exact: true }).fill("ho chi");
     await page.getByRole("option", {name:/Hồ Chí Minh/}).click();
-  await page
-    .getByLabel("Phường / xã / đặc khu", { exact: true })
-    .selectOption("25747");
+  await page.getByLabel("Phường / xã / đặc khu", { exact: true }).fill("thu dau mot");
+  await page.getByRole("option", { name: "Phường Thủ Dầu Một", exact: true }).click();
   await page
     .getByLabel("Địa chỉ cụ thể", { exact: true })
     .fill("99 Địa Chỉ Mới");

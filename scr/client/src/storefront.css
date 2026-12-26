@@ -90,6 +90,14 @@
   margin-top: auto;
   container-type: inline-size;
 }
+#main-content .card-purchase > :is(.card-cart, .product-buy-button) {
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: 0;
+  text-transform: none;
+}
 #main-content .card-purchase .product-buy-button {
   flex: 1;
   width: auto;
@@ -257,35 +265,19 @@
   cursor: grab;
   touch-action: none;
 }
-#main-content .pd-main-image .product-breadcrumb {
+#main-content .pd-gallery .product-breadcrumb {
   display: flex;
-  position: absolute;
-  inset: 14px 14px auto;
-  z-index: 3;
-  align-items: center;
-  width: fit-content;
-  max-width: calc(100% - 28px);
-  min-width: 0;
-  gap: 7px;
-  flex-wrap: nowrap;
-  margin: 0;
-  padding: 8px 12px;
-  border: 1px solid #fff9;
-  border-radius: 9px;
-  background: #fffdf6ed;
-  color: #49391e;
-  font-size: 12px;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 9px;
+  margin: 0 0 14px;
+  padding: 0;
+  font-size: 13px;
   line-height: 1.5;
+  color: #716455;
 }
-.pd-main-image .product-breadcrumb a {
-  white-space: nowrap;
-}
-.pd-main-image .product-breadcrumb span:last-child {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  min-width: 0;
-}
+.pd-gallery .product-breadcrumb a:hover { color: #79551d; text-decoration: underline; }
+.pd-gallery .product-breadcrumb span:last-child { color: #34291e; overflow-wrap: anywhere; }
 .journal-desk {
   display: grid;
   grid-template-columns: minmax(260px, 1fr) minmax(0, 2fr);

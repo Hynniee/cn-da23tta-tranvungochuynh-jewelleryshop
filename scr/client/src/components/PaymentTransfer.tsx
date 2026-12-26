@@ -13,7 +13,7 @@ import { notify } from "../lib/notifications";
 
 export type TransferDetails = {
   orderId: string;
-  payment?: { orderCode?: string; status?: string };
+  payment?: { orderCode?: string; status?: string; amountReceived?: number };
   qrUrl?: string;
   transferContent: string;
   amount: number;
@@ -35,7 +35,8 @@ export default function PaymentTransfer({
   const [imageRevision, setImageRevision] = useState(0);
   const status = details.payment?.status || "PENDING";
   const paid = status === "PAID";
-  const needsReview = status === "MISMATCH";
+  const received = details.payment?.amountReceived ?? 0;
+  const needsReview = !paid && (status === "MISMATCH" || received > 0);
   const code = details.payment?.orderCode || details.transferContent;
   async function copy(value: string) {
     try {
@@ -68,7 +69,9 @@ export default function PaymentTransfer({
         <h1>{paid ? "Thanh toán thành công" : "Hoàn tất thanh toán"}</h1>
         <p>
           Đơn hàng <strong>{code}</strong>
-          {!paid && " · Quét QR hoặc chuyển khoản theo thông tin bên dưới"}
+          {!paid &&
+            !needsReview &&
+            " · Quét QR hoặc chuyển khoản theo thông tin bên dưới"}
         </p>
       </div>
       <section className="transfer-card" aria-label="Thông tin chuyển khoản">
@@ -92,6 +95,14 @@ export default function PaymentTransfer({
                 Bạn có thể theo dõi tiến độ chuẩn bị và giao hàng trong tài
                 khoản
               </p>
+            </div>
+          ) : needsReview ? (
+            <div className="transfer-complete">
+              <Clock3 size={44} />
+              <h2>Đang đối soát chuyển khoản</h2>
+              {received > 0 && <p>Đã ghi nhận {money(received)}</p>}
+              <p>Vui lòng không chuyển lại toàn bộ đơn hàng.</p>
+              <Link to="/support">Liên hệ MIRA →</Link>
             </div>
           ) : (
             <>
@@ -155,7 +166,7 @@ export default function PaymentTransfer({
                   <dt>{label}</dt>
                   <dd>{value || "Vui lòng liên hệ MIRA để được hỗ trợ"}</dd>
                 </div>
-                {value && (
+                {value && !needsReview && (
                   <button
                     type="button"
                     className="copy-button"

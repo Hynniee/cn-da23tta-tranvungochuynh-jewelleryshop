@@ -162,6 +162,14 @@ try {
   await call("/orders/lookup",changedPhone,404);
   assert.equal((await call("/orders/lookup",changedPhone,200,account.token)).orders.length,2);
   await call("/orders/claim", { code }, 400, account.token);
+  mail = "";
+  await call("/orders/claim", { appointments: true }, 200, account.token);
+  const appointmentCode = (await User.findById(account.user.id).select("+claimCode")).claimCode;
+  assert(mail.includes("buyer@example.com"));
+  assert(mail.replace(/=\r?\n/g, "").includes(appointmentCode));
+  await call("/orders/claim", { appointments: true }, 429, account.token);
+  await call("/orders/claim", { appointments: true, code: appointmentCode }, 200, account.token);
+  console.log("PASS appointment OTP sent to account email, throttled and verified");
   const reply = await call("/assistant", {
     productSlug: product.slug,
     message: "Mẫu này giá bao nhiêu?",
@@ -335,14 +343,31 @@ try {
       },
     );
     await page.goto(url + "/checkout");
+    const province = await page.getByLabel("Tỉnh / thành phố", { exact: true }).boundingBox();
+    const ward = await page.getByLabel("Phường / xã / đặc khu", { exact: true }).boundingBox();
+    assert.equal(province.y, ward.y);
+    assert.equal(province.height, ward.height);
+    console.log("PASS province and ward alignment");
     await page.getByPlaceholder("Nguyễn Hoàng Khánh").fill(customer.name);
     await page.locator("input[type=tel]").fill(customer.phone + "123");
     await page.locator("input[type=email]").first().fill(customer.email);
     await page.getByLabel("Tỉnh / thành phố", { exact: true }).fill("ho chi");
     await page.getByRole("option", {name:/Hồ Chí Minh/}).click();
-    await page
-      .getByLabel("Phường / xã / đặc khu", { exact: true })
-      .selectOption("25747");
+    await page.getByLabel("Phường / xã / đặc khu", { exact: true }).fill("thu dau mot");
+    await page.getByRole("option", { name: "Phường Thủ Dầu Một", exact: true }).click();
+    const provinceField = page.getByLabel("Tỉnh / thành phố", { exact: true });
+    const wardField = page.getByLabel("Phường / xã / đặc khu", { exact: true });
+    await provinceField.fill("ha noi");
+    await provinceField.press("Enter");
+    await expect(wardField).toHaveValue("");
+    await wardField.fill("thu dau mot");
+    await expect(page.getByText("Không tìm thấy kết quả", { exact: true })).toBeVisible();
+    await provinceField.fill("ho chi");
+    await provinceField.press("Enter");
+    await wardField.fill("thu dau mot");
+    await wardField.press("Enter");
+    await expect(wardField).toHaveValue("Phường Thủ Dầu Một");
+    console.log("PASS changing province clears ward and keyboard search ignores accents");
     await page
       .getByLabel("Địa chỉ cụ thể", { exact: true })
       .fill(customer.addressLine);
@@ -350,7 +375,7 @@ try {
     await expect(page.locator("input[type=tel]")).toHaveValue(customer.phone);
     await expect(
       page.getByLabel("Phường / xã / đặc khu", { exact: true }),
-    ).toHaveValue("25747");
+    ).toHaveValue("Phường Thủ Dầu Một");
     await page.getByRole("button", { name: /Chuyển khoản QR/ }).click();
     await page.locator(".place-order").click();
     await expect(page.locator(".transfer-actions a")).toHaveCount(0);

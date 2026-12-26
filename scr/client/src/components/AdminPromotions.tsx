@@ -223,7 +223,7 @@ export default function AdminPromotions({
         ))}
       </nav>
       <p className="promotion-rule">
-        Mỗi đơn chỉ áp dụng một ưu đãi. Hệ thống so sánh Deal, Flash Sale,
+        Mỗi đơn chỉ áp dụng một ưu đãi. Hệ thống so sánh giá ưu đãi, Flash Sale,
         chương trình giảm giá và mã khách chọn trên giá gốc, sau đó giữ phương
         án có tổng thanh toán thấp nhất. Nếu bằng nhau, khách giữ lại mã.
       </p>

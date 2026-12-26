@@ -151,8 +151,8 @@ export default function VoucherField({
         </div>
       )}
       <small>
-        Mỗi đơn dùng một ưu đãi. MIRA so sánh mã bạn chọn với Deal và Flash Sale
-        để giữ tổng thanh toán thấp nhất.
+        Mỗi đơn dùng một ưu đãi. MIRA so sánh mã bạn chọn với giá ưu đãi và
+        Flash Sale để giữ tổng thanh toán thấp nhất.
       </small>
       {createPortal(
         <dialog

@@ -229,6 +229,61 @@ try {
     await expect(image).toHaveAttribute("src", /discover-.*[.]webp$/);
   }
   check(true, "four discovery photos load on mobile");
+  await shopper.setViewportSize({ width: 1440, height: 900 });
+  await shopper.goto(url + "/account");
+  const tierTitle = shopper.locator(".member-summary strong");
+  await expect(tierTitle).toHaveCSS("font-family", /Noto Serif/);
+  await shopper.evaluate(() => document.fonts.ready);
+  check(
+    await tierTitle.evaluate(
+      (el) =>
+        el.scrollWidth <= el.clientWidth &&
+        document.fonts.check('26px "Noto Serif"', "ĐỒNG"),
+    ),
+    "Vietnamese membership font loads",
+  );
+  await shopper
+    .locator(".member-summary")
+    .screenshot({ path: path.join(root, ".local-data/tier-check.png") });
+  await shopper.route("**/api/products", (r) =>
+    r.fulfill({
+      json: [
+        {
+          _id: "1",
+          slug: "nhan",
+          name: "Nhẫn vàng",
+          price: 1000000,
+          stock: 1,
+          category: "Nhẫn",
+          images: [],
+          sizes: [],
+          material: "Vàng",
+          stone: "Đá CZ",
+        },
+      ],
+    }),
+  );
+  await shopper.goto(url + "/shop?search=zzzzzzzzzzzzzz");
+  const reset = shopper.getByRole("button", {
+    name: "Đặt lại bộ lọc",
+    exact: true,
+  });
+  await expect(reset).toBeVisible();
+  await reset.screenshot({
+    path: path.join(root, ".local-data/reset-check.png"),
+  });
+  await reset.click();
+  await expect(shopper.locator(".shop-grid")).toBeVisible();
+  check(true, "reset restores the catalog from an empty result");
+  const bars = shopper.locator(".price-bars button");
+  await expect(bars).toHaveCount(1);
+  await expect(bars.first()).toHaveAttribute("title", /1 sản phẩm/);
+  await bars.first().click();
+  await expect(shopper.locator("#budget-max")).toHaveValue("1000000");
+  check(
+    true,
+    "empty price bins are omitted and populated bars retain their price",
+  );
   await shopper.close();
   const guestBooking = await api("/appointments", {
     method: "POST",
@@ -394,39 +449,33 @@ try {
   );
   const db = mongoose.connection.db;
   const many = Array.from({ length: 22 }, (_, i) => i);
-  await db
-    .collection("users")
-    .insertMany(
-      many.map((i) => ({
-        role: "customer",
-        email: "sample" + i + "@example.test",
-        name: "Khách " + i,
-      })),
-    );
-  await db
-    .collection("reviews")
-    .insertMany(
-      [...many, 22].map((i) => ({
-        user: buyer._id,
-        product: new mongoose.Types.ObjectId(),
-        order: new mongoose.Types.ObjectId(),
-        rating: 5,
-        comment: "Review " + i,
-        createdAt: new Date(),
-      })),
-    );
-  await db
-    .collection("appointments")
-    .insertMany(
-      many.map((i) => ({
-        ...booking,
-        code: "BOOK-" + i,
-        accessTokenHash: randomUUID(),
-        updatedAt: new Date(Date.now() + i),
-        createdAt: new Date(),
-        startsAt: new Date(booking.startsAt),
-      })),
-    );
+  await db.collection("users").insertMany(
+    many.map((i) => ({
+      role: "customer",
+      email: "sample" + i + "@example.test",
+      name: "Khách " + i,
+    })),
+  );
+  await db.collection("reviews").insertMany(
+    [...many, 22].map((i) => ({
+      user: buyer._id,
+      product: new mongoose.Types.ObjectId(),
+      order: new mongoose.Types.ObjectId(),
+      rating: 5,
+      comment: "Review " + i,
+      createdAt: new Date(),
+    })),
+  );
+  await db.collection("appointments").insertMany(
+    many.map((i) => ({
+      ...booking,
+      code: "BOOK-" + i,
+      accessTokenHash: randomUUID(),
+      updatedAt: new Date(Date.now() + i),
+      createdAt: new Date(),
+      startsAt: new Date(booking.startsAt),
+    })),
+  );
   for (const [tab, selector] of [
     ["membership", ".decision-table tbody tr"],
     ["reviews", ".editorial article"],

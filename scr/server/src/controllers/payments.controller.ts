@@ -48,7 +48,11 @@ export const createPayment: RequestHandler = async (req: AuthRequest, res) => {
   );
   const qrUrl = paymentQrUrl(order.total!, order.orderCode!);
   res.json({
-    payment: { orderCode: payment.orderCode, status: payment.status },
+    payment: {
+      orderCode: payment.orderCode,
+      status: order.paymentStatus || payment.status,
+      amountReceived: order.amountReceived ?? payment.amountReceived,
+    },
     qrUrl,
     transferContent: order.orderCode,
     amount: order.total,
@@ -132,6 +136,7 @@ export const handleWebhook: RequestHandler = async (req, res) => {
     },
     { upsert: true, new: true, runValidators: true },
   );
+  order.amountReceived = amount;
   order.paymentStatus = exact ? "PAID" : "MISMATCH";
   if (exact) order.status = "confirmed";
   await order.save();

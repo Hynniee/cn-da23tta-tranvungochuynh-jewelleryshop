@@ -51,6 +51,7 @@ const schema = new mongoose.Schema(
     refundReference: { type: String, maxlength: 120 },
     cancelReason: { type: String, maxlength: 300 },
     cancelledBy: { type: String, enum: ["customer", "admin"] },
+    amountReceived: { type: Number, min: 0 },
     paymentConfirmedAt: Date,
     paymentConfirmationMethod: { type: String, enum: ["ADMIN"] },
     paymentStatus: {

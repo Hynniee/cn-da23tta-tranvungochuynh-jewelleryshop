@@ -100,6 +100,8 @@ type Order = {
   cancelReason?: string;
   refundReference?: string;
   paymentStatus?: string;
+  amountReceived?: number;
+  bankAmount?: number;
   createdAt: string;
   customer?: {
     name?: string;
@@ -639,6 +641,7 @@ export default function Admin() {
     status: string,
     confirmPayment = false,
     detail?: string,
+    balance?: { amountReceived: number; previousAmount: number | null },
   ) {
     if (pendingOrderUpdates.current.has(id)) return;
     const refund = status === "refund";
@@ -657,7 +660,13 @@ export default function Admin() {
         "/orders/" + id + (refund ? "/refund" : "/status"),
         {
           method: "PATCH",
-          body: JSON.stringify({ status, confirmPayment, reference, reason }),
+          body: JSON.stringify({
+            status,
+            confirmPayment,
+            reference,
+            reason,
+            ...balance,
+          }),
         },
       );
       orderVersion.current++;
@@ -665,9 +674,11 @@ export default function Admin() {
         previous.map((order) => (order._id === id ? updated : order)),
       );
       notify(
-        refund
-          ? "Đã ghi nhận hoàn tiền"
-          : `Đã chuyển đơn ${updated.orderCode || updated._id.slice(-6).toUpperCase()} sang “${ORDER_LABEL[updated.status]}”`,
+        balance
+          ? "Đã lưu số tiền đối soát"
+          : refund
+            ? "Đã ghi nhận hoàn tiền"
+            : `Đã chuyển đơn ${updated.orderCode || updated._id.slice(-6).toUpperCase()} sang “${ORDER_LABEL[updated.status]}”`,
       );
       await loadNotifications();
     } catch (e) {
@@ -1674,7 +1685,13 @@ function OrderTable({
   updatingOrders,
 }: {
   orders: Order[];
-  onStatus: (id: string, status: string, confirmPayment?: boolean) => void;
+  onStatus: (
+    id: string,
+    status: string,
+    confirmPayment?: boolean,
+    detail?: string,
+    balance?: { amountReceived: number; previousAmount: number | null },
+  ) => void;
   updatingOrders: string[];
 }) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -1718,6 +1735,7 @@ function OrderTable({
             <span className="admin-order-date">{date(o.createdAt)}</span>
             <span className="admin-order-total">
               <b>{money(o.total)}</b>
+              {o.paymentMethod === "BANK_QR" && <BalanceLabel order={o} />}
             </span>
             <span className="admin-order-actions">
               {o.isTest ? (
@@ -1753,19 +1771,63 @@ function OrderTable({
         summary={`${start + 1}–${Math.min(start + size, orders.length)} / ${orders.length} đơn`}
       />
       {selected && (
-        <OrderDetail order={selected} onClose={() => setSelectedId(null)} />
+        <OrderDetail
+          order={selected}
+          busy={updatingOrders.includes(selected._id)}
+          onBalance={(amountReceived) =>
+            onStatus(selected._id, "reconcile", false, undefined, {
+              amountReceived,
+              previousAmount: selected.amountReceived ?? null,
+            })
+          }
+          onClose={() => setSelectedId(null)}
+        />
       )}
     </>
+  );
+}
+
+function BalanceLabel({
+  order,
+  amount = order.amountReceived ?? order.bankAmount,
+}: {
+  order: Order;
+  amount?: number;
+}) {
+  if (amount == null)
+    return order.paymentStatus === "MISMATCH" ? (
+      <small>Cần đối soát</small>
+    ) : null;
+  const diff = amount - order.total;
+  return (
+    <small
+      className={
+        "balance-label " + (diff < 0 ? "short" : diff > 0 ? "over" : "exact")
+      }
+    >
+      {diff < 0
+        ? "Thiếu " + money(-diff)
+        : diff > 0
+          ? "Dư " + money(diff)
+          : "Đã nhận đủ"}
+    </small>
   );
 }
 
 function OrderDetail({
   order,
   onClose,
+  busy,
+  onBalance,
 }: {
+  busy: boolean;
+  onBalance: (amount: number) => void;
   order: Order;
   onClose: () => void;
 }) {
+  const received = order.amountReceived ?? order.bankAmount;
+  const [draft, setDraft] = useState(String(received ?? ""));
+  const amount = Number(draft);
   const customer = order.customer;
   const address =
     customer?.address ||
@@ -1864,6 +1926,58 @@ function OrderDetail({
             </dl>
           </section>
           <section className="order-detail-box">
+            {order.paymentMethod === "BANK_QR" && !order.isTest && (
+              <div className="bank-review">
+                <h3>Đối soát chuyển khoản</h3>
+                <p>
+                  Cần thu · <b>{money(order.total)}</b>
+                </p>
+                {received != null && (
+                  <p>
+                    Thực nhận · <b>{money(received)}</b>{" "}
+                    <BalanceLabel order={order} />
+                  </p>
+                )}
+                {order.status === "pending_payment" && (
+                  <>
+                    <label>
+                      Tổng thực nhận theo sao kê (₫)
+                      <input
+                        inputMode="numeric"
+                        value={draft}
+                        disabled={busy}
+                        onChange={(e) =>
+                          setDraft(
+                            e.target.value.replace(/[^0-9]/g, "").slice(0, 15),
+                          )
+                        }
+                      />
+                    </label>
+                    {draft && <BalanceLabel order={order} amount={amount} />}
+                    <p>
+                      Nhập tổng các lần chuyển sau khi trừ khoản đã hoàn. Lưu số
+                      tiền không tự chuyển tiền hoặc xác nhận đơn.
+                    </p>
+                    {draft && amount !== order.total && (
+                      <p>
+                        {amount < order.total
+                          ? "Liên hệ khách để bổ sung phần thiếu."
+                          : "Đối chiếu với khách và hoàn phần dư trước khi xác nhận."}
+                      </p>
+                    )}
+                    <button
+                      className="ui-secondary"
+                      disabled={
+                        busy || !draft || amount === order.amountReceived
+                      }
+                      onClick={() => onBalance(amount)}
+                    >
+                      Lưu đối soát
+                    </button>
+                  </>
+                )}
+              </div>
+            )}
             <h3>Chi tiết đơn hàng</h3>
             <div className="order-detail-items">
               {order.items?.length ? (
@@ -1938,6 +2052,12 @@ function AdminOrderStatus({
   const [receivedPayment, setReceivedPayment] = useState(false);
   const code = order.orderCode || order._id.slice(-6).toUpperCase();
   const choices = orderTransitions[order.status] || [];
+  const received = order.amountReceived ?? order.bankAmount;
+  const mismatch =
+    order.paymentMethod === "BANK_QR" &&
+    order.status === "pending_payment" &&
+    (order.paymentStatus === "MISMATCH" ||
+      (received != null && received !== order.total));
   const needsPaymentConfirmation =
     order.paymentMethod === "BANK_QR" &&
     order.paymentStatus !== "PAID" &&
@@ -1992,12 +2112,16 @@ function AdminOrderStatus({
           <option
             key={status}
             value={status}
-            disabled={status !== order.status && !choices.includes(status)}
+            disabled={
+              (mismatch && status === "confirmed") ||
+              (status !== order.status && !choices.includes(status))
+            }
           >
             {ORDER_LABEL[status]}
           </option>
         ))}
       </select>
+      {mismatch && <small className="balance-label short">Cần đối soát</small>}
       {needsPaymentConfirmation && (
         <label className="admin-payment-confirmation">
           <input
@@ -2016,7 +2140,7 @@ function AdminOrderStatus({
         disabled={
           busy ||
           nextStatus === order.status ||
-          (needsPaymentConfirmation && !receivedPayment)
+          (needsPaymentConfirmation && (mismatch || !receivedPayment))
         }
         onClick={() =>
           onSave(

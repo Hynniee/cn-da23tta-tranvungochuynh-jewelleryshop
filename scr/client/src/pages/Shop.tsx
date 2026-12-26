@@ -8,7 +8,7 @@ import Image from "../components/Image";
 import ProductBuyButton from "../components/ProductBuyButton";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { Heart, Search, SlidersHorizontal } from "lucide-react";
+import { Heart, RotateCcw, Search, SlidersHorizontal } from "lucide-react";
 import { request } from "../lib/api";
 import type { Product } from "../types/product";
 import { categories } from "../lib/commerce";
@@ -29,7 +29,6 @@ export default function Shop({
   );
   const [products, setProducts] = useState<Product[]>([]);
   const [sales, setSales] = useState<Record<string, number>>({});
-  const [hasShowcaseSales, setHasShowcaseSales] = useState(false);
   const [salesLoading, setSalesLoading] = useState(true);
   const [salesError, setSalesError] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -45,9 +44,9 @@ export default function Shop({
     group === "featured"
       ? "Sản phẩm nổi bật"
       : group === "bestSeller"
-        ? "Bán chạy nhất"
+        ? "Sản phẩm bán chạy nhất"
         : group === "hotDeal"
-          ? "Ưu đãi nổi bật"
+          ? "Ưu đãi đặc biệt"
           : "";
   const offersOnly = params.get("promotion") === "active";
   const collectionInfo = collections[collection];
@@ -118,11 +117,6 @@ export default function Shop({
     request("/products/home-highlights", { signal: controller.signal })
       .then((data) => {
         if (!active) return;
-        setHasShowcaseSales(
-          data.sales.some(
-            (sale: { showcaseOrders: number }) => sale.showcaseOrders > 0,
-          ),
-        );
         setSales(
           Object.fromEntries(
             data.sales.map(
@@ -293,8 +287,8 @@ export default function Shop({
           alt=""
         />
         <span>
-          {group === "bestSeller" && hasShowcaseSales
-            ? "BẢNG XẾP HẠNG MINH HỌA"
+          {group === "bestSeller"
+            ? "LỰA CHỌN TẠI MIRA"
             : allProducts
               ? "SẢN PHẨM MIRA"
               : "BỘ SƯU TẬP MIRA"}
@@ -480,7 +474,10 @@ export default function Shop({
           ) : notice ? null : !shown.length ? (
             <section className="lux-empty">
               <h2>Không có sản phẩm phù hợp</h2>
-              <button onClick={() => setParams({})}>Đặt lại bộ lọc</button>
+              <button type="button" className="catalog-reset" onClick={() => setParams({})}>
+                <RotateCcw size={16} strokeWidth={1.8} aria-hidden="true" />
+                Đặt lại bộ lọc
+              </button>
             </section>
           ) : (
             <div className="shop-grid">

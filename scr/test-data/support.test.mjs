@@ -327,10 +327,11 @@ try {
   });
   const text =
     "Đơn hàng của tôi đã thanh toán chưa? <script>window.supportXss=true</script>";
+  await draft.fill("MIRA");
+  await draft.press("Shift+Enter");
+  await expect(draft).toHaveValue("MIRA\n");
   await draft.fill(text);
-  await customerUI.page
-    .getByRole("button", { name: "Gửi tin nhắn", exact: true })
-    .click();
+  await draft.press("Enter");
   await expect(customerUI.page.locator(".support-message p")).toHaveText(text);
   await expect(customerUI.page.locator(".support-order")).toContainText(
     order.orderCode,

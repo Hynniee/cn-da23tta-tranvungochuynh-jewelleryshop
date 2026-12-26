@@ -197,7 +197,20 @@ export const listOrders: RequestHandler = async (req, res) =>
     (
       await Order.aggregate([
         ...withShowcaseOrders(req.query.includeShowcase === "1", true),
-        { $unset: "newsletterVoucher" },
+        {
+          $lookup: {
+            from: "payments",
+            localField: "_id",
+            foreignField: "order",
+            pipeline: [
+              { $match: { status: { $in: ["MISMATCH", "PAID"] } } },
+              { $project: { amountReceived: 1 } },
+            ],
+            as: "bankRecords",
+          },
+        },
+        { $set: { bankAmount: { $first: "$bankRecords.amountReceived" } } },
+        { $unset: ["newsletterVoucher", "bankRecords"] },
         { $sort: { createdAt: -1, _id: -1 } },
       ])
     ).map(adminOrder),
@@ -220,11 +233,77 @@ const updateStatus = async (
       message: "Đơn đã được xử lý, vui lòng liên hệ cửa hàng để được hỗ trợ",
     });
   if (customerCancel) req.body.status = "cancelled";
+  const reconcile = !customerCancel && req.body.status === "reconcile";
+  if (reconcile) {
+    const amount = req.body.amountReceived;
+    if (
+      before.paymentMethod !== "BANK_QR" ||
+      before.status !== "pending_payment" ||
+      before.paymentStatus === "PAID" ||
+      !Number.isSafeInteger(amount) ||
+      amount < 0
+    )
+      return res
+        .status(400)
+        .json({ message: "Kiểm tra lại đơn và số tiền thực nhận." });
+    if (req.body.previousAmount !== (before.amountReceived ?? null))
+      return res
+        .status(409)
+        .json({ message: "Số tiền đã thay đổi. Vui lòng tải lại đơn." });
+    const after = await Order.findOneAndUpdate(
+      {
+        _id: id,
+        status: before.status,
+        paymentStatus: before.paymentStatus,
+        amountReceived: before.amountReceived ?? null,
+      },
+      {
+        $set: {
+          amountReceived: amount,
+          paymentStatus:
+            amount === before.total || amount === 0 ? "PENDING" : "MISMATCH",
+        },
+      },
+      { new: true, runValidators: true },
+    );
+    if (!after)
+      return res
+        .status(409)
+        .json({ message: "Đơn đã thay đổi. Vui lòng tải lại." });
+    await audit(
+      req.user?.id,
+      "RECONCILE_TRANSFER",
+      "Order",
+      id,
+      before,
+      after,
+      req.ip,
+    );
+    return res.json(after);
+  }
   const manualPaymentConfirmation =
     !customerCancel &&
     before.paymentMethod === "BANK_QR" &&
     before.paymentStatus !== "PAID" &&
     req.body.status === "confirmed";
+  if (
+    manualPaymentConfirmation &&
+    before.amountReceived == null &&
+    (await Payment.exists({ order: id, status: "MISMATCH" }))
+  )
+    return res
+      .status(400)
+      .json({ message: "Hãy đối soát số tiền trong chi tiết đơn trước." });
+  if (
+    manualPaymentConfirmation &&
+    (before.paymentStatus === "MISMATCH" ||
+      (before.amountReceived != null && before.amountReceived !== before.total))
+  )
+    return res
+      .status(400)
+      .json({
+        message: "Số tiền chưa khớp. Hãy đối soát trong chi tiết đơn trước.",
+      });
   if (manualPaymentConfirmation && req.body.confirmPayment !== true)
     return res.status(400).json({
       message:
@@ -245,7 +324,12 @@ const updateStatus = async (
       .status(400)
       .json({ message: "Không thể chuyển sang trạng thái này" });
   const after = await Order.findOneAndUpdate(
-    { _id: id, status: before.status, paymentStatus: before.paymentStatus },
+    {
+      _id: id,
+      status: before.status,
+      paymentStatus: before.paymentStatus,
+      amountReceived: before.amountReceived ?? null,
+    },
     {
       status: req.body.status,
       ...(req.body.status === "cancelled"
@@ -260,6 +344,7 @@ const updateStatus = async (
       ...(manualPaymentConfirmation
         ? {
             paymentStatus: "PAID",
+            amountReceived: before.total,
             paymentConfirmedAt: new Date(),
             paymentConfirmationMethod: "ADMIN",
           }

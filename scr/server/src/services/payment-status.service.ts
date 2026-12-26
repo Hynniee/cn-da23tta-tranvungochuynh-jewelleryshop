@@ -1,17 +1,34 @@
-import Payment from "../models/Payment.js";
-// Keep the original bank mismatch for audit after an administrator verifies payment.
+import Order from "../models/Order.js";
+
+// Count each order once, including older bank records without a recorded balance.
 export async function unresolvedPaymentMismatches() {
-  const [result] = await Payment.aggregate([
-    { $match: { status: "MISMATCH" } },
+  const [result] = await Order.aggregate([
     {
-      $lookup: {
-        from: "orders",
-        localField: "order",
-        foreignField: "_id",
-        as: "linkedOrder",
+      $match: {
+        paymentMethod: "BANK_QR",
+        paymentStatus: { $nin: ["PAID", "REFUNDED"] },
       },
     },
-    { $match: { "linkedOrder.paymentStatus": { $ne: "PAID" } } },
+    {
+      $lookup: {
+        from: "payments",
+        localField: "_id",
+        foreignField: "order",
+        pipeline: [
+          { $match: { status: "MISMATCH" } },
+          { $project: { _id: 1 } },
+        ],
+        as: "mismatches",
+      },
+    },
+    {
+      $match: {
+        $or: [
+          { paymentStatus: "MISMATCH" },
+          { amountReceived: null, "mismatches.0": { $exists: true } },
+        ],
+      },
+    },
     { $count: "count" },
   ]);
   return Number(result?.count || 0);

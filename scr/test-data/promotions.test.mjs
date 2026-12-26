@@ -580,9 +580,8 @@ try {
   await checkout.getByLabel("Số điện thoại", { exact: true }).fill(buyer.phone);
   await checkout.getByLabel("Tỉnh / thành phố", { exact: true }).fill("ho chi");
   await checkout.getByRole("option", { name: /Hồ Chí Minh/ }).click();
-  await checkout
-    .getByLabel("Phường / xã / đặc khu", { exact: true })
-    .selectOption("25747");
+  await checkout.getByLabel("Phường / xã / đặc khu", { exact: true }).fill("thu dau mot");
+  await checkout.getByRole("option", { name: "Phường Thủ Dầu Một", exact: true }).click();
   await checkout
     .getByLabel("Địa chỉ cụ thể", { exact: true })
     .fill(buyer.addressLine);

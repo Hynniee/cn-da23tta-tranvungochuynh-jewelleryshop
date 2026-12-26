@@ -7,7 +7,7 @@ import {
 } from "../models/appointment.model";
 import { ClaimOrders } from "../pages/Tracking";
 
-export default function MyAppointments() {
+export default function MyAppointments({ email }: { email: string }) {
   const [rows, setRows] = useState<Appointment[]>([]);
   const [attempt, reload] = useState(0);
   const [error, setError] = useState("");
@@ -56,7 +56,11 @@ export default function MyAppointments() {
           Đặt lịch mới
         </Link>
       </header>
-      <ClaimOrders appointments refresh={() => reload((x) => x + 1)} />
+      <ClaimOrders
+        email={email}
+        appointments
+        refresh={() => reload((x) => x + 1)}
+      />
       {error && (
         <p role="alert">
           {error} <button onClick={() => reload((x) => x + 1)}>Tải lại</button>
@@ -70,70 +74,93 @@ export default function MyAppointments() {
         rows.map((a) => {
           const upcoming = Date.parse(a.startsAt) > Date.now();
           return (
-            <article key={a.code}>
-              <small>
-                {upcoming ? "Sắp tới" : "Đã qua"} · {a.code}
-              </small>{" "}
-              <span
-                className={
-                  a.processed ? "support-state resolved" : "support-state"
-                }
-              >
-                {a.processed ? "Đã xử lý" : "Đang xử lý"}
-              </span>
-              <h3>
-                {a.time} · {formatAppointmentDate(a.date)}
-              </h3>
-              <strong>{a.salonName}</strong>
-              <p>
-                {a.name} · {a.phone} · {a.email}
-              </p>
-              <p>
-                Nhu cầu tư vấn — {a.interest}
-                <br />
-                Ngân sách — {a.budget}
-              </p>
-              {a.notes && <p>{a.notes}</p>}
-              {upcoming &&
-                (removing === a.code ? (
-                  <div>
-                    <p role="alert">
-                      Xóa lịch hẹn này tại cửa hàng? Bạn sẽ cần đặt lại nếu đổi
-                      ý.
-                    </p>
+            <article className="booking-card" key={a.code}>
+              <div>
+                <small>
+                  {upcoming ? "Sắp tới" : "Đã qua"} · {a.code}
+                </small>{" "}
+                <span
+                  className={
+                    a.processed ? "support-state resolved" : "support-state"
+                  }
+                >
+                  {a.processed ? "Đã xử lý" : "Đang xử lý"}
+                </span>
+                <h3>
+                  {a.time} · {formatAppointmentDate(a.date)}
+                </h3>
+                <strong>{a.salonName}</strong>
+                <p>
+                  {a.name} · {a.phone} · {a.email}
+                </p>
+                {upcoming &&
+                  (removing === a.code ? (
+                    <div>
+                      <p role="alert">
+                        Xóa lịch hẹn này tại cửa hàng? Bạn sẽ cần đặt lại nếu
+                        đổi ý.
+                      </p>
+                      <div className="booking-actions">
+                        <button
+                          className="ui-secondary"
+                          disabled={saving}
+                          onClick={() => setRemoving("")}
+                        >
+                          Giữ lịch
+                        </button>
+                        <button
+                          className="ui-primary booking-delete"
+                          disabled={saving}
+                          onClick={() => remove(a.code)}
+                        >
+                          Xác nhận xóa
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
                     <div className="booking-actions">
-                      <button
+                      <Link
                         className="ui-secondary"
-                        disabled={saving}
-                        onClick={() => setRemoving("")}
+                        to={"/appointments?edit=" + a.code}
                       >
-                        Giữ lịch
-                      </button>
+                        Chỉnh sửa
+                      </Link>
                       <button
-                        className="ui-primary"
+                        className="ui-secondary booking-delete"
                         disabled={saving}
-                        onClick={() => remove(a.code)}
+                        onClick={() => setRemoving(a.code)}
                       >
-                        Xác nhận xóa
+                        Xóa lịch hẹn
                       </button>
                     </div>
+                  ))}
+              </div>
+              <aside className="booking-plan">
+                <h4>Nội dung tư vấn</h4>
+                <dl>
+                  <div>
+                    <dt>Nhu cầu</dt>
+                    <dd>{a.interest}</dd>
                   </div>
-                ) : (
-                  <div className="booking-actions">
-                    <Link
-                      className="ui-secondary"
-                      to={"/appointments?edit=" + a.code}
-                    >
-                      Chỉnh sửa
-                    </Link>
-                    <button
-                      disabled={saving}
-                      onClick={() => setRemoving(a.code)}
-                    >
-                      Xóa lịch hẹn
-                    </button>
+                  <div>
+                    <dt>Ngân sách</dt>
+                    <dd>{a.budget}</dd>
                   </div>
-                ))}
+                </dl>
+                {a.notes && <p>{a.notes}</p>}
+                <a
+                  href={
+                    "https://www.google.com/maps/search/?api=1&query=" +
+                    encodeURIComponent(
+                      "MIRA Jewelry " + a.salonName.split("·").pop()?.trim(),
+                    )
+                  }
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Tìm cửa hàng trên Google Maps ↗
+                </a>
+              </aside>
             </article>
           );
         })

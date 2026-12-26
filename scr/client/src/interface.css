@@ -849,3 +849,136 @@ dialog.offer-picker {
   font-size: 13px;
   padding: 12px 18px;
 }
+
+.craft-copy .craft-list small { color: #bdb7ae; }
+.craft-copy .craft-list svg { align-self: center; }
+.craft-copy .craft-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 26px;
+  padding: 11px 19px;
+  border: 1px solid #ac9059;
+  border-radius: var(--action-radius);
+  color: #f3dba9;
+  font-size: 14px;
+  font-weight: 600;
+  transition: background .2s, color .2s;
+}
+.craft-copy .craft-link:is(:hover, :focus-visible) {
+  background: #f3dba9;
+  color: #241d12;
+}
+
+#main-content .shipping-address-fields .field-grid {
+  align-items: stretch;
+  margin-bottom: 14px;
+}
+#main-content .shipping-address-fields .field-grid > :is(label, .province-picker) {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  align-items: end;
+  min-width: 0;
+  gap: 8px;
+  margin: 0;
+}
+#main-content .shipping-address-fields .field-grid :is(input, select) {
+  min-width: 0;
+  width: 100%;
+  height: 50px;
+  margin: 0;
+  padding-block: 0;
+  border-radius: 7px;
+  text-overflow: ellipsis;
+}
+#main-content .shipping-address-fields .field-grid .province-picker label {
+  margin: 0;
+  align-self: end;
+}
+#main-content .appointment-actions,
+#main-content .booking-actions,
+.claim-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+#main-content :is(.appointment-actions, .booking-actions, .claim-controls) > :is(a, button, input) {
+  margin: 0;
+  min-height: 44px;
+  padding: 10px 16px;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.45;
+  transition: background .2s, border-color .2s, color .2s;
+}
+#main-content .appointment-actions .ui-primary {
+  color: white;
+  background: #87621e;
+  border-color: #87621e;
+}
+#main-content .appointment-actions .ui-primary:hover { background: #684911; }
+#main-content .booking-actions .booking-delete {
+  color: #9c3932;
+  background: #fff8f6;
+  border-color: #eac6bf;
+}
+#main-content .booking-actions :is(.booking-delete:hover, .ui-primary.booking-delete) {
+  color: white;
+  background: #983b32;
+  border-color: #983b32;
+}
+.claim-orders { overflow-wrap: anywhere; }
+.claim-controls input { letter-spacing: .06em; }
+@media (max-width: 560px) {
+  #main-content .appointment-actions > a,
+  #main-content .claim-controls > button:first-child { flex: 1 1 100%; }
+  .booking-actions > *, .claim-controls > :is(input,button) { flex: 1; }
+  .claim-controls input { min-width: 0; max-width: none; }
+}
+
+.my-bookings { container-type: inline-size; }
+.booking-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 22px;
+  align-items: center;
+}
+.booking-plan, .bank-review {
+  background: #faf7f1;
+  border: 1px solid #eee3d1;
+  border-radius: 12px;
+  padding: 18px;
+}
+.booking-plan h4 { margin: 0 0 12px; font-size: 15px; }
+.booking-plan dl { margin: 0; }
+.booking-plan dl div { display: flex; justify-content: space-between; gap: 12px; margin: 8px 0; }
+.booking-plan dt { color: #71675b; }
+.booking-plan dd { margin: 0; text-align: right; font-weight: 600; }
+.booking-plan a {
+  display: block;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid #e6dac7;
+  color: #765318;
+  font-weight: 600;
+}
+.booking-plan a:hover { text-decoration: underline; }
+@container (max-width: 660px) {
+  .booking-card { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+}
+.bank-review { margin-bottom: 22px; }
+.bank-review label { display: grid; gap: 6px; font-weight: 600; }
+.bank-review input { padding: 10px; min-width: 0; border: 1px solid #cdbfa9; border-radius: 8px; }
+.bank-review p { font-size: 13px; margin-block: 10px; }
+.admin-shell .balance-label {
+  display: block;
+  font-size: 12px;
+  line-height: 1.5;
+  margin-top: 4px;
+  font-weight: 600;
+  white-space: normal;
+}
+.admin-shell .balance-label.short { color: #a23730; }
+.admin-shell .balance-label.over { color: #865107; }
+.admin-shell .balance-label.exact { color: #176649; }

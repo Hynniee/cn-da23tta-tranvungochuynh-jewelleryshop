@@ -85,36 +85,43 @@ export default function CatalogFilters({
         <b>
           <label htmlFor="budget-max">KHOẢNG GIÁ</label>
         </b>
-        <div className="price-bars" aria-label="Phân bố giá sản phẩm">
-          {bins.map((count, i) => {
-            const ceiling = Math.floor(((i + 1) * scaleMax) / PRICE_BINS);
-            const label =
-              count +
-              " sản phẩm · đến " +
-              ceiling.toLocaleString("vi-VN") +
-              "₫";
-            return (
-              <button
-                key={i}
-                title={label}
-                aria-label={label}
-                disabled={ceiling < minPrice}
-                onClick={() => change("maxPrice", String(ceiling))}
-                style={{
-                  height: count
-                    ? Math.max(6, Math.sqrt(count / peak) * 100) + "%"
-                    : "2px",
-                  background:
-                    count > 0 &&
-                    ceiling >= minPrice &&
-                    (i * scaleMax) / PRICE_BINS < maxPrice
-                      ? "#99713e"
-                      : "#ddd6cc",
-                }}
-              />
-            );
-          })}
-        </div>
+        {prices.length > 0 && (
+          <div
+            className="price-bars"
+            role="group"
+            aria-label="Phân bố giá sản phẩm"
+            style={{
+              gridTemplateColumns: `repeat(${PRICE_BINS}, minmax(0, 1fr))`,
+            }}
+          >
+            {bins.map((count, i) => {
+              if (!count) return null;
+              const floor =
+                Math.floor((i * scaleMax) / PRICE_BINS) + (i ? 1 : 0);
+              const ceiling = Math.floor(((i + 1) * scaleMax) / PRICE_BINS);
+              const label = `${floor.toLocaleString("vi-VN")}₫ – ${ceiling.toLocaleString("vi-VN")}₫ · ${count} sản phẩm`;
+              return (
+                <button
+                  key={i}
+                  type="button"
+                  title={label}
+                  aria-label={label}
+                  className={
+                    ceiling >= minPrice && floor <= maxPrice
+                      ? "in-budget"
+                      : undefined
+                  }
+                  disabled={ceiling < minPrice}
+                  onClick={() => change("maxPrice", String(ceiling))}
+                  style={{
+                    gridColumn: i + 1,
+                    height: Math.max(10, Math.sqrt(count / peak) * 100) + "%",
+                  }}
+                />
+              );
+            })}
+          </div>
+        )}
         <div className="budget-labels">
           <label htmlFor="budget-min" className="budget-row">
             Từ <strong>{minPrice.toLocaleString("vi-VN")}₫</strong>

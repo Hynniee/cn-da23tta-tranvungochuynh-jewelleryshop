@@ -341,6 +341,28 @@ try {
     name: "Trạng thái đơn NOTICE-BANK",
     exact: true,
   });
+  const bankRow = page.locator(".table-row").filter({ hasText: "NOTICE-BANK" });
+  await expect(bankRow.locator(".balance-label").first()).toContainText("Thiếu");
+  await bankRow.getByRole("button", { name: /Xem chi tiết/ }).click();
+  const amountInput = page.getByLabel(/Tổng thực nhận theo sao kê/);
+  await expect(amountInput).toHaveValue("400000");
+  await amountInput.fill("510000");
+  await page.getByRole("button", { name: "Lưu đối soát" }).click();
+  await expect(bankRow.locator(".balance-label").first()).toContainText("Dư");
+  await api(`/orders/${bankOrder._id}/status`, {
+    token: admin, method: "PATCH", body: { status: "confirmed", confirmPayment: true }, status: 400,
+  });
+  await amountInput.fill("490000");
+  await page.getByRole("button", { name: "Lưu đối soát" }).click();
+  await expect(bankRow.locator(".balance-label").first()).toContainText("Thiếu");
+  await api(`/orders/${bankOrder._id}/status`, {
+    token: admin, method: "PATCH", body: { status: "confirmed", confirmPayment: true }, status: 400,
+  });
+  await amountInput.fill("500000");
+  await page.getByRole("button", { name: "Lưu đối soát" }).click();
+  await expect(bankRow.locator(".balance-label").first()).toContainText("Đã nhận đủ");
+  await page.getByRole("button", { name: "Đóng chi tiết đơn hàng" }).click();
+  check(true, "overpaid and underpaid transfers require reconciliation");
   await bankStatus.selectOption("confirmed");
   const saveBank = page.getByRole("button", {
     name: "Cập nhật đơn NOTICE-BANK",

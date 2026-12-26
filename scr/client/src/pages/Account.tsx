@@ -368,7 +368,7 @@ export default function Account() {
             </div>
           )}
 
-          {tab === "appointments" && <MyAppointments />}
+          {tab === "appointments" && <MyAppointments email={user.email} />}
           {tab === "orders" && (
             <div className="account-card">
               <header>
@@ -377,7 +377,7 @@ export default function Account() {
                   <h2>Đơn hàng của tôi</h2>
                 </div>
               </header>
-              <ClaimOrders refresh={() => setOrdersRetry((x) => x + 1)} />
+              <ClaimOrders email={user.email} refresh={() => setOrdersRetry((x) => x + 1)} />
               {ordersLoading ? (
                 <p role="status">Đang tải đơn hàng…</p>
               ) : ordersError ? (

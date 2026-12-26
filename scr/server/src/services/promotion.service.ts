@@ -367,7 +367,7 @@ export async function quoteOrder(
     lines = candidate;
     automatic = { name, type, discount: originalSubtotal - amount };
   }
-  consider(normalized, "Deal sản phẩm", "deal");
+  consider(normalized, "Giá ưu đãi", "deal");
   for (const campaign of promotions) {
     const ids = new Set((campaign.productIds || []).map(String));
     const candidate = regular.map((item) => {

@@ -84,7 +84,7 @@ export function MemberSummary({
   return (
     <button className="account-tier member-summary" onClick={open}>
       <small>HẠNG THÀNH VIÊN</small>
-      <strong>MIRA {data.current.name}</strong>
+      <strong>MIRA {data.current.name.normalize("NFC")}</strong>
       <Progress data={data} />
       <em>Xem voucher →</em>
     </button>
@@ -165,7 +165,7 @@ export function MemberPanel({
       <header>
         <Gem size={32} strokeWidth={1.3} />
         <small>HẠNG THÀNH VIÊN</small>
-        <h2>MIRA {data.current.name}</h2>
+        <h2>MIRA {data.current.name.normalize("NFC")}</h2>
         <Progress data={data} />
       </header>
       <h3>Voucher của bạn</h3>

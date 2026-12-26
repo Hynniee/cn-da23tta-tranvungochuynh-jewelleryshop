@@ -250,11 +250,12 @@ try {
   const input = page.getByLabel("Nhu cầu tư vấn trang sức");
   const feedback = page.locator(".advisor-box .advisor-feedback");
   await expect(input).toHaveCSS("resize", "none");
+  await input.fill("Nhẫn");
+  await input.press("Shift+Enter");
+  await expect(input).toHaveValue("Nhẫn\n");
   async function send(text) {
     await input.fill(text);
-    await page
-      .getByRole("button", { name: "GỬI NHU CẦU", exact: true })
-      .click();
+    await input.press("Enter");
   }
   await send("Nhẫn bạc dưới 1 triệu");
   await expect(page.locator(".smart-products article")).toHaveCount(1);
@@ -266,7 +267,7 @@ try {
   await panel.locator("form input").fill("hi");
   await panel.getByRole("button", { name: "Gửi", exact: true }).click();
   await expect(panel.locator(".mira-ai-messages")).toContainText(
-    "Chào bạn! MIRA đây 👋",
+    "Chào bạn, mình là MIRA 👋 Bạn cần mình tư vấn gì?",
   );
   await expect(panel.locator(".mira-chat-product-card")).toHaveCount(1);
   await panel
@@ -285,7 +286,7 @@ try {
   const activeId = requests.at(-1).conversationId;
   await page.reload();
   await expect(page.locator(".smart-products article")).toHaveCount(0);
-  await expect(feedback).toContainText("Chào bạn! MIRA đây 👋");
+  await expect(feedback).toContainText("Chào bạn, mình là MIRA 👋 Bạn cần mình tư vấn gì?");
   await send("rẻ hơn");
   assert.equal(requests.at(-1).conversationId, activeId);
   await expect(page.locator(".smart-products article")).toHaveCount(1);
@@ -306,7 +307,7 @@ try {
   await page.setViewportSize({ width: 390, height: 844 });
   const greetingResponse = page.waitForResponse("**/api/assistant");
   await send("hello");
-  await expect(feedback).toContainText("Chào bạn! MIRA đây 👋");
+  await expect(feedback).toContainText("Chào bạn, mình là MIRA 👋 Bạn cần mình tư vấn gì?");
   check(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,

@@ -17,11 +17,16 @@
 .account-side .member-summary strong,
 .member-panel h2 {
   font:
-    normal 28px Georgia,
+    400 26px/1.42 "Noto Serif",
     serif;
+  letter-spacing: 0;
+  text-wrap: balance;
   text-transform: uppercase;
   color: #ffdfaa;
   margin: 0;
+}
+.member-panel header h2 {
+  padding-inline-end: 36px;
 }
 .member-panel header {
   padding: clamp(20px, 4vw, 40px);

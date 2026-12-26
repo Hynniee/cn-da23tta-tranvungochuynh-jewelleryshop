@@ -1,3 +1,4 @@
+import { sendOnEnter } from "../lib/sendOnEnter";
 import Image from "../components/Image";
 import { FormEvent, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
@@ -130,6 +131,7 @@ export default function Advisor() {
           </div>
           <textarea
             id="advisor-message"
+            onKeyDown={sendOnEnter}
             aria-label="Nhu cầu tư vấn trang sức"
             placeholder={
               filters.length
@@ -142,8 +144,9 @@ export default function Advisor() {
             maxLength={2000}
             required={!rerank}
           />
-          <small>Cho MIRA biết loại trang sức, ngân sách và dịp sử dụng.</small>
+          <small>Enter để gửi · Shift + Enter để xuống dòng</small>
           <button
+            type="submit"
             className="studio-submit"
             disabled={
               busy ||

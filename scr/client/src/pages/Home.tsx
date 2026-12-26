@@ -286,12 +286,8 @@ export default function Home() {
       <section className="best-section home-highlights">
         <div className="split-title">
           <div>
-            <span>
-              {bestSellers.some(({ sale }) => sale.showcaseOrders > 0)
-                ? "BẢNG XẾP HẠNG MINH HỌA"
-                : "ĐƯỢC YÊU THÍCH"}
-            </span>
-            <h2>Bán chạy nhất</h2>
+            <span>LỰA CHỌN TẠI MIRA</span>
+            <h2>Sản phẩm bán chạy nhất</h2>
           </div>
           <Link to="/products?group=bestSeller">
             Xem tất cả <ArrowRight size={14} />
@@ -315,9 +311,8 @@ export default function Home() {
       <section className="best-section home-highlights home-deals">
         <div className="split-title">
           <div>
-            <span>ƯU ĐÃI DÀNH CHO BẠN</span>
-            <h2>Ưu đãi nổi bật</h2>
-            <p>Những thiết kế đang có giá ưu đãi tại MIRA</p>
+            <span>BỘ SƯU TẬP MIRA</span>
+            <h2>Ưu đãi đặc biệt</h2>
           </div>
           <Link to="/products?group=hotDeal">
             Xem tất cả <ArrowRight size={14} />
@@ -379,8 +374,8 @@ export default function Home() {
               <small>Hồ sơ giám định và thông tin sản phẩm rõ ràng</small>
             </div>
           </div>
-          <Link to="/about">
-            Tìm hiểu về MIRA <ArrowRight size={14} />
+          <Link className="craft-link" to="/about">
+            Tìm hiểu về MIRA <ArrowRight size={17} />
           </Link>
         </div>
       </section>

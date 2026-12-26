@@ -52,7 +52,7 @@ const user = {
   phone: "0901234567",
   role: "admin",
 };
-const qrSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300" viewBox="0 0 30 30"><rect width="30" height="30" fill="white"/><path fill="#222" d="M2 2h7v7H2zm19 0h7v7h-7zM2 21h7v7H2zm10-9h4v4h-4zm6 7h3v3h-3zm5 5h5v4h-5zm-12-5h3v9h-3zm12-8h5v4h-5zm-6-7h2v7h-2z"/><path fill="white" d="M3 3h5v5H3zm19 0h5v5h-5zM3 22h5v5H3z"/><path fill="#222" d="M4 4h3v3H4zm19 0h3v3h-3zM4 23h3v3H4z"/></svg>`;
+const qrSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="360" viewBox="0 0 30 36"><rect width="30" height="30" fill="white"/><path fill="#222" d="M2 2h7v7H2zm19 0h7v7h-7zM2 21h7v7H2zm10-9h4v4h-4zm6 7h3v3h-3zm5 5h5v4h-5zm-12-5h3v9h-3zm12-8h5v4h-5zm-6-7h2v7h-2z"/><path fill="white" d="M3 3h5v5H3zm19 0h5v5h-5zM3 22h5v5H3z"/><path fill="#222" d="M4 4h3v3H4zm19 0h3v3h-3zM4 23h3v3H4z"/></svg>`;
 let qrFails = false;
 let paymentStatus = "UNPAID";
 let paymentOrderStatus = "pending_payment";
@@ -106,8 +106,26 @@ await page.route("**/api/**", async (route) => {
         json: { message: "Thông tin đơn hàng không hợp lệ" },
       });
     return route.fulfill({ status: 201, json: fixtureOrder });
-  } else if (path === "/api/products") json = products;
+  } else if (path === "/api/products" || path === "/api/products/admin/all") json = products;
+  else if (path === "/api/products/home-highlights") json = { sales: [], reviews: [] };
+  else if (path === "/api/editorial/reviews") json = { rows: [], pages: 1, total: 0 };
+  else if (path === "/api/analytics/retail") json = {
+    current: ["2026-12-01", "2026-12-02"].map(date => ({
+      date, revenue: 0, orders: 0, paidOrders: 0, units: 0, average: 0, single: 0, repeat: 0,
+    })),
+    previous: [], inventory: { units: 0, value: 0 },
+    bestSellers: { revenue: [], quantity: [], orders: [] },
+  };
+  else if (path === "/api/analytics") json = {
+    commerce: { statusCounts: [], monthlyRevenue: [] },
+  };
   else if (path === "/api/auth/me") json = user;
+  else if (path === "/api/auth/me/membership") json = null;
+  else if (path === "/api/appointments/mine") json = [{
+    code: "MIRA-TEST", startsAt: "2099-01-01T06:00:00Z", date: "2099-01-01",
+    time: "13:00", salonName: "Cửa hàng MIRA · Hà Nội", name: user.name,
+    phone: user.phone, email: user.email, interest: "Kim cương", budget: "Trên 50 triệu",
+  }];
   else if (path === "/api/auth/me/addresses") json = [];
   else if (path === "/api/products/write-status") json = { ok: true };
   else if (path === "/api/payments/options")
@@ -250,6 +268,13 @@ try {
       "false",
     );
     await fits(`QR ${width}`);
+    await expect(page.locator(".transfer-qr-frame img")).toBeVisible();
+    assert(await page.locator(".transfer-qr-frame img").evaluate(img => {
+      const frame = img.parentElement.getBoundingClientRect();
+      const rect = img.getBoundingClientRect();
+      return rect.top >= frame.top && rect.bottom <= frame.bottom &&
+        rect.left >= frame.left && rect.right <= frame.right;
+    }));
     const rects = await page.evaluate(() =>
       [
         ".transfer-heading",
@@ -275,6 +300,19 @@ try {
       fullPage: true,
     });
   }
+  console.log("PASS portrait QR fits at 320, 390, 768 and 1440px");
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({ width, height: 950 });
+    await page.goto(`${base}/account?tab=appointments`);
+    const plan = page.locator(".booking-plan");
+    await expect(plan).toContainText("Kim cương");
+    const info = await page.locator(".booking-card > div").boundingBox();
+    const panel = await plan.boundingBox();
+    assert(width === 390 ? panel.y >= info.y + info.height : panel.x >= info.x + info.width);
+    await fits("appointment " + width);
+  }
+  console.log("PASS appointment panel stacks on mobile and aligns on desktop");
+  await page.goto(`${base}/checkout?order=fixture-order`);
   await page
     .getByRole("button", { name: "Sao chép số tài khoản", exact: true })
     .click();
@@ -303,6 +341,9 @@ try {
     exact: true,
   });
   await expect(dialog).toBeVisible();
+  const statusText = await dialog.locator(".order-payment-state strong").boundingBox();
+  const reopen = await dialog.locator(".order-payment-state a").boundingBox();
+  assert(reopen.x >= statusText.x + statusText.width + 5);
   await expect(dialog.locator(".order-dialog-heading")).toContainText(
     "MIRA20261113TEST",
   );
@@ -622,9 +663,8 @@ try {
     await page.getByLabel("Email (không bắt buộc)", { exact: true }).fill("");
     await page.getByLabel("Tỉnh / thành phố", { exact: true }).fill("ho chi");
     await page.getByRole("option", {name:/Hồ Chí Minh/}).click();
-    await page
-      .getByLabel("Phường / xã / đặc khu", { exact: true })
-      .selectOption("25747");
+    await page.getByLabel("Phường / xã / đặc khu", { exact: true }).fill("thu dau mot");
+    await page.getByRole("option", { name: "Phường Thủ Dầu Một", exact: true }).click();
     await page
       .getByLabel("Địa chỉ cụ thể", { exact: true })
       .fill("123 Nguyễn Trãi");
@@ -645,7 +685,7 @@ try {
   );
   orderFails = false;
   await page.getByRole("button", { name: /XÁC NHẬN ĐƠN HÀNG/ }).click();
-  await expect(page).toHaveURL(/\/account$/);
+  await expect(page).toHaveURL(/\/account\?tab=orders$/);
   assert.equal(
     await page.evaluate(() => localStorage.getItem("mira_cart")),
     cartBeforeBuyNow,
@@ -714,6 +754,20 @@ try {
       await page.locator("#main-content,main,section.simple").first().waitFor();
       await page.waitForLoadState("networkidle");
       await fits(`${name} ${width}`);
+      if (name === "detail") {
+        const crumb = await page.locator(".product-breadcrumb").boundingBox();
+        const photo = await page.locator(".pd-main-image").boundingBox();
+        assert(crumb.y + crumb.height <= photo.y);
+        assert(Math.abs(crumb.x - photo.x) < 1);
+      }
+      if (name === "catalog" && width === 1440) {
+        const styles = await page.locator(".card-purchase").first().evaluate(card =>
+          [".card-cart", ".product-buy-button"].map(sel => {
+            const s = getComputedStyle(card.querySelector(sel));
+            return [s.fontFamily, s.fontWeight, s.fontSize, s.textTransform, s.letterSpacing];
+          }));
+        assert.deepEqual(styles[0], styles[1]);
+      }
       await page.screenshot({
         path: `scr/test-data/results/system-ui/${name}-${width}.png`,
         fullPage: true,

@@ -78,7 +78,7 @@ export const chat: RequestHandler = async (req: AuthRequest, res, next) => {
       session.mode === "advisor";
     const question = fold(message);
     const reaction = messageType.greetingOnly
-      ? "Chào bạn! MIRA đây 👋"
+      ? "Chào bạn, mình là MIRA 👋 Bạn cần mình tư vấn gì?"
       : casualReply(message);
     const useCatalog =
       !reaction &&

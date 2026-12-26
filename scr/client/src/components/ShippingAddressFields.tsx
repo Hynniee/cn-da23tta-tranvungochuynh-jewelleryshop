@@ -67,9 +67,13 @@ export default function ShippingAddressFields({
         Địa chỉ giao hàng theo đơn vị hành chính sau sáp nhập
       </p>
       <div className="field-grid">
-        <ProvincePicker
-          provinces={provinces}
-          loading={loading}
+        <LocationPicker
+          label="Tỉnh / thành phố"
+          options={provinces}
+          disabled={loading}
+          placeholder={
+            loading ? "Đang tải tỉnh/thành..." : "Tìm tỉnh/thành phố"
+          }
           code={value.provinceCode}
           onSelect={(provinceCode) => {
             if (provinceCode === value.provinceCode) return;
@@ -77,30 +81,21 @@ export default function ShippingAddressFields({
             onChange({ ...value, provinceCode, wardCode: "" });
           }}
         />
-        <label>
-          Phường / xã / đặc khu
-          <select
-            required
-            aria-label="Phường / xã / đặc khu"
-            autoComplete="address-level2"
-            value={value.wardCode}
-            disabled={!value.provinceCode || loadingWards || !wards.length}
-            onChange={(e) => onChange({ ...value, wardCode: e.target.value })}
-          >
-            <option value="">
-              {!value.provinceCode
-                ? "Chọn tỉnh/thành trước"
-                : loadingWards
-                  ? "Đang tải phường/xã..."
-                  : "Chọn phường/xã/đặc khu"}
-            </option>
-            {wards.map((w) => (
-              <option key={w.code} value={w.code}>
-                {w.name}
-              </option>
-            ))}
-          </select>
-        </label>
+        <LocationPicker
+          key={value.provinceCode}
+          label="Phường / xã / đặc khu"
+          options={wards}
+          disabled={!value.provinceCode || loadingWards || !wards.length}
+          placeholder={
+            !value.provinceCode
+              ? "Chọn tỉnh/thành trước"
+              : loadingWards
+                ? "Đang tải phường/xã..."
+                : "Tìm phường/xã/đặc khu"
+          }
+          code={value.wardCode}
+          onSelect={(wardCode) => onChange({ ...value, wardCode })}
+        />
       </div>
       <label>
         Địa chỉ cụ thể
@@ -125,14 +120,18 @@ export default function ShippingAddressFields({
   );
 }
 
-function ProvincePicker({
-  provinces,
-  loading,
+function LocationPicker({
+  options,
+  disabled,
+  label,
+  placeholder,
   code,
   onSelect,
 }: {
-  provinces: Location[];
-  loading: boolean;
+  options: Location[];
+  disabled: boolean;
+  label: string;
+  placeholder: string;
   code: string;
   onSelect: (code: string) => void;
 }) {
@@ -140,9 +139,9 @@ function ProvincePicker({
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState<string | null>(null);
   const [active, setActive] = useState(0);
-  const selected = provinces.find((p) => p.code === code);
-  const search = normalizeSearch(query ?? "");
-  const matches = provinces.filter((p) =>
+  const selected = options.find((p) => p.code === code);
+  const search = normalizeSearch(query ?? "").replace(/\s+/g, " ");
+  const matches = options.filter((p) =>
     normalizeSearch(p.name).includes(search),
   );
   const current = matches[active];
@@ -163,7 +162,7 @@ function ProvincePicker({
   }, [open, current, id]);
   return (
     <div className="province-picker">
-      <label htmlFor={id}>Tỉnh / thành phố</label>
+      <label htmlFor={id}>{label}</label>
       <div className="province-control">
         <input
           id={id}
@@ -176,10 +175,8 @@ function ProvincePicker({
           aria-activedescendant={
             open && current ? id + "-" + current.code : undefined
           }
-          disabled={loading}
-          placeholder={
-            loading ? "Đang tải tỉnh/thành..." : "Nhập hoặc chọn tỉnh/thành phố"
-          }
+          disabled={disabled}
+          placeholder={placeholder}
           value={query ?? selected?.name ?? ""}
           onFocus={(e) => {
             e.target.select();
@@ -226,7 +223,7 @@ function ProvincePicker({
         {open && (
           <ul
             role="listbox"
-            aria-label="Danh sách tỉnh thành"
+            aria-label={`Danh sách ${label}`}
             id={id + "-list"}
           >
             {matches.map((p, i) => (
@@ -243,7 +240,7 @@ function ProvincePicker({
               </li>
             ))}
             {!matches.length && (
-              <li role="presentation">Không tìm thấy tỉnh/thành phố</li>
+              <li role="presentation">Không tìm thấy kết quả</li>
             )}
           </ul>
         )}

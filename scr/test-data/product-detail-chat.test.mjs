@@ -180,7 +180,7 @@ try {
   await field.press("Enter");
   await expect(suggestions).toContainText("Mẫu nào hợp hơn?");
   const beforeGreeting = prompts.length;
-  await chat("hi", "Chào bạn! MIRA đây 👋");
+  await chat("hi", "Chào bạn, mình là MIRA 👋 Bạn cần mình tư vấn gì?");
   await expect(suggestions).toHaveCount(0);
   await expect(
     detailPage.locator(".mira-msg.ai").last().locator("article"),

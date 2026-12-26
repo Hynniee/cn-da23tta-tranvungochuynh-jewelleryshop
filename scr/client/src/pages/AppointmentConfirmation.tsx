@@ -103,11 +103,11 @@ export default function AppointmentConfirmation() {
         Vui lòng lưu mã hẹn để cung cấp khi đến cửa hàng
       </p>
       <div className="appointment-actions">
-        <Link className="gold-btn" to="/products">
-          KHÁM PHÁ TRANG SỨC
+        <Link className="ui-primary" to="/products">
+          Khám phá trang sức
         </Link>
-        <Link to="/account?tab=appointments">Lịch hẹn của tôi</Link>
-        <Link to="/">Trở về trang chủ</Link>
+        <Link className="ui-secondary" to="/account?tab=appointments">Lịch hẹn của tôi</Link>
+        <Link className="ui-secondary" to="/">Trở về trang chủ</Link>
       </div>
     </main>
   );

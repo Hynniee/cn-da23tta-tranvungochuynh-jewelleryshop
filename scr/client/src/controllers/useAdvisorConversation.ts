@@ -23,7 +23,7 @@ type Conversation = { conversationId?: string; messages: AdvisorMessage[] };
 const pending = new Set<string>();
 const greeting: AdvisorMessage = {
   from: "ai",
-  text: "Xin chào, mình là MIRA AI. Bạn đang tìm loại trang sức nào và ngân sách khoảng bao nhiêu? Mình có thể ghi nhớ nhu cầu trong cuộc trò chuyện và hỗ trợ lựa chọn kim cương theo 4Cs.",
+  text: "Chào bạn, mình là MIRA 👋 Bạn cần mình tư vấn gì?",
 };
 function ownerKey() {
   try {
@@ -38,7 +38,11 @@ function read(key: string): Conversation {
     const value = JSON.parse(
       localStorage.getItem(key) || sessionStorage.getItem(key) || "null",
     );
-    if (Array.isArray(value?.messages)) return value;
+    if (Array.isArray(value?.messages)) {
+      const first = value.messages[0];
+      if (first?.from === "ai" && !first.reply) value.messages[0] = greeting;
+      return value;
+    }
   } catch {
     /* Session storage may be unavailable. */
   }

@@ -1,3 +1,4 @@
+import { sendOnEnter } from "../lib/sendOnEnter";
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { MessageCircle, Send } from "lucide-react";
@@ -337,12 +338,13 @@ export default function SupportThread({
         )}
         <textarea
           id="support-draft"
+          onKeyDown={sendOnEnter}
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
           maxLength={2000}
           rows={3}
           disabled={sending}
-          placeholder="Nhập nội dung cần hỗ trợ…"
+          placeholder="Nhập tin nhắn… Enter để gửi, Shift + Enter để xuống dòng"
           required
         />
         <div>
