@@ -23,11 +23,12 @@ const check = (condition, label) => {
   count++;
   console.log(`PASS ${label}`);
 };
-let base;
+let base, firstAdvisorRequest;
 async function api(
   endpoint,
   { method = "GET", body, token, status = 200 } = {},
 ) {
+  if (endpoint === "/assistant") firstAdvisorRequest ??= Date.now();
   const response = await fetch(base + endpoint, {
     method,
     headers: {
@@ -596,7 +597,7 @@ try {
   await page.getByRole("button", { name: "Khách hàng", exact: true }).click();
   await page.getByLabel("Tìm khách hàng").fill(credentials.email);
   await expect(page.locator(".customer-management tbody tr")).toHaveCount(1);
-  await page.getByRole("button", { name: "Xem / sửa" }).click();
+  await page.getByRole("button", { name: "Xem hồ sơ" }).click();
   await page
     .getByLabel("Họ tên", { exact: true })
     .fill("Browser Updated Customer");
@@ -708,7 +709,7 @@ try {
     .getByRole("link", { name: "So sánh & điều chỉnh tiêu chí" })
     .click();
   check(true, "floating chat and advisor page share conversation context");
-  await page.getByLabel("Tự điều chỉnh trọng số trang sức").check();
+  await expect(page.getByRole("slider")).toHaveCount(6);
   await expect(
     page.getByRole("slider", { name: "Trọng số Ngân sách", exact: true }),
   ).toBeVisible();
@@ -805,6 +806,14 @@ try {
       visible: false,
     },
   ]);
+  // Start the final fixture group in a new 25 requests/minute window.
+  if (firstAdvisorRequest)
+    await new Promise((resolve) =>
+      setTimeout(
+        resolve,
+        Math.max(0, firstAdvisorRequest + 61000 - Date.now()),
+      ),
+    );
   const ask = (message, conversationId) =>
     api("/assistant", {
       method: "POST",

@@ -92,6 +92,75 @@ try {
     detail.products.every((p) => p.slug !== "ring-0" && p.category === "Nhẫn"),
   );
   assert.equal((await ask("còn mẫu nào hong")).products.length, 5);
+  const catalog = mongoose.connection.db.collection("products");
+  await catalog.updateMany({}, { $set: { visible: false } });
+  const ring = { category: "Nhẫn", material: "Bạc", stock: 2, visible: true };
+  await catalog.insertMany([
+    { ...ring, name: "Nhẫn A", slug: "a", price: 475000 },
+    { ...ring, name: "Nhẫn B", slug: "b", price: 1295000 },
+    { ...ring, name: "Nhẫn C", slug: "c", price: 690000, stock: 0 },
+    {
+      ...ring,
+      name: "Dây vàng",
+      slug: "gold",
+      category: "Dây chuyền",
+      material: "Vàng 14K",
+      price: 19000000,
+    },
+    {
+      ...ring,
+      name: "Dây sát trần",
+      slug: "ceiling",
+      category: "Dây chuyền",
+      price: 20000000,
+    },
+  ]);
+  const query = "so sánh các nhẫn bạc dưới 1 triệu giùm t";
+  const one = await ask(query, id, "b");
+  assert.deepEqual(
+    one.products.map((p) => p.slug),
+    ["a"],
+  );
+  assert.match(one.answer, /Chỉ có 1 mẫu/);
+  assert.doesNotMatch(one.answer, /Nhẫn B|1.295.000/);
+  const chain = await ask(
+    "so sánh các sản phẩm dây chuyền dưới 20 triệu đang có tại cửa hàng",
+    id,
+    "b",
+  );
+  assert.deepEqual(
+    chain.products.map((p) => p.slug),
+    ["gold"],
+  );
+  assert.doesNotMatch(chain.answer, /Nhẫn/);
+  const allSilver = "so sánh các nhẫn bạc";
+  assert.equal((await ask(allSilver, id)).products.length, 2);
+  await catalog.insertOne({
+    ...ring,
+    name: "Nhẫn D",
+    slug: "d",
+    price: 890000,
+  });
+  const added = await ask(allSilver, id);
+  assert.equal(added.products.length, 3);
+  assert.ok(
+    added.products.every(
+      (p, i, a) =>
+        p.score >= 0 && p.score <= 100 && (!i || a[i - 1].score >= p.score),
+    ),
+  );
+  assert.equal((await ask(query, id)).products.length, 2);
+  assert.equal(
+    (await ask("so sánh nhẫn bạc dưới 1tr3", id)).products.length,
+    3,
+  );
+  assert.equal(
+    (await ask("so sánh nhẫn bạc dưới 475.000đ", id)).products.length,
+    0,
+  );
+  console.log(
+    "PASS fresh comparisons, price limits, single result, live additions and ranking",
+  );
   console.log(
     "PASS chat follow-up, no duplicates, budget, visibility, stock, exhaustion, product page and fresh chat",
   );

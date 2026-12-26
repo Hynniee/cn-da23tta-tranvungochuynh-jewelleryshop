@@ -1,8 +1,10 @@
+import AdminPager from "./AdminPager";
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { Search, X, UserRound } from "lucide-react";
 import { request } from "../lib/api";
 import { orderLabels } from "../lib/commerce";
 type Customer = {
+  locked?: boolean;
   isTest?: boolean;
   _id: string;
   name: string;
@@ -16,11 +18,13 @@ const money = (value: number) =>
   `${Number(value || 0).toLocaleString("vi-VN")}₫`;
 const statuses = orderLabels;
 export default function AdminCustomers({
+  canLock = false,
   includeShowcase = false,
   onViewed,
   refreshKey = 0,
 }: {
   onViewed?: () => Promise<void>;
+  canLock?: boolean;
   includeShowcase?: boolean;
   refreshKey?: number;
 }) {
@@ -71,6 +75,7 @@ export default function AdminCustomers({
     };
   }, [search, page, revision, refreshKey, includeShowcase]);
   useEffect(() => {
+    setConfirmLock(false);
     setDetail(null);
     setProfileError("");
     setSaved(false);
@@ -100,6 +105,29 @@ export default function AdminCustomers({
       modal.close();
     };
   }, [selected, includeShowcase]);
+  const [confirmLock, setConfirmLock] = useState(false);
+  async function changeLock() {
+    setSaving(true);
+    setProfileError("");
+    setSaved(false);
+    try {
+      const result = await request("/customers/" + selected + "/lock", {
+        method: "PATCH",
+        body: JSON.stringify({ locked: !detail.customer.locked }),
+      });
+      setDetail((prev: any) =>
+        prev?.customer._id === result._id
+          ? { ...prev, customer: { ...prev.customer, locked: result.locked } }
+          : prev,
+      );
+      setRevision((n) => n + 1);
+      setConfirmLock(false);
+    } catch (e: any) {
+      setProfileError(e.message);
+    } finally {
+      setSaving(false);
+    }
+  }
   async function save(event: FormEvent) {
     event.preventDefault();
     setSaving(true);
@@ -110,7 +138,10 @@ export default function AdminCustomers({
         method: "PATCH",
         body: JSON.stringify(form),
       });
-      setDetail((previous: any) => ({ ...previous, customer }));
+      setDetail((previous: any) => ({
+        ...previous,
+        customer: { ...previous.customer, ...customer },
+      }));
       setRevision((n) => n + 1);
       setSaved(true);
     } catch (e: any) {
@@ -168,7 +199,12 @@ export default function AdminCustomers({
             {!loading &&
               data?.customers.map((customer) => (
                 <tr key={customer._id}>
-                  <td>{customer.name}</td>
+                  <td>
+                    {customer.name}{" "}
+                    {customer.locked && (
+                      <small className="locked-tag">Đã khóa</small>
+                    )}
+                  </td>
                   <td>
                     {customer.email}
                     <br />
@@ -193,23 +229,13 @@ export default function AdminCustomers({
       {!loading && !data?.customers.length && (
         <p>Không có khách hàng phù hợp</p>
       )}
-      <nav className="decision-actions" aria-label="Phân trang khách hàng">
-        <button
-          disabled={page <= 1 || loading}
-          onClick={() => setPage((n) => n - 1)}
-        >
-          Trang trước
-        </button>
-        <span>
-          Trang {page} / {data?.pages || 1}
-        </span>
-        <button
-          disabled={page >= (data?.pages || 1) || loading}
-          onClick={() => setPage((n) => n + 1)}
-        >
-          Trang sau
-        </button>
-      </nav>
+      <AdminPager
+        label="khách hàng"
+        page={page}
+        pages={data?.pages || 1}
+        disabled={loading}
+        onChange={setPage}
+      />
       {selected && (
         <dialog
           ref={dialog}
@@ -259,6 +285,50 @@ export default function AdminCustomers({
                     </span>
                   )}
                 </div>
+                {canLock && /^[a-f0-9]{24}$/i.test(detail.customer._id) && (
+                  <div className="lock-panel">
+                    <span>
+                      {detail.customer.locked
+                        ? "Tài khoản đã khóa"
+                        : "Tài khoản đang hoạt động"}
+                    </span>
+                    {confirmLock ? (
+                      <>
+                        <p>
+                          {detail.customer.locked
+                            ? "Khách sẽ có thể đăng nhập lại."
+                            : "Khóa tài khoản sẽ vô hiệu hóa các phiên đăng nhập của khách. Lịch sử đơn hàng vẫn được giữ."}
+                        </p>
+                        <button
+                          type="button"
+                          disabled={saving}
+                          onClick={() => setConfirmLock(false)}
+                        >
+                          Quay lại
+                        </button>
+                        <button
+                          type="button"
+                          disabled={saving}
+                          onClick={changeLock}
+                        >
+                          {detail.customer.locked
+                            ? "Xác nhận mở khóa"
+                            : "Xác nhận khóa"}
+                        </button>
+                      </>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={saving}
+                        onClick={() => setConfirmLock(true)}
+                      >
+                        {detail.customer.locked
+                          ? "Mở khóa tài khoản"
+                          : "Khóa tài khoản"}
+                      </button>
+                    )}
+                  </div>
+                )}
                 {!detail.customer.isTest && (
                   <form className="decision-controls" onSubmit={save}>
                     <label>
@@ -320,7 +390,13 @@ export default function AdminCustomers({
                                 "vi-VN",
                               )}
                             </td>
-                            <td>{statuses[order.status] || order.status}</td>
+                            <td>
+                              <span
+                                className={`order-status-label ${order.status}`}
+                              >
+                                {statuses[order.status] || order.status}
+                              </span>
+                            </td>
                             <td>{money(order.total)}</td>
                           </tr>
                         ))}

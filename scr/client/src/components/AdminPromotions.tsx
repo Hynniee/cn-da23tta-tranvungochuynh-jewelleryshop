@@ -1,3 +1,4 @@
+import CalendarField from "../components/CalendarField";
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { request } from "../lib/api";
 import { notify } from "../lib/notifications";
@@ -222,9 +223,9 @@ export default function AdminPromotions({
         ))}
       </nav>
       <p className="promotion-rule">
-        Giá sản phẩm chọn mức thấp nhất trong các chương trình đang chạy, không
-        cộng dồn discount và flash sale. Mỗi đơn dùng một voucher, áp dụng sau
-        giảm giá sản phẩm; phí giao hàng không được giảm.
+        Mỗi đơn chỉ áp dụng một ưu đãi. Hệ thống so sánh Deal, Flash Sale,
+        chương trình giảm giá và mã khách chọn trên giá gốc, sau đó giữ phương
+        án có tổng thanh toán thấp nhất. Nếu bằng nhau, khách giữ lại mã.
       </p>
       {error && (
         <div className="catalog-notice" role="alert">
@@ -392,7 +393,7 @@ export default function AdminPromotions({
               </label>
               <label>
                 Bắt đầu
-                <input
+                <CalendarField
                   required
                   type="datetime-local"
                   value={form.startsAt}
@@ -403,7 +404,7 @@ export default function AdminPromotions({
               </label>
               <label>
                 Kết thúc
-                <input
+                <CalendarField
                   required
                   type="datetime-local"
                   value={form.endsAt}

@@ -106,6 +106,7 @@ export default function AppointmentConfirmation() {
         <Link className="gold-btn" to="/products">
           KHÁM PHÁ TRANG SỨC
         </Link>
+        <Link to="/account?tab=appointments">Lịch hẹn của tôi</Link>
         <Link to="/">Trở về trang chủ</Link>
       </div>
     </main>

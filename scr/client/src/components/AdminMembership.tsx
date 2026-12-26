@@ -1,3 +1,4 @@
+import AdminPager from "./AdminPager";
 import { useEffect, useState, useRef, type FormEvent } from "react";
 import { Crown, Search, Settings2, X } from "lucide-react";
 import { request } from "../lib/api";
@@ -23,6 +24,7 @@ type Member = {
   vouchers: Reward[];
 };
 type Program = {
+  pageSize: number;
   tiers: Tier[];
   revision: number;
   counts: Record<string, number>;
@@ -81,7 +83,7 @@ export default function AdminMembership() {
       ? data.counts[tier] || 0
       : Object.values(data.counts).reduce((sum, n) => sum + n, 0)
     : 0;
-  const pages = Math.max(1, Math.ceil(total / 20));
+  const pages = Math.max(1, Math.ceil(total / (data?.pageSize || 10)));
   function filter(id: string) {
     setTier(id);
     setPage(1);
@@ -243,23 +245,14 @@ export default function AdminMembership() {
                 )}
               </div>
             )}
-            {pages > 1 && (
-              <nav className="decision-actions">
-                <button
-                  disabled={page === 1 || loading}
-                  onClick={() => setPage(page - 1)}
-                >
-                  Trang trước
-                </button>
-                Trang {page} / {pages}
-                <button
-                  disabled={page >= pages || loading}
-                  onClick={() => setPage(page + 1)}
-                >
-                  Trang sau
-                </button>
-              </nav>
-            )}
+            <AdminPager
+              label="hạng thành viên"
+              summary={total + " thành viên"}
+              page={page}
+              pages={pages}
+              disabled={loading}
+              onChange={setPage}
+            />
           </div>
           {selected && (
             <dialog

@@ -31,6 +31,9 @@ import "@fontsource/noto-serif/latin-400-italic.css";
 import "@fontsource/noto-serif/vietnamese-400-italic.css";
 import "./maison.css";
 import "./storefront.css";
+import "./consultation.css";
+import "./catalog-orders.css";
+import "./interface.css";
 import { notify } from "./lib/notifications";
 
 let reporting = false;

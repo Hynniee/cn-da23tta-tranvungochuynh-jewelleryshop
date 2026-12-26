@@ -419,18 +419,18 @@ export default function ProductDetail() {
           <div className="pd-trust">
             <Trust
               icon="◇"
-              title="Chất Liệu Rõ Ràng"
-              text="Vàng · Bạc · Ngọc trai · Đá quý"
+              title="Chất liệu rõ ràng"
+              text="Vàng · Bạc · Ngọc trai · Đá quý"
             />
             <Trust
               icon="▣"
-              title="Giao Hàng Cẩn Thận"
-              text="Đóng gói bảo vệ sản phẩm"
+              title="Giao hàng cẩn thận"
+              text="Đóng gói bảo vệ sản phẩm"
             />
             <Trust
               icon="↻"
-              title="Hỗ Trợ Sau Mua"
-              text="Tư vấn chăm sóc trang sức"
+              title="Hỗ trợ sau mua"
+              text="Tư vấn chăm sóc trang sức"
             />
           </div>
         </div>

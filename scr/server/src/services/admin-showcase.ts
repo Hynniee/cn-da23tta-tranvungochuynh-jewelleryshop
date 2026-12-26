@@ -41,7 +41,12 @@ export function withShowcaseOrders(
           {
             $set: {
               user: { $ifNull: ["$profile.accountId", "$user"] },
-              customer: { name: "$profile.name", email: "$profile.email" },
+              customer: {
+                $mergeObjects: [
+                  "$customer",
+                  { name: "$profile.name", email: "$profile.email" },
+                ],
+              },
               subtotal: "$total",
               shippingFee: 0,
               discountTotal: 0,
@@ -126,6 +131,7 @@ export function customerSource(include: boolean): PipelineStage[] {
         name: 1,
         email: { $ifNull: ["$" + storage.login, "$email"] },
         phone: 1,
+        locked: 1,
         createdAt: 1,
         isTest: "$" + storage.flag,
       },

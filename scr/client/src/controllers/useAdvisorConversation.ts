@@ -7,6 +7,7 @@ export type AdvisorReply = {
   intent: Record<string, any>;
   missingCriteria: string[];
   optionalCriteria?: string[];
+  automaticWeights?: Record<string, number>;
   answer: string;
   products: any[];
   alternativeProducts?: boolean;
@@ -75,6 +76,7 @@ export function useAdvisorConversation(chat?: { productSlug?: string }) {
     text: string,
     weights?: Record<string, number> | null,
     targetSlug = chat?.productSlug,
+    rerank = false,
   ) {
     if (!text.trim() || pending.has(key)) return;
     pending.add(key);
@@ -90,6 +92,7 @@ export function useAdvisorConversation(chat?: { productSlug?: string }) {
         method: "POST",
         body: JSON.stringify({
           message: text.trim(),
+          ...(rerank ? { rerank: true } : {}),
           ...(chat ? { channel: "chat", productSlug: targetSlug } : {}),
           conversationId: before.conversationId,
           ...(weights !== undefined ? { weights } : {}),

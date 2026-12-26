@@ -233,7 +233,7 @@ export default function Checkout() {
           shippingFee: shipping,
           total,
           paymentMethod: payment,
-          voucherCode: promotion.quote?.voucher?.code,
+          voucherCode: promotion.quote.selectedCode,
           quotedTotal: promotion.quote.total,
         }),
       });

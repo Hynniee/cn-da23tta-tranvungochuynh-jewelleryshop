@@ -74,7 +74,7 @@ export default function Footer({ compact = false }: { compact?: boolean }) {
               <Gem size={16} /> Chất liệu minh bạch
             </span>
             <span>
-              <ShieldCheck size={16} /> Conflict-Free
+              <ShieldCheck size={16} /> Hỗ trợ sau mua
             </span>
           </div>
         </div>

@@ -194,6 +194,16 @@ try {
     prompts.length === 0,
     "bare greetings bypass the model and old recommendation pipeline",
   );
+  for (const productSlug of [undefined, "reset-ring"]) {
+    const answer = await api("ok", initial.conversationId, {
+      channel: "chat",
+      productSlug,
+    });
+    assert.equal(answer.answer, "Oke bạn nha 😊");
+    assert.equal(answer.products.length, 0);
+    assert.equal(answer.optionalCriteria.length, 0);
+  }
+  assert.equal(prompts.length, 0);
   const newRequest = await api(
     "Hello MIRA, tôi muốn bông tai ngọc trai",
     initial.conversationId,
@@ -306,7 +316,9 @@ try {
   // The saved storefront chat history must survive the previous 25-message cap.
   // Replay the greeting for this storage check to stay within the API rate limit.
   const greeting = await (await greetingResponse).json();
-  await page.route("**/api/assistant", (route) => route.fulfill({ json: greeting }));
+  await page.route("**/api/assistant", (route) =>
+    route.fulfill({ json: greeting }),
+  );
   for (let index = 0; index < 13; index++) {
     await send("hi");
     await expect(
@@ -402,7 +414,7 @@ try {
   await expect(
     panel.locator(".mira-msg.ai").last().locator(".mira-bubble"),
   ).toHaveText(
-    `Chào bạn, mình là tư vấn viên MIRA. Dựa trên ngân sách và tiêu chí của bạn, mình thấy “${topName}” là lựa chọn phù hợp nhất.`,
+    `Có 5 mẫu phù hợp. Mình gợi ý “${topName}” vì mẫu này đứng đầu theo các tiêu chí bạn chọn.`,
   );
   const chatLinks = await cards
     .locator(".mira-chat-detail-btn")
@@ -441,8 +453,9 @@ try {
     "Chất liệu",
   );
   await send("Giảm ngân sách xuống 2 triệu.");
+  await expect(page.locator(".advisor-criteria")).toContainText("Loại: Nhẫn");
   await expect(page.locator(".advisor-criteria")).toContainText(
-    "Loại: Nhẫn · Tối đa: 2.000.000",
+    "Tối đa: 2.000.000",
   );
   await expect(results).toHaveCount(2);
   await expect(page.locator(".smart-products")).toContainText(
@@ -454,6 +467,36 @@ try {
   check(
     true,
     "Chrome shows general silver matches, clears material, and retains the cleared filter on a budget follow-up",
+  );
+  await page.getByRole("slider", { name: "Trọng số Ngân sách" }).press("End");
+  await page.getByRole("button", { name: "XẾP HẠNG LẠI" }).click();
+  await expect(page.getByRole("button", { name: "GỬI NHU CẦU" })).toBeVisible();
+  assert.equal(requests.at(-1).rerank, true);
+  await expect(results).toHaveCount(2);
+  await expect(page.locator(".advisor-criteria")).toContainText("2.000.000");
+  await page.locator(".comparison-choices input").first().check();
+  await page.locator(".comparison-choices input").last().check();
+  await expect(page.locator(".decision-table")).toBeVisible();
+  check(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+    "reranking and comparison retain the budget and fit mobile",
+  );
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await expect(page.locator(".studio-tradeoff")).toContainText("/100");
+  await page.locator(".studio-tradeoff a").click();
+  await expect(page.locator(".studio-guide")).toContainText(
+    "Các mẫu bạn đang so sánh",
+  );
+  await expect(page.locator(".studio-pick")).toHaveCount(2);
+  await expect(page.locator(".support-signin")).toBeVisible();
+  await page.setViewportSize({ width: 375, height: 812 });
+  check(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+    "support keeps advisor picks and fits mobile",
   );
   console.log(`Advisor reset: ${checks} checks passed.`);
 } finally {

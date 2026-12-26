@@ -3,8 +3,8 @@
   gap: 16px;
   min-width: 0;
   margin-bottom: 16px;
-  --report-primary: #93564d;
-  --report-secondary: #75617c;
+  --report-primary: #08796e;
+  --report-secondary: #b25919;
 }
 .mira-reports :is(h2, h3),
 .mira-admin-work h3 {
@@ -154,11 +154,18 @@ button.mira-report-link {
   gap: 4px 6px;
 }
 .mira-report-readout i {
-  width: 12px;
+  width: 32px;
+  flex: none;
   border-top: 2px solid var(--report-primary);
 }
 .mira-report-readout i.is-secondary {
-  border-top: 2px dashed var(--report-secondary);
+  border: 0;
+  height: 2px;
+  background: repeating-linear-gradient(
+    to right,
+    var(--report-secondary) 0 5px,
+    transparent 5px 9px
+  );
 }
 .mira-report-readout b,
 .mira-report-products b {

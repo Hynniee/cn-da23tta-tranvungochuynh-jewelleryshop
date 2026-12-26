@@ -1,8 +1,11 @@
+import CalendarField from "../components/CalendarField";
+import OrderActionDialog from "../components/OrderActionDialog";
 import {
   MemberPanel,
   MemberSummary,
   useMembership,
 } from "../components/Membership";
+import MyAppointments from "../components/MyAppointments";
 import { ClaimOrders } from "./Tracking";
 import { ChevronDown } from "lucide-react";
 import { orderLabels } from "../lib/commerce";
@@ -35,7 +38,13 @@ type User = {
   role?: string;
 };
 type AccountTab =
-  "membership" | "reviews" | "profile" | "orders" | "address" | "wishlist";
+  | "membership"
+  | "reviews"
+  | "profile"
+  | "appointments"
+  | "orders"
+  | "address"
+  | "wishlist";
 
 export default function Account() {
   const nav = useNavigate();
@@ -46,9 +55,14 @@ export default function Account() {
   const requestedTab = params.get("tab");
   const tab = selectedOrderId
     ? "orders"
-    : ["membership", "orders", "address", "wishlist", "reviews"].includes(
-          requestedTab || "",
-        )
+    : [
+          "membership",
+          "appointments",
+          "orders",
+          "address",
+          "wishlist",
+          "reviews",
+        ].includes(requestedTab || "")
       ? requestedTab
       : "profile";
   const member = useMembership(tab === "membership");
@@ -83,12 +97,8 @@ export default function Account() {
   const [form, setForm] = useState<User>(user);
   const [message, setMessage] = useState("");
   const [busyOrder, setBusyOrder] = useState<string | null>(null);
-  async function cancelOrder(id: string) {
-    const reason = window.prompt(
-      "Xác nhận hủy đơn? Bạn có thể ghi lý do bên dưới.",
-      "",
-    );
-    if (reason === null) return;
+  const [cancelling, setCancelling] = useState<CustomerOrder | null>(null);
+  async function cancelOrder(id: string, reason: string) {
     setBusyOrder(id);
     try {
       await request(`/orders/${id}/cancel`, {
@@ -160,6 +170,16 @@ export default function Account() {
 
   return (
     <main className="account-page">
+      {cancelling && (
+        <OrderActionDialog
+          code={cancelling.orderCode || cancelling._id.slice(-8).toUpperCase()}
+          onClose={() => setCancelling(null)}
+          onConfirm={(text) => {
+            setCancelling(null);
+            void cancelOrder(cancelling._id, text);
+          }}
+        />
+      )}
       <div className="account-crumb">
         <Link to="/">Trang chủ</Link>
         <span>/</span>
@@ -210,6 +230,13 @@ export default function Account() {
               onClick={() => setTab("orders")}
             >
               Đơn hàng của tôi <b>{orders.length}</b>
+            </button>
+            <button
+              className={tab === "appointments" ? "active" : ""}
+              aria-current={tab === "appointments" ? "page" : undefined}
+              onClick={() => setTab("appointments")}
+            >
+              Lịch hẹn của tôi
             </button>
             <button
               className={tab === "reviews" ? "active" : ""}
@@ -306,7 +333,7 @@ export default function Account() {
                 </label>
                 <label>
                   <span>NGÀY SINH</span>
-                  <input
+                  <CalendarField
                     type="date"
                     value={form.birthday || ""}
                     onChange={(e) =>
@@ -341,6 +368,7 @@ export default function Account() {
             </div>
           )}
 
+          {tab === "appointments" && <MyAppointments />}
           {tab === "orders" && (
             <div className="account-card">
               <header>
@@ -409,7 +437,7 @@ export default function Account() {
                           </td>
                           <td>
                             <span
-                              className={`account-status order-status-${o.status}`}
+                              className={`account-status order-status-${o.status} order-status-label ${o.status}`}
                             >
                               {orderLabels[o.status] || o.status}
                             </span>
@@ -435,7 +463,7 @@ export default function Account() {
                                   type="button"
                                   className="cancel-order"
                                   disabled={busyOrder !== null}
-                                  onClick={() => cancelOrder(o._id)}
+                                  onClick={() => setCancelling(o)}
                                 >
                                   {busyOrder === o._id
                                     ? "Đang hủy…"

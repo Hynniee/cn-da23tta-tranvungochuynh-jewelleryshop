@@ -180,6 +180,7 @@ export const updateProgram: RequestHandler = async (req: AuthRequest, res) => {
 export const listMembers: RequestHandler = async (req, res) => {
   res.set("Cache-Control", "private, no-store");
   const { tiers, revision } = await membershipProgram();
+  const pageSize = 10;
   const page = Number(req.query.page || 1);
   const tier = String(req.query.tier || "");
   if (
@@ -234,8 +235,8 @@ export const listMembers: RequestHandler = async (req, res) => {
         members: [
           ...(tier ? [{ $match: { tier } }] : []),
           { $sort: { points: -1, _id: 1 } },
-          { $skip: (page - 1) * 20 },
-          { $limit: 20 },
+          { $skip: (page - 1) * pageSize },
+          { $limit: pageSize },
           { $unset: "isTest" },
         ],
       },
@@ -263,6 +264,7 @@ export const listMembers: RequestHandler = async (req, res) => {
     revision,
     pointValue,
     counts,
+    pageSize,
     members: members.map((m: { _id: unknown }) => ({
       ...m,
       vouchers: vouchers

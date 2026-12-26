@@ -1,3 +1,5 @@
+import AdminPager from "../components/AdminPager";
+import OrderActionDialog from "../components/OrderActionDialog";
 import AdminMembership from "../components/AdminMembership";
 import { ErrorPage } from "../components/PageState";
 import Storefront from "../components/Storefront";
@@ -223,9 +225,14 @@ export default function Admin() {
   useEffect(() => {
     if (!token() || !["admin", "manager"].includes(user.role || "")) return;
     const controller = new AbortController();
-    let busy = false;
+    let busy = false,
+      queued = false;
     const refresh = async () => {
-      if (busy || document.hidden) return;
+      if (document.hidden || controller.signal.aborted) return;
+      if (busy) {
+        queued = true;
+        return;
+      }
       busy = true;
       try {
         const data = await request("/support/admin/unread", {
@@ -236,6 +243,10 @@ export default function Admin() {
         /* The inbox shows connection errors when opened. */
       } finally {
         busy = false;
+        if (queued) {
+          queued = false;
+          void refresh();
+        }
       }
     };
     void refresh();
@@ -452,6 +463,11 @@ export default function Admin() {
     () => products.filter((p) => Number(p.stock) <= 5).length,
     [products],
   );
+  const [productPage, setProductPage] = useState(1);
+  useEffect(() => {
+    setProductPage(1);
+    setExpandedInventory(null);
+  }, [stockFilter, search, tab]);
   const visibleProducts = products
     .filter((p) =>
       stockFilter === "empty"
@@ -460,6 +476,10 @@ export default function Admin() {
     )
     .filter((p) => p.name.toLowerCase().includes(search.toLowerCase()))
     .sort(compareProductStock);
+  const productSize = 10;
+  const productPages = Math.ceil(visibleProducts.length / productSize);
+  const currentProductPage = Math.min(productPage, Math.max(1, productPages));
+  const productStart = (currentProductPage - 1) * productSize;
 
   function logout() {
     localStorage.removeItem("mira_token");
@@ -611,26 +631,23 @@ export default function Admin() {
     }
   }
 
+  const [action, setAction] = useState<{ id: string; status: string } | null>(
+    null,
+  );
   async function updateOrder(
     id: string,
     status: string,
     confirmPayment = false,
+    detail?: string,
   ) {
     if (pendingOrderUpdates.current.has(id)) return;
     const refund = status === "refund";
-    const reference = refund
-      ? window
-          .prompt(
-            "Chỉ ghi nhận sau khi đã chuyển tiền lại cho khách. Nhập mã giao dịch hoàn tiền:",
-          )
-          ?.trim()
-      : undefined;
-    if (refund && !reference) return;
-    const reason =
-      status === "cancelled"
-        ? window.prompt("Lý do hủy đơn (khách sẽ thấy thông tin này)")
-        : undefined;
-    if (reason === null) return;
+    if ((refund || status === "cancelled") && detail === undefined) {
+      setAction({ id, status });
+      return;
+    }
+    const reference = refund ? detail : undefined;
+    const reason = status === "cancelled" ? detail : undefined;
     pendingOrderUpdates.current.add(id);
     orderVersion.current++;
     setUpdatingOrders((previous) => [...previous, id]);
@@ -670,6 +687,21 @@ export default function Admin() {
 
   return (
     <main className={"admin-shell" + (compact ? " compact" : "")}>
+      {action && (
+        <OrderActionDialog
+          admin
+          refund={action.status === "refund"}
+          code={
+            orders.find((o) => o._id === action.id)?.orderCode ||
+            action.id.slice(-8).toUpperCase()
+          }
+          onClose={() => setAction(null)}
+          onConfirm={(text) => {
+            setAction(null);
+            void updateOrder(action.id, action.status, false, text);
+          }}
+        />
+      )}
       <aside className="admin-sidebar">
         <button
           className="compact-switch"
@@ -888,6 +920,7 @@ export default function Admin() {
         {tab === "membership" && <AdminMembership />}
         {tab === "customers" && (
           <AdminCustomers
+            canLock={user.role === "admin"}
             includeShowcase={includeShowcase}
             onViewed={readCustomerNotifications}
             refreshKey={notifications.customers?.count || 0}
@@ -1013,117 +1046,131 @@ export default function Admin() {
                 <span>Hiển thị</span>
                 <span>Thao tác</span>
               </div>
-              {visibleProducts.map((p) => (
-                <Fragment key={p._id}>
-                  <div className="table-row">
-                    <span className="product-cell">
-                      <Image src={p.images?.[0] || "/placeholder.svg"} />
-                      <span>
-                        <b>{p.name}</b>
-                        <small>{p.slug}</small>
+              {visibleProducts
+                .slice(productStart, productStart + productSize)
+                .map((p) => (
+                  <Fragment key={p._id}>
+                    <div className="table-row">
+                      <span className="product-cell">
+                        <Image src={p.images?.[0] || "/placeholder.svg"} />
+                        <span>
+                          <b>{p.name}</b>
+                          <small>{p.slug}</small>
+                        </span>
                       </span>
-                    </span>
-                    <span>{p.category}</span>
-                    <span>{money(p.price)}</span>
-                    <div className="inventory-cell">
-                      <div className="inventory-total">
-                        <b className={p.stock <= 5 ? "stock-low" : ""}>
-                          {p.stock}
-                        </b>
-                        <span>SP</span>
-                      </div>
-                      {!!p.sizeStocks?.length && (
-                        <button
-                          type="button"
-                          className="inventory-toggle"
-                          aria-expanded={expandedInventory === p._id}
-                          aria-controls={`inventory-${p._id}`}
-                          onClick={() =>
-                            setExpandedInventory((current) =>
-                              current === p._id ? null : p._id,
-                            )
-                          }
-                        >
-                          {p.sizeStocks.length} kích cỡ{" "}
-                          <ChevronDown size={14} aria-hidden="true" />
-                        </button>
-                      )}
-                    </div>
-                    {(
-                      [
-                        ["featured", "Nổi bật"],
-                        ["visible", "Hiển thị"],
-                      ] as const
-                    ).map(([flag, label]) => {
-                      const enabled =
-                        flag === "visible"
-                          ? p.visible !== false
-                          : Boolean(p[flag]);
-                      return (
-                        <span className="product-flag" key={flag}>
-                          <span className="product-flag-label">{label}</span>
+                      <span>{p.category}</span>
+                      <span>{money(p.price)}</span>
+                      <div className="inventory-cell">
+                        <div className="inventory-total">
+                          <b className={p.stock <= 5 ? "stock-low" : ""}>
+                            {p.stock}
+                          </b>
+                          <span>SP</span>
+                        </div>
+                        {!!p.sizeStocks?.length && (
                           <button
                             type="button"
-                            role="switch"
-                            aria-checked={enabled}
-                            aria-label={`${label}: ${p.name}`}
-                            className={`product-switch${enabled ? " is-on" : ""}`}
-                            disabled={updatingFlag !== null}
-                            onClick={() => void toggleProductFlag(p, flag)}
+                            className="inventory-toggle"
+                            aria-expanded={expandedInventory === p._id}
+                            aria-controls={`inventory-${p._id}`}
+                            onClick={() =>
+                              setExpandedInventory((current) =>
+                                current === p._id ? null : p._id,
+                              )
+                            }
                           >
-                            <span />
+                            {p.sizeStocks.length} kích cỡ{" "}
+                            <ChevronDown size={14} aria-hidden="true" />
                           </button>
-                        </span>
-                      );
-                    })}
-                    <span className="row-actions">
-                      <Link to={`/product/${p.slug}`}>Xem</Link>
-                      <button
-                        onClick={() => {
-                          setEditingId(p._id);
-                          setForm(productForm(p));
-                          setError("");
-                          setShowForm(true);
-                        }}
-                      >
-                        Sửa
-                      </button>
-                      <button
-                        aria-label={`Xóa ${p.name}`}
-                        title="Xóa sản phẩm"
-                        onClick={() => deleteProduct(p._id)}
-                      >
-                        <Trash2 size={15} />
-                      </button>
-                    </span>
-                  </div>
-                  {expandedInventory === p._id && (
-                    <div
-                      className="product-inventory-panel"
-                      id={`inventory-${p._id}`}
-                    >
-                      <div className="inventory-panel-heading">
-                        <b>Tồn kho theo kích cỡ</b>
-                        <span>{p.name}</span>
+                        )}
                       </div>
-                      <div className="inventory-size-grid">
-                        {p.sizeStocks?.map((row) => (
-                          <div
-                            key={row.size}
-                            className={`inventory-size-item ${row.stock === 0 ? "is-empty" : row.stock <= 2 ? "is-low" : ""}`}
-                          >
-                            <span>Kích cỡ {row.size}</span>
-                            <b>
-                              {row.stock === 0 ? "Hết hàng" : `${row.stock} SP`}
-                            </b>
-                          </div>
-                        ))}
-                      </div>
+                      {(
+                        [
+                          ["featured", "Nổi bật"],
+                          ["visible", "Hiển thị"],
+                        ] as const
+                      ).map(([flag, label]) => {
+                        const enabled =
+                          flag === "visible"
+                            ? p.visible !== false
+                            : Boolean(p[flag]);
+                        return (
+                          <span className="product-flag" key={flag}>
+                            <span className="product-flag-label">{label}</span>
+                            <button
+                              type="button"
+                              role="switch"
+                              aria-checked={enabled}
+                              aria-label={`${label}: ${p.name}`}
+                              className={`product-switch${enabled ? " is-on" : ""}`}
+                              disabled={updatingFlag !== null}
+                              onClick={() => void toggleProductFlag(p, flag)}
+                            >
+                              <span />
+                            </button>
+                          </span>
+                        );
+                      })}
+                      <span className="row-actions">
+                        <Link to={`/product/${p.slug}`}>Xem</Link>
+                        <button
+                          onClick={() => {
+                            setEditingId(p._id);
+                            setForm(productForm(p));
+                            setError("");
+                            setShowForm(true);
+                          }}
+                        >
+                          Sửa
+                        </button>
+                        <button
+                          aria-label={`Xóa ${p.name}`}
+                          title="Xóa sản phẩm"
+                          onClick={() => deleteProduct(p._id)}
+                        >
+                          <Trash2 size={15} />
+                        </button>
+                      </span>
                     </div>
-                  )}
-                </Fragment>
-              ))}
+                    {expandedInventory === p._id && (
+                      <div
+                        className="product-inventory-panel"
+                        id={`inventory-${p._id}`}
+                      >
+                        <div className="inventory-panel-heading">
+                          <b>Tồn kho theo kích cỡ</b>
+                          <span>{p.name}</span>
+                        </div>
+                        <div className="inventory-size-grid">
+                          {p.sizeStocks?.map((row) => (
+                            <div
+                              key={row.size}
+                              className={`inventory-size-item ${row.stock === 0 ? "is-empty" : row.stock <= 2 ? "is-low" : ""}`}
+                            >
+                              <span>Kích cỡ {row.size}</span>
+                              <b>
+                                {row.stock === 0
+                                  ? "Hết hàng"
+                                  : `${row.stock} SP`}
+                              </b>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </Fragment>
+                ))}
             </div>
+            <AdminPager
+              label="sản phẩm"
+              page={currentProductPage}
+              pages={productPages}
+              summary={`${productStart + 1}–${Math.min(productStart + productSize, visibleProducts.length)} / ${visibleProducts.length} sản phẩm`}
+              onChange={(n) => {
+                setExpandedInventory(null);
+                setProductPage(n);
+              }}
+            />
             {!visibleProducts.length && (
               <p className="admin-empty">Không có sản phẩm phù hợp.</p>
             )}
@@ -1171,6 +1218,7 @@ export default function Admin() {
               xác nhận.
             </p>
             <OrderTable
+              key={JSON.stringify([orderSearch, orderFilter, detailOrder])}
               orders={shownOrders}
               onStatus={updateOrder}
               updatingOrders={updatingOrders}
@@ -1630,6 +1678,12 @@ function OrderTable({
   updatingOrders: string[];
 }) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [page, setPage] = useState(1);
+  const size = 10;
+  const pages = Math.ceil(orders.length / size);
+  const current = Math.max(1, Math.min(page, pages));
+  const start = (current - 1) * size;
+
   const selected = orders.find((order) => order._id === selectedId);
   useEffect(() => {
     if (!selectedId) return;
@@ -1650,7 +1704,7 @@ function OrderTable({
           <span>Trạng thái</span>
           <span>Chi tiết</span>
         </div>
-        {orders.map((o) => (
+        {orders.slice(start, start + size).map((o) => (
           <div className="table-row" key={o._id}>
             <span className="admin-order-code">
               <b title={o.orderCode || o._id}>
@@ -1667,7 +1721,9 @@ function OrderTable({
             </span>
             <span className="admin-order-actions">
               {o.isTest ? (
-                <span>Hoàn tất</span>
+                <strong className={`order-status-label ${o.status}`}>
+                  {ORDER_LABEL[o.status] || o.status}
+                </strong>
               ) : (
                 <AdminOrderStatus
                   order={o}
@@ -1689,6 +1745,13 @@ function OrderTable({
         ))}
         {orders.length === 0 && <p className="admin-empty">Chưa có đơn hàng</p>}
       </div>
+      <AdminPager
+        label="đơn hàng"
+        page={current}
+        pages={pages}
+        onChange={setPage}
+        summary={`${start + 1}–${Math.min(start + size, orders.length)} / ${orders.length} đơn`}
+      />
       {selected && (
         <OrderDetail order={selected} onClose={() => setSelectedId(null)} />
       )}
@@ -1753,7 +1816,11 @@ function OrderDetail({
               </div>
               <div>
                 <dt>Trạng thái</dt>
-                <dd>{ORDER_LABEL[order.status] || order.status}</dd>
+                <dd>
+                  <strong className={`order-status-label ${order.status}`}>
+                    {ORDER_LABEL[order.status] || order.status}
+                  </strong>
+                </dd>
               </div>
               <div>
                 <dt>Khách hàng</dt>
@@ -1773,13 +1840,15 @@ function OrderDetail({
               </div>
               <div>
                 <dt>Thanh toán</dt>
-                <dd>
-                  {!order.isTest &&
-                    order.paymentMethod &&
-                    paymentMethodLabel(order.paymentMethod) + " · "}
-                  {paymentLabels[order.paymentStatus || ""] ||
-                    order.paymentStatus ||
-                    "—"}
+                <dd className="order-payment-lines">
+                  {!order.isTest && order.paymentMethod && (
+                    <span>{paymentMethodLabel(order.paymentMethod)}</span>
+                  )}
+                  <span>
+                    {paymentLabels[order.paymentStatus || ""] ||
+                      order.paymentStatus ||
+                      "—"}
+                  </span>
                 </dd>
               </div>
               {order.cancelReason && <p>Lý do hủy · {order.cancelReason}</p>}
@@ -1883,15 +1952,23 @@ function AdminOrderStatus({
     order.paymentStatus === "PAID"
   )
     return (
-      <button
-        className="ui-secondary"
-        disabled={busy}
-        onClick={() => onSave(order._id, "refund")}
-      >
-        Ghi nhận hoàn tiền
-      </button>
+      <div className="admin-order-status-editor">
+        <strong className="order-status-label cancelled">
+          {ORDER_LABEL.cancelled}
+        </strong>
+        <button
+          className="ui-secondary"
+          disabled={busy}
+          onClick={() => onSave(order._id, "refund")}
+        >
+          Ghi nhận hoàn tiền
+        </button>
+      </div>
     );
-  if (order.paymentStatus === "REFUNDED") return <strong>Đã hoàn tiền</strong>;
+  if (order.paymentStatus === "REFUNDED")
+    return (
+      <strong className="order-status-label refunded">Đã hoàn tiền</strong>
+    );
   if (!choices.length)
     return (
       <strong className={`order-status-label ${order.status}`}>
@@ -1901,7 +1978,7 @@ function AdminOrderStatus({
   return (
     <div className="admin-order-status-editor">
       <select
-        className={`order-status ${order.status}`}
+        className={`order-status ${nextStatus}`}
         value={nextStatus}
         aria-label={`Trạng thái đơn ${code}`}
         disabled={busy}

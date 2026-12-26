@@ -40,7 +40,7 @@ export default async function handler(request) {
       to: { name: "", address: email },
       subject:
         purpose === "claim"
-          ? "Liên kết đơn hàng MIRA"
+          ? "Xác minh email tài khoản MIRA"
           : "Đặt lại mật khẩu MIRA",
       text:
         "Mã xác minh MIRA của bạn là " +

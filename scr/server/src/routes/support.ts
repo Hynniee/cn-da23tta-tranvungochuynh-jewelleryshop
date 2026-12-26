@@ -45,7 +45,9 @@ router.get("/mine", async (req: AuthRequest, res) => {
     return res.status(400).json({ message: "Mốc tin nhắn không hợp lệ" });
   const conversation = await Conversation.findOne({
     customer: req.user!.id,
-  }).lean();
+  })
+    .select("-markedUnread")
+    .lean();
   res.json(
     conversation
       ? await history(conversation, req.query.before)
@@ -209,12 +211,22 @@ router.post(
 
 router.use("/admin", admin);
 router.get("/admin/unread", async (_req, res) => {
-  res.json({
-    count: await Message.countDocuments({
-      senderRole: "customer",
-      readAt: null,
-    }),
-  });
+  const [summary] = await Message.aggregate([
+    { $match: { senderRole: "customer", readAt: null } },
+    { $group: { _id: "$conversation", count: { $sum: 1 } } },
+    {
+      $unionWith: {
+        coll: Conversation.collection.name,
+        pipeline: [
+          { $match: { markedUnread: true } },
+          { $project: { count: { $literal: 1 } } },
+        ],
+      },
+    },
+    { $group: { _id: "$_id", count: { $max: "$count" } } },
+    { $group: { _id: null, count: { $sum: "$count" } } },
+  ]);
+  res.json({ count: summary?.count ?? 0 });
 });
 router.get("/admin", async (req, res) => {
   const page = Math.max(1, Math.min(100000, Number(req.query.page) || 1));
@@ -281,7 +293,12 @@ router.get("/admin", async (req, res) => {
     {
       $set: {
         lastMessage: { $arrayElemAt: ["$last", 0] },
-        unreadCount: { $ifNull: [{ $arrayElemAt: ["$unread.count", 0] }, 0] },
+        unreadCount: {
+          $ifNull: [
+            { $arrayElemAt: ["$unread.count", 0] },
+            { $cond: ["$markedUnread", 1, 0] },
+          ],
+        },
         lastMessageAt: {
           $ifNull: [{ $arrayElemAt: ["$last.createdAt", 0] }, "$createdAt"],
         },
@@ -331,6 +348,15 @@ router.post(
     res.status(result.status).json(result.data);
   },
 );
+router.patch("/admin/:id/unread", requireWritableDatabase, async (req, res) => {
+  if (typeof req.body.markedUnread !== "boolean")
+    return res.status(400).json({ message: "Trạng thái đọc không hợp lệ" });
+  await Conversation.updateOne(
+    { _id: res.locals.conversation._id },
+    { $set: { markedUnread: req.body.markedUnread } },
+  );
+  res.json({ markedUnread: req.body.markedUnread });
+});
 router.post("/admin/:id/read", requireWritableDatabase, async (req, res) => {
   const result = await markRead(
     res.locals.conversation._id,

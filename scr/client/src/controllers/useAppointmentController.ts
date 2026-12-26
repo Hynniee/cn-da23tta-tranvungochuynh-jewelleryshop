@@ -6,6 +6,7 @@ import {
   appointmentConfig,
   appointmentDateInputError,
   appointmentEmailInputError,
+  formatAppointmentDate,
   formatAppointmentDateInput,
   parseAppointmentDateInput,
   rememberAppointment,
@@ -45,6 +46,26 @@ export function useAppointmentController() {
   const [dateError, setDateError] = useState("");
   const [emailError, setEmailError] = useState("");
   const [emailTouched, setEmailTouched] = useState(false);
+  const editCode = params.get("edit");
+  const [loadedCode, setLoadedCode] = useState("");
+  useEffect(() => {
+    if (!editCode) return;
+    const controller = new AbortController();
+    request("/appointments/mine", { signal: controller.signal })
+      .then((rows: Appointment[]) => {
+        if (controller.signal.aborted) return;
+        const row = rows.find((r) => r.code === editCode);
+        if (!row || Date.parse(row.startsAt) <= Date.now())
+          throw new Error("Lịch hẹn không còn có thể chỉnh sửa.");
+        setForm(row);
+        setDateInput(formatAppointmentDate(row.date));
+        setLoadedCode(editCode);
+      })
+      .catch((e) => {
+        if (!controller.signal.aborted) setError(e.message);
+      });
+    return () => controller.abort();
+  }, [editCode]);
   const update = (field: keyof AppointmentForm, value: string) => {
     setForm((previous) => ({
       ...previous,
@@ -71,6 +92,15 @@ export function useAppointmentController() {
     setLoading(true);
     setError("");
     try {
+      if (editCode) {
+        if (loadedCode !== editCode) return;
+        await request("/appointments/mine/" + encodeURIComponent(editCode), {
+          method: "PATCH",
+          body: JSON.stringify(form),
+        });
+        navigate("/account?tab=appointments", { replace: true });
+        return;
+      }
       const appointment: Appointment = await request("/appointments", {
         method: "POST",
         body: JSON.stringify({ ...form, bookingToken: token.current }),
@@ -117,6 +147,8 @@ export function useAppointmentController() {
     return invalidEmail;
   };
   return {
+    editCode,
+    waiting: !!editCode && loadedCode !== editCode,
     form,
     update,
     submit,

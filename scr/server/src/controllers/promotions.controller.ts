@@ -3,6 +3,7 @@ import type { RequestHandler } from "express";
 import Promotion from "../models/Promotion.js";
 import Product from "../models/Product.js";
 import {
+  discountAmount,
   promotionInput,
   PromotionError,
   quoteOrder,
@@ -24,7 +25,6 @@ export const available: RequestHandler = async (req: AuthRequest, res) => {
   })
     .select("code name value discountType minSubtotal maxDiscount tiers endsAt")
     .sort({ minSubtotal: 1, endsAt: 1 })
-    .limit(30)
     .lean();
   res.set("Cache-Control", "private, no-store");
   if (req.user?.role === "customer") {
@@ -44,7 +44,26 @@ export const available: RequestHandler = async (req: AuthRequest, res) => {
       .lean();
     rows.unshift(...own.filter((v) => !used.includes(String(v._id))));
   }
-  res.json(rows);
+  // Preview only. quoteOrder reloads prices and eligibility before checkout.
+  const amount = Number(req.query.subtotal);
+  if (!Number.isSafeInteger(amount) || amount < 0) return res.json(rows);
+  const ranked = rows
+    .map((row) => ({
+      ...row,
+      saving: amount >= row.minSubtotal ? discountAmount(amount, row) : 0,
+    }))
+    .sort(
+      (a, b) =>
+        b.saving - a.saving ||
+        a.minSubtotal - b.minSubtotal ||
+        Number(a.endsAt) - Number(b.endsAt),
+    );
+  const page = Math.max(
+    1,
+    Math.min(Number.parseInt(String(req.query.page)) || 1, 100000),
+  );
+  const start = (page - 1) * 6;
+  res.json({ rows: ranked.slice(start, start + 6), total: ranked.length });
 };
 export const list: RequestHandler = async (_req, res) =>
   res.json(

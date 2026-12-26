@@ -1,8 +1,9 @@
+import { PRICE_BINS, PRICE_STEP } from "../lib/catalogFilters";
 import { SlidersHorizontal } from "lucide-react";
-import { MAX_BUDGET } from "../lib/catalogFilters";
 
 type Props = {
   prices: number[];
+  ceiling: number;
   minPrice: number;
   sizes: string[];
   occasions: string[];
@@ -17,6 +18,7 @@ type Props = {
 };
 export default function CatalogFilters({
   prices,
+  ceiling: scaleMax,
   minPrice,
   sizes,
   occasions,
@@ -29,9 +31,17 @@ export default function CatalogFilters({
   toggle,
   reset,
 }: Props) {
-  const bins = Array<number>(24).fill(0);
+  const bins = Array<number>(PRICE_BINS).fill(0);
   for (const price of prices)
-    bins[Math.max(0, Math.min(23, Math.floor((price / MAX_BUDGET) * 24)))]++;
+    bins[
+      Math.max(
+        0,
+        Math.min(
+          PRICE_BINS - 1,
+          Math.ceil(price / (scaleMax / PRICE_BINS)) - 1,
+        ),
+      )
+    ]++;
   const peak = Math.max(...bins, 1);
   return (
     <>
@@ -77,7 +87,7 @@ export default function CatalogFilters({
         </b>
         <div className="price-bars" aria-label="Phân bố giá sản phẩm">
           {bins.map((count, i) => {
-            const ceiling = Math.round(((i + 1) * MAX_BUDGET) / 24);
+            const ceiling = Math.floor(((i + 1) * scaleMax) / PRICE_BINS);
             const label =
               count +
               " sản phẩm · đến " +
@@ -91,9 +101,13 @@ export default function CatalogFilters({
                 disabled={ceiling < minPrice}
                 onClick={() => change("maxPrice", String(ceiling))}
                 style={{
-                  height: Math.max(4, Math.sqrt(count / peak) * 100) + "%",
+                  height: count
+                    ? Math.max(6, Math.sqrt(count / peak) * 100) + "%"
+                    : "2px",
                   background:
-                    ceiling > minPrice && ceiling <= maxPrice
+                    count > 0 &&
+                    ceiling >= minPrice &&
+                    (i * scaleMax) / PRICE_BINS < maxPrice
                       ? "#99713e"
                       : "#ddd6cc",
                 }}
@@ -113,8 +127,8 @@ export default function CatalogFilters({
           <div className="budget-track">
             <span
               style={{
-                left: (minPrice / MAX_BUDGET) * 100 + "%",
-                right: (1 - maxPrice / MAX_BUDGET) * 100 + "%",
+                left: (minPrice / scaleMax) * 100 + "%",
+                right: (1 - maxPrice / scaleMax) * 100 + "%",
               }}
             />
           </div>
@@ -124,8 +138,8 @@ export default function CatalogFilters({
             aria-label="Ngân sách tối thiểu"
             type="range"
             min="0"
-            max={MAX_BUDGET}
-            step="100000"
+            max={scaleMax}
+            step={PRICE_STEP}
             value={minPrice}
             onChange={(e) =>
               change("minPrice", String(Math.min(+e.target.value, maxPrice)))
@@ -137,8 +151,8 @@ export default function CatalogFilters({
             aria-label="Ngân sách tối đa"
             type="range"
             min="0"
-            max={MAX_BUDGET}
-            step="100000"
+            max={scaleMax}
+            step={PRICE_STEP}
             value={maxPrice}
             onChange={(e) =>
               change("maxPrice", String(Math.max(+e.target.value, minPrice)))

@@ -1,3 +1,4 @@
+import CalendarField from "../components/CalendarField";
 import { FormEvent, useMemo, useState } from "react";
 import { Link, Navigate } from "react-router-dom";
 import { token } from "../lib/api";
@@ -139,7 +140,7 @@ export default function Profile() {
               </label>
               <label>
                 <span>NGÀY SINH</span>
-                <input
+                <CalendarField
                   type="date"
                   value={birthday}
                   onChange={(e) => {

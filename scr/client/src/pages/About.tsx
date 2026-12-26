@@ -54,7 +54,7 @@ export default function About() {
           </nav>
           <p className="mira-about-label">MIRA FINE JEWELRY &amp; ATELIER</p>
           <h1 id="about-title">
-            Trang sức mang
+            <span>Trang sức mang</span>
             <em>dấu ấn riêng</em>
           </h1>
           <p>

@@ -30,6 +30,8 @@ import {
   advisorRecommendationAnswer,
   asksForMore,
   classifyAdvisorMessage,
+  casualReply,
+  requestsProductContext,
   clearsAdvisorMaterial,
   freshAdvisorAnswer,
 } from "../services/advisor-message.js";
@@ -69,7 +71,20 @@ export const chat: RequestHandler = async (req: AuthRequest, res, next) => {
     });
     const slug = req.body.productSlug;
     const conversational = req.body.channel === "chat";
+    const rerank =
+      req.body.rerank === true &&
+      !conversational &&
+      !!requestedId &&
+      session.mode === "advisor";
     const question = fold(message);
+    const reaction = messageType.greetingOnly
+      ? "Chào bạn! MIRA đây 👋"
+      : casualReply(message);
+    const useCatalog =
+      !reaction &&
+      (messageType.hasRequest ||
+        requestsProductContext(message) ||
+        asksForMore(message));
     const more =
       asksForMore(message) &&
       Boolean(
@@ -85,7 +100,7 @@ export const chat: RequestHandler = async (req: AuthRequest, res, next) => {
       /mau khac|san pham khac|tuong tu|goi y khac|tim khac/.test(question);
     let product;
     if (
-      !messageType.greetingOnly &&
+      useCatalog &&
       typeof slug === "string" &&
       slug.length &&
       slug.length <= 250 &&
@@ -107,23 +122,55 @@ export const chat: RequestHandler = async (req: AuthRequest, res, next) => {
       /\b(so sanh|nen (chot|chon|lay|mua) (em|cai|mau|chiec|vien) nao|(cai|con|mau|em|chiec|vien) nao (ok|oke|on|tot|dep|hop|dang|xin|re|phu hop)( hon| nhat| mua)?)\b/.test(
         question,
       );
+    const local = extractLocalIntent(message);
+    const filters = Boolean(
+      local.category ||
+      local.material ||
+      local.stone ||
+      local.budgetMax ||
+      local.budgetMin ||
+      local.style ||
+      local.occasion ||
+      usd?.budgetMax,
+    );
+    const catalogSearch =
+      conversational &&
+      local.category &&
+      !/\b(mau nay|chiec nay|cai nay|bao quan|ve sinh|cach do|huong dan|y nghia)\b/.test(
+        question,
+      ) &&
+      (local.budgetMax ||
+        local.budgetMin ||
+        local.material ||
+        local.stone ||
+        /\b(tim|goi y|cho xem|muon mua|co may|bao nhieu mau|con hang)\b/.test(
+          question,
+        ) ||
+        question === fold(local.category));
     const directConversion = usd && (usd.conversion || !usd.budgetMax);
-    let reply = messageType.greetingOnly
-      ? { kind: "chat" as const, answer: "Chào bạn! MIRA đây 👋" }
-      : directConversion
-        ? { kind: "chat" as const, answer: usd.note }
-        : more
-          ? { kind: "search" as const, intent: extractLocalIntent(message) }
-          : conversational && !usd?.amountOnly
-            ? await converse(
-                message,
-                session.turns,
-                session.intent,
-                product,
-                session.lastResults,
-                usd?.note,
-              )
-            : undefined;
+    let reply = rerank
+      ? { kind: "search" as const, intent: {} as typeof local }
+      : reaction
+        ? { kind: "chat" as const, answer: reaction }
+        : directConversion
+          ? { kind: "chat" as const, answer: usd.note }
+          : more || catalogSearch || (comparing && filters)
+            ? { kind: "search" as const, intent: local }
+            : comparing
+              ? {
+                  kind: "chat" as const,
+                  answer: compareResults(session.lastResults, message),
+                }
+              : conversational && !usd?.amountOnly
+                ? await converse(
+                    message,
+                    session.turns,
+                    useCatalog ? session.intent : undefined,
+                    product,
+                    useCatalog ? session.lastResults : [],
+                    usd?.note,
+                  )
+                : undefined;
     if (
       usd?.budgetMax &&
       !usd.conversion &&
@@ -139,18 +186,13 @@ export const chat: RequestHandler = async (req: AuthRequest, res, next) => {
           budgetMax: usd.budgetMax,
         },
       };
-    } else if (comparing && !usd && reply?.kind !== "chat") {
-      reply = {
-        kind: "chat",
-        answer: compareResults(session.lastResults, message),
-      };
     }
     const localProduct =
       !reply &&
       product &&
       !alternatives &&
       (!conversational ||
-        /\b(tu van|mau nay|cai nay|chiec nay|em nay|san pham nay|size|kich co|chat lieu|gia|bao nhieu|con hang|phoi do|bao quan|khac chu)\b/.test(
+        /\b(tu van|gop y|nhan xet|mau nay|cai nay|chiec nay|em nay|san pham nay|size|kich co|chat lieu|gia|bao nhieu|con hang|phoi do|bao quan|khac chu)\b/.test(
           question,
         ));
     if (product && (reply?.kind === "product" || localProduct)) {
@@ -223,24 +265,8 @@ export const chat: RequestHandler = async (req: AuthRequest, res, next) => {
         conversationReset: false,
         mode: session.mode,
         intent: session.intent || {},
-        missingCriteria: [
-          ...(session.mode === "diamond"
-            ? !session.intent?.targetCarat
-              ? ["targetCarat"]
-              : []
-            : !session.intent?.category &&
-                !session.intent?.material &&
-                !session.intent?.stone
-              ? ["category"]
-              : []),
-          ...(!session.intent?.budgetMax ? ["budgetMax"] : []),
-        ],
-        optionalCriteria:
-          session.mode === "diamond"
-            ? []
-            : ["material", "style", "occasion"].filter(
-                (key) => !session.intent?.[key],
-              ),
+        missingCriteria: [],
+        optionalCriteria: [],
         answer,
         products: [],
         diamonds: [],
@@ -268,8 +294,19 @@ export const chat: RequestHandler = async (req: AuthRequest, res, next) => {
         explicitDiamondSwitch ||
         (!previous.category && diamondRequest));
     const mode = isDiamond ? "diamond" : "advisor";
-    const switched = mode !== session.mode;
+    const switched =
+      mode !== session.mode ||
+      Boolean(
+        (conversational || comparing) &&
+        extracted.category &&
+        (previous.category !== extracted.category ||
+          comparing ||
+          catalogSearch) &&
+        !/\b(giu nguyen|nhu cu|nhu tren|van voi)\b/.test(question),
+      );
     const intent: any = mergeIntent(switched ? {} : previous, extracted);
+    if (extracted.budgetMax != null)
+      intent.exclusiveMax = /\b(duoi|it hon|nho hon|thap hon)\b/.test(question);
     if (more && product && !isDiamond && !intent.category)
       intent.category = product.category;
     if (clearsAdvisorMaterial(message)) delete intent.material;
@@ -322,7 +359,10 @@ export const chat: RequestHandler = async (req: AuthRequest, res, next) => {
       !usd?.budgetMax
     )
       missingCriteria.push("category");
-    if ((!more || isDiamond) && !intent.budgetMax)
+    if (
+      (isDiamond || (!more && !comparing && !catalogSearch && !rerank)) &&
+      !intent.budgetMax
+    )
       missingCriteria.push("budgetMax");
     if (isDiamond && !intent.targetCarat) missingCriteria.push("targetCarat");
     let products: any[] = [],
@@ -349,6 +389,7 @@ export const chat: RequestHandler = async (req: AuthRequest, res, next) => {
         5,
         intent,
         seen,
+        conversational || comparing || rerank,
       );
       products = recommendations.products;
       alternativeProducts = recommendations.similar;
@@ -358,8 +399,29 @@ export const chat: RequestHandler = async (req: AuthRequest, res, next) => {
           : `Mẫu còn hàng khớp với tiêu chí của bạn có giá từ ${recommendations.closestPrice.toLocaleString("vi-VN")} ₫.`;
       if (alternativeProducts)
         answer = `${exactPrice || "Mình chưa tìm được mẫu khớp đủ tiêu chí."} Các mẫu dưới đây cùng loại và trong ngân sách, với chất liệu hoặc đá khác để bạn tham khảo.`;
-      else if (products.length)
+      else if ((conversational || comparing) && products.length) {
+        const count = recommendations.total;
+        const intro =
+          count > products.length
+            ? "Có " +
+              count +
+              " mẫu phù hợp. Đây là " +
+              products.length +
+              " mẫu đứng đầu, bạn có thể nhắn “xem thêm” để xem tiếp."
+            : "Có " + count + " mẫu phù hợp.";
+        answer =
+          count === 1
+            ? compareResults(products.map(resultSummary), message)
+            : intro +
+              " " +
+              (comparing
+                ? compareResults(products.map(resultSummary), message)
+                : `Mình gợi ý “${products[0].name}” vì mẫu này đứng đầu theo các tiêu chí bạn chọn.`);
+      } else if (products.length)
         answer = advisorRecommendationAnswer(products[0].name);
+      else if (comparing)
+        answer =
+          "Hiện không có mẫu nào còn hàng đáp ứng đủ tiêu chí để so sánh.";
       else if (exactPrice)
         answer = `${exactPrice} Bạn muốn điều chỉnh ngân sách hay đổi tiêu chí?`;
       else
@@ -414,6 +476,11 @@ export const chat: RequestHandler = async (req: AuthRequest, res, next) => {
       intent,
       missingCriteria,
       optionalCriteria,
+      ...(!isDiamond
+        ? {
+            automaticWeights: resolveWeights({ ...intent, weights: undefined }),
+          }
+        : {}),
       answer,
       products,
       diamonds,

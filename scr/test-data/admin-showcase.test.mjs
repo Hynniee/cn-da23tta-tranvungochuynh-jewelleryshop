@@ -46,6 +46,7 @@ try {
     { _id: "showcase-user-2", showcase: true, name: "B" },
   ]);
   await db.collection("showcase_orders").insertOne({
+    customer: { phone: "0001234567", address: "12 Hoa Mai" },
     _id: "catalog-order",
     orderCode: "TEST-123-0",
     user: "showcase-user-1",
@@ -117,6 +118,8 @@ try {
   );
   const [order] = await api("/orders?includeShowcase=1");
   assert.equal(order.customer.name, "A");
+  assert.equal(order.customer.phone, "0001234567");
+  assert.equal(order.customer.address, "12 Hoa Mai");
   assert.match(order.orderCode, /^MIRA[A-F0-9]{16}$/);
   assert.equal(
     (await api("/customers/" + user + "?includeShowcase=1")).orders[0]

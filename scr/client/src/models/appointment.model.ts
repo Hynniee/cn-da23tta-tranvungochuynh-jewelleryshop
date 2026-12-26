@@ -31,6 +31,7 @@ export type Appointment = AppointmentForm & {
   startsAt: string;
   timeZone: string;
   status: "booked";
+  processed: boolean;
   emailStatus: "pending" | "sent" | "failed" | "not_configured";
 };
 

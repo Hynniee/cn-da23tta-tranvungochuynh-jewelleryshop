@@ -41,6 +41,38 @@ export function asksForMore(message: string) {
   );
 }
 
+// Only match complete reactions so "ok, cho mình xem nhẫn" remains a request.
+export function casualReply(message: string) {
+  const text = normalizeAdvisorText(message);
+  if (!text && /\p{Extended_Pictographic}/u.test(message)) return "😊";
+  if (
+    /^(?:ok+|oke+y*|okay|oki+|okie+|da|ua|uh+|um+|u+|uk+|roi|duoc|dung|yes|no|co|khong|thoi|hay|haha+|hihi+|hehe+|dep|xinh|tuyet|tot|(?:minh |em |t )?(?:hieu|biet))(?: (?:ok+|roi|nha+|nhe+|ne|a|ha|luon|vay|v|qua|ban|shop|mira))*$/.test(
+      text,
+    ) ||
+    /^vâng[.! ]*$/iu.test(message)
+  )
+    return "Oke bạn nha 😊";
+  if (
+    /^(?:(?:ok+|oke|da|vang) )?(?:cam on|cam on nhe|camon|thanks?|thank you|tks|thank kiu|thx)(?: (?:ban|mira|shop|nha|nhe|a|nhieu|nhiu|nhe+))*$/.test(
+      text,
+    )
+  )
+    return "Không có gì đâu 😊";
+  if (
+    /^(?:tam biet|bye+|bai bai|hen gap lai)(?: (?:nha|nhe|mira|ban))*$/.test(
+      text,
+    )
+  )
+    return "Hẹn gặp lại bạn nhé 👋";
+}
+
+export function requestsProductContext(message: string) {
+  const text = normalizeAdvisorText(message);
+  return /\b(?:tu van|gop y|nhan xet|goi y|hop voi|co hop|hop khong|nen mua|dang mua|dep khong|dep ko|on khong|on ko|cai nao|mau nao|chiec nao|em nao|chiec nay|em nay|sp nay|mon nay|size|kich co|kich thuoc|bao nhieu|gia|con hang|ton kho|phoi do|bao quan|khac chu|deo|chon giup|loai nao|mau nay|mau khac)\b/.test(
+    text,
+  );
+}
+
 function isShoppingMessage(text: string) {
   return (
     /\b(?:trang suc|nhan(?! vien| tin)|day chuyen|mat day|bong tai|hoa tai|vong tay|lac tay|lac chan|charm|kim cuong|diamond|jewelry|jewellery|ring|necklace|earrings?|bracelet|bac|vang|bach kim|platinum|ngoc trai|ruby|sapphire|emerald|zircon|da mau|loai da|dinh da|khong da|tron|thach anh|chat lieu|phong cach|toi gian|don gian|co dien|hien dai|cau hon|sinh nhat|ky niem|qua tang|mua qua|tim qua|qua cho|tang qua|hang ngay|ngan sach|budget|carat|4cs|clarity|cut|color|giac cat|tinh khiet|trong so|uu tien|tieu chi|danh gia|re hon|dat hon|cheaper|mau khac|loai khac|cai khac|mau nay|mau do|mau thu|mau dau|mau cuoi|mau so|chi tiet|cai nay|cai do|cai thu|san pham|lua chon|so sanh|them mau|giam|tang len|giu nguyen|bo gioi han)\b/.test(

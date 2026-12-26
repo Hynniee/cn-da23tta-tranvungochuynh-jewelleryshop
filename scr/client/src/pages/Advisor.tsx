@@ -1,7 +1,13 @@
 import Image from "../components/Image";
 import { FormEvent, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Bot, Sparkles } from "lucide-react";
+import {
+  Gem,
+  RotateCcw,
+  Sparkles,
+  SlidersHorizontal,
+  ArrowUpRight,
+} from "lucide-react";
 import { useAdvisorConversation } from "../controllers/useAdvisorConversation";
 import DSSWeights, { defaultWeights } from "../components/DSSWeights";
 import ProductComparison from "../components/ProductComparison";
@@ -25,131 +31,212 @@ export default function Advisor() {
         : { ...defaultWeights },
     );
   }, [data?.conversationId, savedWeights]);
+  const ranked = data?.products.filter((p) => p.scoreParts?.length) ?? [];
+  const leader = ranked[0];
+  const autoWeights: Record<string, number> = data?.automaticWeights
+    ? Object.fromEntries(
+        Object.entries(data.automaticWeights).map(([k, v]) => [
+          k,
+          Math.round(v * 100),
+        ]),
+      )
+    : leader && !savedWeights
+      ? Object.fromEntries(
+          leader.scoreParts.map((part: any) => [
+            part.criterion,
+            Math.round(part.weight * 100),
+          ]),
+        )
+      : defaultWeights;
+  const active = manual ? weights : autoWeights;
+  const changed =
+    Boolean(savedWeights) !== manual ||
+    (manual &&
+      Object.keys(weights).some((key) => weights[key] !== savedWeights?.[key]));
+  const rerank = !message.trim() && !!leader && changed;
+  const names: Record<string, string> = {
+    category: "Loại",
+    material: "Chất liệu",
+    stone: "Đá",
+    excludeStone: "Không chọn",
+    style: "Phong cách",
+    occasion: "Dịp",
+    budgetMin: "Từ",
+    budgetMax: data?.intent.exclusiveMax ? "Dưới" : "Tối đa",
+    targetCarat: "Carat",
+  };
+  const filters = Object.entries(data?.intent || {}).filter(
+    ([key, value]) => names[key] && value != null,
+  );
   async function submit(event: FormEvent) {
     event.preventDefault();
     try {
-      await send(message, manual ? weights : null);
+      await send(
+        rerank ? "Xếp hạng lại theo mức ưu tiên mới" : message,
+        manual ? weights : null,
+        undefined,
+        rerank,
+      );
       setMessage("");
     } catch {
       /* Error is displayed beside the form. */
     }
   }
   return (
-    <main className="smart-page advisor-page">
-      <header>
-        <Bot />
-        <span>TƯ VẤN TRANG SỨC MIRA</span>
-        <h1>Tìm thiết kế dành riêng cho bạn</h1>
-        <p>Nhập loại trang sức và ngân sách để xem gợi ý phù hợp</p>
-      </header>
-      <div className="advisor-workspace">
-        <div className="decision-actions">
+    <main className="advisor-page mira-studio">
+      <header className="studio-head">
+        <div>
+          <span className="studio-kicker">MIRA · Tư vấn lựa chọn</span>
+          <h1>So sánh & điều chỉnh tiêu chí</h1>
+          <p>Chọn điều bạn coi trọng để xem mẫu trang sức nào phù hợp nhất.</p>
+        </div>
+        <div className="studio-actions">
+          <Link to="/diamond-dss">
+            <Gem size={16} /> Kim cương 4Cs
+          </Link>
           <button
             disabled={busy}
             onClick={() => {
               reset();
               setManual(false);
+              setWeights(defaultWeights);
               setMessage("");
             }}
           >
-            Bắt đầu lại
+            <RotateCcw size={15} /> Bắt đầu lại
           </button>
-          <Link to="/diamond-dss">Công cụ kim cương 4Cs</Link>
         </div>
-        {data?.intent && Object.keys(data.intent).length > 0 && (
-          <section className="advisor-criteria">
-            <h2>Nhu cầu đã ghi nhận</h2>
-            <p>
-              {Object.entries(data.intent)
-                .filter(
-                  ([key, value]) =>
-                    !["weights", "priorities"].includes(key) &&
-                    value !== undefined,
-                )
-                .map(([key, value]) => {
-                  const labels: Record<string, string> = {
-                    category: "Loại",
-                    material: "Chất liệu",
-                    stone: "Đá",
-                    excludeStone: "Không chọn",
-                    style: "Phong cách",
-                    occasion: "Dịp",
-                    budgetMin: "Từ",
-                    budgetMax: "Tối đa",
-                    targetCarat: "Carat",
-                  };
-                  return `${labels[key] || key}: ${typeof value === "number" && key.startsWith("budget") ? `${value.toLocaleString("vi-VN")}₫` : value}`;
-                })
-                .join(" · ") || "Chưa có tiêu chí. Hãy chia sẻ nhu cầu của bạn"}
-            </p>
-          </section>
-        )}
-        <form className="advisor-box" onSubmit={submit}>
+      </header>
+      <form className="advisor-workspace studio-grid" onSubmit={submit}>
+        <section className="advisor-box studio-card">
+          <span className="studio-kicker">01 · Nhu cầu</span>
+          <h2>
+            <label htmlFor="advisor-message">Bạn đang tìm món gì?</label>
+          </h2>
+          {filters.length > 0 && (
+            <div className="advisor-criteria">
+              {filters.map(([key, value]) => (
+                <span key={key}>
+                  {names[key]}:{" "}
+                  {key.startsWith("budget")
+                    ? Number(value).toLocaleString("vi-VN") + "₫"
+                    : String(value)}
+                </span>
+              ))}
+            </div>
+          )}
           <div className="advisor-feedback" role="status">
             {data?.answer && <p>{data.answer}</p>}
-            {!!data?.optionalCriteria?.length &&
-              !data.missingCriteria.length && (
-                <p>
-                  Bạn có muốn bổ sung{" "}
-                  {data.optionalCriteria
-                    .map(
-                      (key) =>
-                        ({
-                          material: "chất liệu",
-                          style: "phong cách",
-                          occasion: "dịp sử dụng",
-                        })[key],
-                    )
-                    .join(", ")}{" "}
-                  để tinh chỉnh gợi ý không?
-                </p>
-              )}
           </div>
-          <label htmlFor="advisor-message">Nhu cầu hoặc thay đổi của bạn</label>
           <textarea
             id="advisor-message"
             aria-label="Nhu cầu tư vấn trang sức"
-            placeholder="Ví dụ: Nhẫn cầu hôn vàng trắng dưới 30 triệu. Sau đó: Giảm ngân sách xuống 20 triệu"
+            placeholder={
+              filters.length
+                ? "Ví dụ: Giảm ngân sách xuống 5 triệu, ưu tiên phong cách tối giản"
+                : "Ví dụ: Mình tìm nhẫn bạc dưới 2 triệu, kiểu tối giản để đeo hằng ngày."
+            }
             value={message}
-            onChange={(event) => setMessage(event.target.value)}
-            rows={3}
+            onChange={(e) => setMessage(e.target.value)}
+            rows={4}
             maxLength={2000}
-            required
+            required={!rerank}
           />
-          <label className="manual-weights">
-            <input
-              type="checkbox"
-              checked={manual}
-              onChange={(event) => setManual(event.target.checked)}
-            />
-            Tự điều chỉnh trọng số trang sức
-          </label>
-          {manual && <DSSWeights weights={weights} onChange={setWeights} />}
+          <small>Cho MIRA biết loại trang sức, ngân sách và dịp sử dụng.</small>
           <button
+            className="studio-submit"
             disabled={
               busy ||
-              !message.trim() ||
-              (manual && !Object.values(weights).some((value) => value > 0))
+              (!message.trim() && !rerank) ||
+              (manual && !Object.values(weights).some((v) => v > 0))
             }
           >
             <Sparkles size={16} />
-            {busy ? "ĐANG PHÂN TÍCH..." : "GỬI NHU CẦU"}
+            {busy ? "ĐANG PHÂN TÍCH…" : rerank ? "XẾP HẠNG LẠI" : "GỬI NHU CẦU"}
           </button>
           {error && (
             <p className="form-error" role="alert">
               {error}
             </p>
           )}
-        </form>
-      </div>
+        </section>
+        <section className="studio-card studio-controls">
+          <div className="studio-row">
+            <span className="studio-kicker">02 · Mức ưu tiên</span>
+            <SlidersHorizontal size={18} />
+          </div>
+          <h2>Điều gì quan trọng với bạn?</h2>
+          {data?.mode === "diamond" ? (
+            <Link to="/diamond-dss">Điều chỉnh trọng số kim cương 4Cs →</Link>
+          ) : (
+            <>
+              <DSSWeights
+                weights={active}
+                onChange={(next) => {
+                  setWeights(next);
+                  setManual(true);
+                }}
+              />
+              <div className="studio-row">
+                <small>
+                  {manual
+                    ? "Đang tùy chỉnh"
+                    : leader
+                      ? "Theo nhu cầu đã gửi"
+                      : "Mức mặc định"}
+                </small>
+                <button
+                  type="button"
+                  disabled={!manual || busy}
+                  onClick={() => {
+                    setWeights(defaultWeights);
+                    setManual(false);
+                  }}
+                >
+                  Dùng mức tự động
+                </button>
+              </div>
+            </>
+          )}
+        </section>
+      </form>
       {!!data?.products?.length && (
         <section className="smart-result advisor-products-result">
+          <span className="studio-kicker">03 · Kết quả</span>
           <h2>
-            {data.alternativeProducts
-              ? "Mẫu thay thế trong ngân sách"
-              : `${data.products.length} lựa chọn theo điểm DSS`}
+            {!leader
+              ? "Mẫu đang xem"
+              : data.alternativeProducts
+                ? "Mẫu thay thế trong ngân sách"
+                : `${data.products.length} lựa chọn theo điểm DSS`}
           </h2>
-          <p>Điểm trên 100 thể hiện mức phù hợp theo tiêu chí bạn đã chọn.</p>
+          {leader && (
+            <div className="studio-verdict">
+              <div>
+                <span className="studio-kicker">Mức phù hợp</span>
+                <strong>{leader.dssScore}/100</strong>
+              </div>
+              <div>
+                <b>{leader.name}</b>
+                <p>
+                  {ranked.length === 1
+                    ? "Chỉ có một mẫu trong kết quả này."
+                    : "Mẫu xếp đầu trong nhóm được đề xuất."}{" "}
+                  Điểm đóng góp theo từng tiêu chí
+                </p>
+                <div className="studio-parts">
+                  {leader.scoreParts.map((p: any) => (
+                    <span key={p.criterion}>
+                      {p.label} <b>+{Number(p.contribution.toFixed(1))}</b>
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+          <Link className="studio-link" to="/support">
+            Hỏi thêm nhân viên MIRA <ArrowUpRight size={16} />
+          </Link>
           <div className="smart-products">
             {data.products.map((product: any) => (
               <article key={product._id}>
@@ -170,7 +257,17 @@ export default function Advisor() {
                     )}
                     ₫
                   </span>
-                  <strong>{product.dssScore}/100 điểm DSS</strong>
+                  {product.dssScore != null && (
+                    <>
+                      <strong>{product.dssScore}/100 điểm DSS</strong>
+                      <meter
+                        aria-label="Điểm phù hợp"
+                        min={0}
+                        max={100}
+                        value={product.dssScore}
+                      />
+                    </>
+                  )}
                 </Link>
               </article>
             ))}

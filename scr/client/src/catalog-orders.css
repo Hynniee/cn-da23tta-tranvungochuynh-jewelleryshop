@@ -1,0 +1,314 @@
+#main-content .shop-intro.catalog-banner {
+  display: flex;
+  position: relative;
+  isolation: isolate;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  min-height: clamp(285px, 25vw, 355px);
+  overflow: hidden;
+  border-radius: 20px;
+  background: #211e1a;
+  color: #fffaf0;
+  padding: clamp(30px, 4vw, 62px);
+  gap: 12px;
+  margin-bottom: 34px;
+}
+#main-content .catalog-banner .catalog-cover {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 66%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 50%;
+  z-index: -2;
+}
+.catalog-banner::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(
+    90deg,
+    #211e1a 0%,
+    #211e1a 34%,
+    #211e1ad4 44%,
+    #211e1a24 70%,
+    transparent
+  );
+}
+#main-content .catalog-banner.shop-intro > span {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #ecd1a2;
+  align-self: auto;
+  font-size: 11px;
+  letter-spacing: 0.19em;
+}
+.catalog-banner > span:before {
+  content: "";
+  height: 1px;
+  width: 40px;
+  background: #d6b783;
+}
+#main-content .catalog-banner.shop-intro h1 {
+  color: #fffaf2;
+  align-self: auto;
+  max-width: 60%;
+  font:
+    400 clamp(35px, 4vw, 58px)/1.17 "Noto Serif",
+    serif;
+  margin: 0;
+  letter-spacing: -0.035em;
+}
+#main-content .catalog-banner.shop-intro > p {
+  color: #eee5d9;
+  max-width: 45%;
+  margin: 0;
+}
+#main-content .catalog-banner.shop-intro > div {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 10px 0 0;
+}
+#main-content .catalog-banner.shop-intro > div :is(b, small) {
+  color: #fff8e7;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+#main-content .catalog-banner.shop-intro > div a {
+  color: #f8dfb7;
+  border-left: 1px solid #ffffff57;
+  padding-left: 18px;
+  margin-left: 10px;
+  font-size: 13px;
+}
+#main-content .catalog-banner a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+@media (max-width: 740px) {
+  #main-content .catalog-banner.shop-intro {
+    padding: 24px 20px;
+    min-height: 315px;
+    justify-content: flex-end;
+    gap: 10px;
+  }
+  #main-content .catalog-banner.shop-intro .catalog-cover {
+    width: 100%;
+    height: 100%;
+    object-position: center 36%;
+  }
+  .catalog-banner::before {
+    background: linear-gradient(
+      0deg,
+      #16120efc 2%,
+      #191511e8 35%,
+      #19151173 70%,
+      #19151120
+    );
+  }
+  #main-content .catalog-banner.shop-intro :is(h1, p) {
+    max-width: 100%;
+  }
+  #main-content .catalog-banner.shop-intro > div a {
+    margin-left: 3px;
+    padding-left: 11px;
+  }
+}
+#main-content .wishlist-products .shop-grid {
+  row-gap: 8px;
+  align-items: stretch;
+}
+#main-content .wishlist-products .product-card {
+  display: grid;
+  grid-row: span 6;
+  grid-template-rows: subgrid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  row-gap: 8px;
+  margin-bottom: 22px;
+}
+#main-content .wishlist-products .product-card > small {
+  grid-row: 2;
+}
+#main-content .wishlist-products .product-card > a {
+  grid-row: 3;
+  overflow-wrap: anywhere;
+}
+#main-content .wishlist-products .product-card > strong {
+  grid-row: 4;
+  margin: 0;
+}
+#main-content .wishlist-products .product-card > del {
+  grid-row: 5;
+  margin: 0;
+}
+#main-content
+  .wishlist-products
+  .product-card
+  > :is(.card-purchase, .product-buy-button) {
+  grid-row: 6;
+  margin: 0;
+  align-self: end;
+}
+:is(.admin-shell, .account-page, .customer-detail) .order-status-label,
+.admin-order-actions select.order-status {
+  --badge-bg: #f7edda;
+  --badge-text: #79541b;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--badge-bg);
+  color: var(--badge-text);
+  border: 1px solid transparent;
+  padding: 6px 12px;
+  min-height: 32px;
+  font:
+    600 12px/1.5 "Be Vietnam Pro",
+    sans-serif;
+  border-radius: 24px;
+  white-space: nowrap;
+}
+:is(.admin-shell, .account-page, .customer-detail)
+  :is(.order-status-label, .order-status):is(.completed, .delivered) {
+  --badge-bg: #e7f3eb;
+  --badge-text: #246043;
+}
+:is(.admin-shell, .account-page, .customer-detail)
+  :is(.order-status-label, .order-status):is(.cancelled, .refunded) {
+  --badge-bg: #fbeae7;
+  --badge-text: #9a4034;
+}
+:is(.admin-shell, .account-page, .customer-detail)
+  :is(.order-status-label, .order-status):is(.confirmed, .shipping) {
+  --badge-bg: #e7eff7;
+  --badge-text: #34587c;
+}
+.admin-order-actions select.order-status {
+  width: 100%;
+  cursor: pointer;
+  padding-right: 22px;
+  border-color: #0001;
+}
+.order-action-dialog {
+  box-sizing: border-box;
+  width: min(460px, calc(100% - 30px));
+  max-height: 90dvh;
+  overflow: auto;
+  padding: 0;
+  margin: auto;
+  border: 1px solid #ebdfce;
+  border-radius: 20px;
+  color: #30271f;
+  background: #fffefa;
+  box-shadow: 0 24px 90px #24190842;
+}
+.order-action-dialog::backdrop {
+  background: #231c1694;
+  backdrop-filter: blur(4px);
+}
+.order-action-dialog form {
+  padding: clamp(19px, 4vw, 30px);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.order-action-head,
+.order-action-dialog footer,
+.order-reasons {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.order-action-head {
+  font-size: 12px;
+  color: #86612b;
+  overflow-wrap: anywhere;
+}
+.order-action-head span {
+  flex: 1;
+}
+.order-action-dialog button {
+  background: transparent;
+  border: 1px solid #dfd4c5;
+  color: #523e2b;
+  border-radius: 10px;
+  padding: 10px 14px;
+  font:
+    500 13px/1.45 "Be Vietnam Pro",
+    sans-serif;
+}
+.order-action-head button {
+  display: grid;
+  padding: 8px;
+  border: 0;
+}
+.order-action-dialog h2 {
+  font:
+    400 27px/1.35 "Noto Serif",
+    serif;
+  margin: 0;
+}
+.order-action-dialog p {
+  margin: 0 0 4px;
+  color: #726355;
+  font-size: 14px;
+  line-height: 1.65;
+}
+.order-reasons button {
+  border-radius: 25px;
+  padding: 7px 11px;
+  font-size: 12px;
+}
+.order-action-dialog button:hover,
+.order-reasons button[aria-pressed="true"] {
+  background: #f4ead8;
+  border-color: #ae8c5d;
+}
+.order-action-dialog label {
+  font-size: 14px;
+  font-weight: 600;
+}
+.order-action-dialog textarea {
+  box-sizing: border-box;
+  width: 100%;
+  resize: none;
+  border: 1px solid #dbcebc;
+  border-radius: 10px;
+  padding: 12px;
+  background: white;
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.order-action-dialog small {
+  align-self: end;
+  color: #716354;
+  margin-top: -6px;
+}
+.order-action-dialog footer {
+  background: none;
+  color: inherit;
+  padding: 16px 0 0;
+  border-top: 1px solid #eee3d4;
+  margin: 0;
+  justify-content: flex-end;
+}
+.order-action-dialog button[type="submit"] {
+  background: #873e32;
+  border-color: transparent;
+  color: white;
+}
+.order-action-dialog button[type="submit"]:enabled:hover {
+  background: #6d2e24;
+}
+.order-action-dialog button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}

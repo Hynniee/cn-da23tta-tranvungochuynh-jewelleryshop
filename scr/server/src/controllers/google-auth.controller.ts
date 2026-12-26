@@ -199,6 +199,7 @@ export const exchangeGoogle: RequestHandler = async (req, res) => {
         user = existing;
       } else {
         if (
+          existing.locked ||
           existing.role !== "customer" ||
           existing.googleSubject ||
           !existing.password
@@ -223,6 +224,10 @@ export const exchangeGoogle: RequestHandler = async (req, res) => {
     }
   }
 
+  if (user?.locked)
+    return res
+      .status(403)
+      .json({ message: "Tài khoản đã bị khóa. Vui lòng liên hệ MIRA." });
   if (user?.role !== "customer")
     return res
       .status(403)
@@ -265,6 +270,7 @@ export const linkGoogle: RequestHandler = async (req, res) => {
   const user = await User.findById(id).select("+googleSubject");
   if (
     !user?.password ||
+    user.locked ||
     user.role !== "customer" ||
     (user.googleSubject && user.googleSubject !== googleSubject)
   )
@@ -286,6 +292,7 @@ export const linkGoogle: RequestHandler = async (req, res) => {
       {
         _id: id,
         role: "customer",
+        locked: { $ne: true },
         password: user.password,
         $or: [{ googleSubject: null }, { googleSubject }],
       },

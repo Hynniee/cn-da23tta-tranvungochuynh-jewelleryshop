@@ -1,3 +1,5 @@
+import AdminPager from "./AdminPager";
+import { journalCover } from "../lib/journalCover";
 import { notify } from "../lib/notifications";
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
@@ -19,7 +21,11 @@ export function Reviews({
   includeShowcase?: boolean;
 }) {
   const [page, setPage] = useState(1),
-    [data, setData] = useState<{ rows: Review[]; more: boolean }>(),
+    [data, setData] = useState<{
+      rows: Review[];
+      pages: number;
+      total: number;
+    }>(),
     [error, setError] = useState(""),
     [refresh, setRefresh] = useState(0);
   useEffect(() => {
@@ -31,7 +37,9 @@ export function Reviews({
         (includeShowcase ? "&includeShowcase=1" : ""),
     )
       .then((d) => {
-        if (active) setData(d);
+        if (!active) return;
+        if (page > Math.max(1, d.pages)) setPage(Math.max(1, d.pages));
+        else setData(d);
       })
       .catch((e) => {
         if (active) setError(e.message);
@@ -47,7 +55,7 @@ export function Reviews({
       {!data?.rows.length && !error && (
         <p>{data ? "Chưa có đánh giá" : "Đang tải…"}</p>
       )}
-      {data?.rows.slice(0, compact ? 3 : 20).map((row) => (
+      {data?.rows.slice(0, compact ? 3 : undefined).map((row) => (
         <article key={row._id}>
           <strong>
             {row.rating} ★ · {row.product?.name || "Sản phẩm đã gỡ"}
@@ -79,15 +87,13 @@ export function Reviews({
       {compact ? (
         <Link to="/admin?tab=reviews">Quản lý đánh giá →</Link>
       ) : (
-        <>
-          <button disabled={page === 1} onClick={() => setPage(page - 1)}>
-            Trang trước
-          </button>{" "}
-          {page}{" "}
-          <button disabled={!data?.more} onClick={() => setPage(page + 1)}>
-            Trang sau
-          </button>
-        </>
+        <AdminPager
+          label="đánh giá"
+          summary={data?.total + " đánh giá"}
+          page={page}
+          pages={data?.pages || 1}
+          onChange={setPage}
+        />
       )}
     </section>
   );
@@ -96,10 +102,19 @@ export function StatusPie({ orders }: { orders: { status: string }[] }) {
   const counts = new Map<string, number>();
   orders.forEach((o) => counts.set(o.status, (counts.get(o.status) || 0) + 1));
   let start = 0;
-  const parts = Array.from(counts, ([key, n], i) => {
+  const palette: Record<string, string> = {
+    pending_payment: "#da8217",
+    pending: "#3972c6",
+    confirmed: "#754bb8",
+    shipping: "#138ba7",
+    delivered: "#7b932e",
+    completed: "#087958",
+    cancelled: "#c43d52",
+  };
+  const parts = Array.from(counts, ([key, n]) => {
     const from = start;
     start += (100 * n) / orders.length;
-    return { key, n, color: "hsl(" + i * 137 + " 38% 45%)", from, end: start };
+    return { key, n, color: palette[key] || "#657080", from, end: start };
   });
   return (
     <section className="admin-card editorial">
@@ -139,6 +154,30 @@ type Post = {
 };
 const empty = { cover: "atelier", title: "", body: "", published: false };
 export function Blog() {
+  const [uploading, setUploading] = useState(false);
+  async function uploadCover(file: File) {
+    setError("");
+    if (
+      !["image/jpeg", "image/png", "image/webp"].includes(file.type) ||
+      file.size > 5 * 1024 * 1024
+    ) {
+      setError("Chọn ảnh JPG, PNG hoặc WebP tối đa 5 MB.");
+      return;
+    }
+    setUploading(true);
+    try {
+      const result = await request("/uploads/covers", {
+        method: "POST",
+        headers: { "Content-Type": file.type },
+        body: file,
+      });
+      setForm((previous) => ({ ...previous, cover: result.url }));
+    } catch (e: any) {
+      setError(e.message);
+    } finally {
+      setUploading(false);
+    }
+  }
   const [posts, setPosts] = useState<Post[]>([]),
     [form, setForm] = useState<Post>(empty),
     [error, setError] = useState(""),
@@ -162,7 +201,7 @@ export function Blog() {
         <div className="desk-tools">
           <h2>Bài viết ({posts.length})</h2>
           <button
-            disabled={busy}
+            disabled={busy || uploading}
             className="ui-secondary"
             onClick={() => setForm(empty)}
           >
@@ -184,7 +223,7 @@ export function Blog() {
         {shown.map((p) => (
           <button
             type="button"
-            disabled={busy}
+            disabled={busy || uploading}
             className="story-row"
             key={p._id}
             aria-pressed={p._id === form._id}
@@ -193,7 +232,7 @@ export function Blog() {
               setError("");
             }}
           >
-            <img src={"/editorial/" + (p.cover || "atelier") + ".jpg"} alt="" />
+            <img src={journalCover(p.cover)} alt="" />
             <span>
               <strong>{p.title}</strong>
               <small>{p.published ? "Đã đăng" : "Bản nháp"}</small>
@@ -213,6 +252,7 @@ export function Blog() {
         <form
           onSubmit={async (e) => {
             e.preventDefault();
+            if (uploading || busy) return;
             if (!form.title.trim() || !form.body.trim()) {
               setError("Nhập tiêu đề và nội dung bài viết.");
               return;
@@ -249,9 +289,13 @@ export function Blog() {
           <label>
             Ảnh bìa
             <select
+              disabled={uploading || busy}
               value={form.cover || "atelier"}
               onChange={(e) => setForm({ ...form, cover: e.target.value })}
             >
+              {form.cover?.startsWith("/") && (
+                <option value={form.cover}>Ảnh đã tải lên</option>
+              )}
               {Object.entries({
                 atelier: "Xưởng chế tác",
                 rings: "Nhẫn",
@@ -266,12 +310,26 @@ export function Blog() {
               ))}
             </select>
           </label>
+          <label className="cover-upload">
+            {uploading ? "Đang tải ảnh…" : "Tải ảnh bìa từ máy"}
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              disabled={busy || uploading}
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                e.target.value = "";
+                if (file) void uploadCover(file);
+              }}
+            />
+            <small>JPG, PNG, WebP · Tối đa 5 MB</small>
+          </label>
           <img
             width="175"
             height="100"
             style={{ objectFit: "cover" }}
             alt="Ảnh bìa bài viết"
-            src={"/editorial/" + (form.cover || "atelier") + ".jpg"}
+            src={journalCover(form.cover)}
           />
           <label>
             Nội dung · {form.body.length}/20000
@@ -293,11 +351,15 @@ export function Blog() {
             />{" "}
             Công khai trên website
           </label>
-          <button disabled={busy} className="ui-primary">
+          <button disabled={busy || uploading} className="ui-primary">
             Lưu bài viết
           </button>
           {form._id && (
-            <button type="button" onClick={() => setForm(empty)}>
+            <button
+              type="button"
+              disabled={busy || uploading}
+              onClick={() => setForm(empty)}
+            >
               Hủy sửa
             </button>
           )}

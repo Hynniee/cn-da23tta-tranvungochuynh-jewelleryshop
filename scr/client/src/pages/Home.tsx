@@ -1,3 +1,4 @@
+import { matchesCollection } from "../lib/collections";
 import { useStorefront } from "../components/Storefront";
 import Image from "../components/Image";
 import {
@@ -17,10 +18,10 @@ import { useEffect, useState } from "react";
 import { request } from "../lib/api";
 import ProductCard from "../components/ProductCard";
 const cats = [
-  ["Nhẫn", "Biểu tượng của lời hứa vĩnh cửu", "/editorial/rings.jpg"],
-  ["Dây chuyền", "Ánh sáng chạm gần trái tim", "/editorial/necklaces.jpg"],
-  ["Bông tai", "Điểm sáng của khí chất", "/editorial/earrings.jpg"],
-  ["Lắc & vòng tay", "Nhịp điệu của sự thanh lịch", "/editorial/bracelets.jpg"],
+  ["Nhẫn", "Biểu tượng của lời hứa vĩnh cửu", "/editorial/discover-rings.webp"],
+  ["Dây chuyền", "Ánh sáng chạm gần trái tim", "/editorial/discover-necklaces.webp"],
+  ["Bông tai", "Điểm sáng của khí chất", "/editorial/discover-earrings.webp"],
+  ["Lắc & vòng tay", "Nhịp điệu của sự thanh lịch", "/editorial/discover-bracelets.webp"],
 ];
 export default function Home() {
   const { data: banner } = useStorefront();
@@ -111,7 +112,9 @@ export default function Home() {
         <div className="hero-copy">
           <span>MIRA · BỘ SƯU TẬP TRANG SỨC</span>
           <h1>
-            {banner.title}
+            {banner.title.replace(/trang sức/gi, (phrase) =>
+              phrase.replace(" ", " "),
+            )}
             <br />
             <i>{banner.accent}</i>
           </h1>
@@ -145,7 +148,7 @@ export default function Home() {
       </section>
       <section className="home-section">
         <div className="center-title">
-          <span>01 / KHÁM PHÁ</span>
+          <span>KHÁM PHÁ</span>
           <h2>Chọn theo kiểu dáng</h2>
           <p>
             Những thiết kế vượt thời gian dành cho những khoảnh khắc đáng nhớ
@@ -184,13 +187,37 @@ export default function Home() {
             ["vang", "Trang sức vàng", "Vàng 14K & 18K"],
             ["ngoc-trai", "Ngọc trai", "Thanh lịch mỗi ngày"],
             ["da-mau", "Đá màu", "Ruby · Sapphire · Emerald"],
-          ].map(([key, title, subtitle]) => (
-            <Link key={key} to={`/shop?collection=${key}`}>
-              <h3>{title}</h3>
-              <span>{subtitle}</span>
-              <b>KHÁM PHÁ →</b>
-            </Link>
-          ))}
+          ].map(([key, title, subtitle]) => {
+            const sample = products.find(
+              (p) =>
+                p.images?.[0] &&
+                matchesCollection(p, key) &&
+                (key !== "da-mau" ||
+                  /ruby|sapphire|emerald|citrine|topaz|amethyst/i.test(
+                    p.stone,
+                  )),
+            );
+            return (
+              <Link
+                key={key}
+                data-material={key}
+                to={`/shop?collection=${key}`}
+              >
+                <div className="material-portrait" aria-hidden="true">
+                  {sample ? (
+                    <Image src={sample.images[0]} alt="" loading="lazy" />
+                  ) : (
+                    <Gem size={38} strokeWidth={1} />
+                  )}
+                </div>
+                <h3>{title}</h3>
+                <span>{subtitle}</span>
+                <b>
+                  Khám phá <ArrowRight size={15} />
+                </b>
+              </Link>
+            );
+          })}
         </div>
       </section>
       <section className="best-section">
@@ -264,7 +291,7 @@ export default function Home() {
                 ? "BẢNG XẾP HẠNG MINH HỌA"
                 : "ĐƯỢC YÊU THÍCH"}
             </span>
-            <h2>Best seller</h2>
+            <h2>Bán chạy nhất</h2>
           </div>
           <Link to="/products?group=bestSeller">
             Xem tất cả <ArrowRight size={14} />
@@ -289,7 +316,7 @@ export default function Home() {
         <div className="split-title">
           <div>
             <span>ƯU ĐÃI DÀNH CHO BẠN</span>
-            <h2>Deal hot</h2>
+            <h2>Ưu đãi nổi bật</h2>
             <p>Những thiết kế đang có giá ưu đãi tại MIRA</p>
           </div>
           <Link to="/products?group=hotDeal">

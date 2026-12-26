@@ -31,6 +31,10 @@ export default function ProductComparison({
     clarity: "Độ tinh khiết",
   };
   if (products.length < 2) return null;
+  const price = (p: any) => Number(p.salePrice ?? p.price);
+  const best = rows[0];
+  const lowest = rows.reduce((a, b) => (price(b) < price(a) ? b : a), best);
+  const savings = best ? price(best) - price(lowest) : 0;
   return (
     <section className="product-comparison" aria-label="So sánh sản phẩm">
       <h3>So sánh lựa chọn</h3>
@@ -64,6 +68,34 @@ export default function ProductComparison({
           </label>
         ))}
       </div>
+      {rows.length >= 2 && !diamond && best.dssScore != null && (
+        <div className="studio-tradeoff">
+          <b>
+            {best.name} · {best.dssScore}/100
+          </b>
+          <p>
+            {rows.every((p) => price(p) === price(best)) ? (
+              "Các mẫu có cùng giá. Bạn có thể đối chiếu điểm từng tiêu chí bên dưới để chọn thiết kế phù hợp."
+            ) : savings > 0 ? (
+              <>
+                Nếu chọn <strong>{lowest.name}</strong>, bạn tiết kiệm{" "}
+                {savings.toLocaleString("vi-VN")}₫
+                {best.dssScore === lowest.dssScore
+                  ? " và vẫn giữ cùng mức điểm hiển thị."
+                  : ` nhưng điểm phù hợp giảm ${best.dssScore - lowest.dssScore} điểm.`}
+              </>
+            ) : (
+              "Mẫu này vừa đứng đầu về độ phù hợp vừa có giá thấp nhất trong nhóm bạn chọn."
+            )}
+          </p>
+          <Link
+            to="/support"
+            state={{ selectedProducts: rows.map((p) => p._id) }}
+          >
+            Hỏi nhân viên về {rows.length} mẫu này →
+          </Link>
+        </div>
+      )}
       {rows.length >= 2 && (
         <div
           className="decision-table-scroll"

@@ -115,8 +115,9 @@ export default function Tracking() {
         </button>
       </form>
       {error && <p role="alert">{error}</p>}
-      {orders.map((order) => (
-        <section key={order._id} aria-live="polite">
+      {orders.map((order, index) => (
+        <section className="lookup-order" key={order._id} aria-live="polite">
+          <span className="lookup-number">Đơn {index + 1}</span>
           <h2>{order.orderCode}</h2>
           <p>
             Ngày đặt {new Date(order.createdAt).toLocaleDateString("vi-VN")}
@@ -168,7 +169,13 @@ export default function Tracking() {
     </main>
   );
 }
-export function ClaimOrders({ refresh }: { refresh: () => void }) {
+export function ClaimOrders({
+  refresh,
+  appointments = false,
+}: {
+  refresh: () => void;
+  appointments?: boolean;
+}) {
   const [code, setCode] = useState(""),
     [message, setMessage] = useState(""),
     [busy, setBusy] = useState(false);
@@ -178,7 +185,9 @@ export function ClaimOrders({ refresh }: { refresh: () => void }) {
     try {
       const result = await request("/orders/claim", {
         method: "POST",
-        body: JSON.stringify(verify ? { code } : {}),
+        body: JSON.stringify(
+          verify ? { code, appointments } : { appointments },
+        ),
       });
       setMessage(result.message);
       if (verify) {
@@ -196,8 +205,16 @@ export function ClaimOrders({ refresh }: { refresh: () => void }) {
       className="claim-orders"
       open={new URLSearchParams(location.search).has("claim")}
     >
-      <summary>Liên kết đơn đã mua bằng email này</summary>
-      <p>Xác minh email tài khoản để thêm các đơn mua khi chưa đăng nhập.</p>
+      <summary>
+        {appointments
+          ? "Tìm lịch hẹn cũ bằng email tài khoản"
+          : "Liên kết đơn đã mua bằng email này"}
+      </summary>
+      <p>
+        {appointments
+          ? "Xác minh email để lấy lại lịch đã đặt trước đây hoặc khi chưa đăng nhập."
+          : "Xác minh email tài khoản để thêm các đơn mua khi chưa đăng nhập."}
+      </p>
       <button
         className="ui-secondary"
         disabled={busy}
@@ -222,7 +239,9 @@ export function ClaimOrders({ refresh }: { refresh: () => void }) {
         Liên kết
       </button>
       <p role="status">{message}</p>
-      <Link to="/track">Tra cứu đơn bằng email và số điện thoại →</Link>
+      {!appointments && (
+        <Link to="/track">Tra cứu đơn bằng email và số điện thoại →</Link>
+      )}
     </details>
   );
 }

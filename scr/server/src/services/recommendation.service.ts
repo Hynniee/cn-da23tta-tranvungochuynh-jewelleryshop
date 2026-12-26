@@ -89,7 +89,10 @@ const priceOf = (product: any) => product.salePrice ?? product.price;
 
 function withinBudget(product: any, criteria: any) {
   return (
-    (criteria.budgetMax == null || priceOf(product) <= criteria.budgetMax) &&
+    (criteria.budgetMax == null ||
+      (criteria.exclusiveMax
+        ? priceOf(product) < criteria.budgetMax
+        : priceOf(product) <= criteria.budgetMax)) &&
     (criteria.budgetMin == null || priceOf(product) >= criteria.budgetMin)
   );
 }
@@ -130,6 +133,7 @@ export async function recommendForAdvisor(
   limit: number,
   criteria: any,
   seen: ReadonlySet<string> = new Set(),
+  strict = false,
 ) {
   const { products, pref, weights } = await recommendationCandidates(
     userId,
@@ -143,7 +147,10 @@ export async function recommendForAdvisor(
   const matches = within.filter((p) => matchesRequestedDetails(p, criteria));
   // Offer substitutes in the requested category and budget when no exact item is available.
   const similar =
-    !matches.length && Boolean(criteria.category) && within.length > 0;
+    !strict &&
+    !matches.length &&
+    Boolean(criteria.category) &&
+    within.length > 0;
   // Keep substitutes that preserve as many requested details as possible.
   const detailsMatched = (product: any) =>
     Number(
@@ -181,6 +188,7 @@ export async function recommendForAdvisor(
       criteria,
       limit,
     ),
+    total: matches.length,
     similar,
     closestPrice,
   };

@@ -102,13 +102,44 @@ export function compareResults(
   items: ReturnType<typeof resultSummary>[],
   message: string,
 ) {
-  if (items.length < 2)
+  if (items.length === 1) {
+    const p = items[0];
+    return (
+      "Chỉ có 1 mẫu phù hợp là " +
+      p.name +
+      " (" +
+      p.priceVND.toLocaleString("vi-VN") +
+      " ₫)." +
+      (/so sanh|nao/.test(fold(message))
+        ? " Mình chưa có mẫu thứ hai đáp ứng đủ tiêu chí để so sánh."
+        : "")
+    );
+  }
+  if (!items.length)
     return "Bạn muốn so sánh hai mẫu nào? Gửi mình tên hoặc đường dẫn của hai mẫu nhé.";
   const money = (value: number) => value.toLocaleString("vi-VN") + " ₫";
   const cheapest = items.reduce((a, b) => (a.priceVND <= b.priceVND ? a : b));
   const best = /\b(re|tiet kiem|gia thap)\b/.test(fold(message))
     ? cheapest
     : items[0];
+  if (items.length > 2) {
+    const high = Math.max(...items.map((p) => p.priceVND));
+    return (
+      "Mình gợi ý " +
+      best.name +
+      " (" +
+      money(best.priceVND) +
+      ")" +
+      (best.score != null ? ", đạt " + best.score + "/100 điểm phù hợp" : "") +
+      ". Trong nhóm này, " +
+      cheapest.name +
+      " có giá thấp nhất " +
+      money(cheapest.priceVND) +
+      ", mức cao nhất là " +
+      money(high) +
+      "."
+    );
+  }
   const other = best === cheapest ? items.find((p) => p !== best)! : cheapest;
   const gap = Math.abs(best.priceVND - other.priceVND);
   const describe = (p: typeof best) =>

@@ -1,3 +1,4 @@
+import CalendarField from "../components/CalendarField";
 import { CalendarDays, Clock3, Gem, Mail, MapPin } from "lucide-react";
 import { useLayoutEffect, useRef } from "react";
 import { Link, useLocation } from "react-router-dom";
@@ -10,6 +11,8 @@ import {
 
 export default function Appointment() {
   const {
+    editCode,
+    waiting,
     form,
     update,
     submit,
@@ -32,16 +35,27 @@ export default function Appointment() {
   useLayoutEffect(() => {
     formRef.current?.scrollIntoView({ block: "start", behavior: "instant" });
     nameRef.current?.focus({ preventScroll: true });
-  }, [key]);
+  }, [key, waiting]);
+  if (waiting)
+    return (
+      <main className="appointment-page">
+        <p role="status">{error || "Đang tải lịch hẹn…"}</p>
+        <Link to="/account?tab=appointments">Về lịch hẹn của tôi</Link>
+      </main>
+    );
   return (
     <main className="appointment-page">
       <div className="appointment-intro">
         <span className="page-kicker">CỬA HÀNG MIRA</span>
-        <h1>
-          Hẹn một khoảnh khắc
-          <br />
-          <em>dành riêng cho bạn</em>
-        </h1>
+        {editCode ? (
+          <h1>Chỉnh sửa lịch hẹn</h1>
+        ) : (
+          <h1>
+            Hẹn một khoảnh khắc
+            <br />
+            <em>dành riêng cho bạn</em>
+          </h1>
+        )}
         <p>
           Trải nghiệm trang sức MIRA trong không gian riêng tư. Chia sẻ mong
           muốn để chuyên viên chuẩn bị cho buổi gặp của bạn
@@ -88,10 +102,11 @@ export default function Appointment() {
         </aside>
         <form ref={formRef} className="appointment-card" onSubmit={submit}>
           <span className="page-kicker">01 / THÔNG TIN CỦA BẠN</span>
-          <h2>Đặt lịch tư vấn riêng</h2>
+          <h2>{editCode ? "Cập nhật lịch tư vấn" : "Đặt lịch tư vấn riêng"}</h2>
           <p className="appointment-hint">
-            Các trường có dấu * là bắt buộc. Bạn có thể đặt lịch mà không cần
-            đăng nhập
+            {editCode
+              ? "Mã hẹn " + editCode + " · Các trường có dấu * là bắt buộc."
+              : "Các trường có dấu * là bắt buộc. Bạn có thể đặt lịch mà không cần đăng nhập."}
           </p>
           <div className="appointment-fields">
             <label className="appointment-wide">
@@ -182,7 +197,7 @@ export default function Appointment() {
             </label>
             <label>
               Ngày tư vấn *
-              <input
+              <CalendarField
                 type="date"
                 min={appointmentDate()}
                 max={appointmentDate(config.maxDaysAhead)}
@@ -293,12 +308,22 @@ export default function Appointment() {
             disabled={loading}
           >
             <CalendarDays size={17} />
-            {loading ? "ĐANG ĐẶT LỊCH…" : "XÁC NHẬN ĐẶT LỊCH"}
+            {editCode
+              ? loading
+                ? "ĐANG LƯU…"
+                : "LƯU THAY ĐỔI"
+              : loading
+                ? "ĐANG ĐẶT LỊCH…"
+                : "XÁC NHẬN ĐẶT LỊCH"}
           </button>
-          <p className="appointment-hint">
-            MIRA sử dụng thông tin bạn cung cấp để chuẩn bị buổi tư vấn và gửi
-            email xác nhận lịch hẹn
-          </p>
+          {editCode ? (
+            <Link to="/account?tab=appointments">Bỏ qua thay đổi</Link>
+          ) : (
+            <p className="appointment-hint">
+              MIRA sử dụng thông tin bạn cung cấp để chuẩn bị buổi tư vấn và gửi
+              email xác nhận lịch hẹn
+            </p>
+          )}
         </form>
       </div>
     </main>

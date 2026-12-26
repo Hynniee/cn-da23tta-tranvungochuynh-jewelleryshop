@@ -155,6 +155,17 @@ export async function activeProductPromotions(
 }
 export function promotedProduct(raw: any, promotions: any[], now = new Date()) {
   const product = catalogProduct(raw);
+  // Only selected deals use the imported reference price as a strike-through price.
+  if (
+    raw.hotDeal === true &&
+    Number.isSafeInteger(raw.originalPrice) &&
+    raw.originalPrice > product.price &&
+    product.salePrice == null
+  ) {
+    product.salePrice = product.price;
+    product.price = raw.originalPrice;
+  }
+
   let bestPrice = Number(product.salePrice ?? product.price);
   let winner: any;
   for (const promotion of promotions) {
@@ -182,16 +193,6 @@ export function promotedProduct(raw: any, promotions: any[], now = new Date()) {
       bestPrice = candidate;
       winner = promotion;
     }
-  }
-  // Only selected deals use the imported reference price as a strike-through price.
-  if (
-    raw.hotDeal === true &&
-    Number.isSafeInteger(raw.originalPrice) &&
-    raw.originalPrice > product.price &&
-    product.salePrice == null
-  ) {
-    product.salePrice = product.price;
-    product.price = raw.originalPrice;
   }
   return winner
     ? {
@@ -240,8 +241,10 @@ export async function quoteOrder(
     const quantity = (quantities.get(item.product) || 0) + item.quantity;
     if (!raw || !Number.isFinite(raw.stock) || raw.stock < quantity)
       throw new PromotionError("Sản phẩm không đủ tồn kho", 409);
-    const product = promotedProduct(raw, promotions, now);
+    const product = promotedProduct(raw, [], now);
     if (
+      !Number.isSafeInteger(product.price) ||
+      product.price < 0 ||
       !Number.isSafeInteger(product.salePrice ?? product.price) ||
       (product.salePrice ?? product.price) < 0
     )
@@ -284,11 +287,11 @@ export async function quoteOrder(
           : "",
     });
   }
-  const subtotal = normalized.reduce(
-    (sum, item) => sum + item.price * item.quantity,
+  const originalSubtotal = normalized.reduce(
+    (sum, item) => sum + item.originalPrice * item.quantity,
     0,
   );
-  if (!Number.isSafeInteger(subtotal))
+  if (!Number.isSafeInteger(originalSubtotal))
     fail("Tổng giá trị giỏ hàng vượt giới hạn cho phép");
   const code =
     typeof voucherCode === "string" ? voucherCode.trim().toUpperCase() : "";
@@ -308,7 +311,7 @@ export async function quoteOrder(
       .lean();
     if (!promotion)
       fail("Voucher không tồn tại, đã tắt hoặc ngoài thời gian áp dụng");
-    if (subtotal < promotion!.minSubtotal)
+    if (originalSubtotal < promotion!.minSubtotal)
       fail(
         `Voucher yêu cầu đơn từ ${promotion!.minSubtotal.toLocaleString("vi-VN")}₫`,
       );
@@ -334,19 +337,75 @@ export async function quoteOrder(
       id: promotionId,
       code,
       name: promotion!.name,
-      discount: discountAmount(subtotal, promotion),
+      discount: discountAmount(originalSubtotal, promotion),
       ...(singleUse ? { singleUse: true } : {}),
     };
   }
-  const shippingFee =
-    subtotal >= storeConfig.freeShippingFrom ? 0 : storeConfig.shippingFee;
-  const discountTotal = voucher?.discount || 0;
+  // Compare whole baskets. Every candidate starts at list price and only
+  // reduces eligible lines. A tie preserves a customer's single-use code.
+  const shipping = (amount: number) =>
+    amount >= storeConfig.freeShippingFrom ? 0 : storeConfig.shippingFee;
+  const originalTotal = originalSubtotal + shipping(originalSubtotal);
+  const regular = normalized.map((item) => ({
+    ...item,
+    price: item.originalPrice,
+    promotion: undefined,
+  }));
+  let lines = regular;
+  let subtotal = originalSubtotal;
+  let total = originalTotal;
+  let automatic: { name: string; type: string; discount: number } | null = null;
+  function consider(candidate: typeof normalized, name: string, type: string) {
+    const amount = candidate.reduce(
+      (sum, item) => sum + item.price * item.quantity,
+      0,
+    );
+    const due = amount + shipping(amount);
+    if (due >= total) return;
+    subtotal = amount;
+    total = due;
+    lines = candidate;
+    automatic = { name, type, discount: originalSubtotal - amount };
+  }
+  consider(normalized, "Deal sản phẩm", "deal");
+  for (const campaign of promotions) {
+    const ids = new Set((campaign.productIds || []).map(String));
+    const candidate = regular.map((item) => {
+      if (!campaign.allProducts && !ids.has(String(item.product))) return item;
+      const reduction = discountAmount(item.originalPrice, campaign);
+      if (!reduction) return item;
+      return {
+        ...item,
+        price: item.originalPrice - reduction,
+        promotion: {
+          id: String(campaign._id),
+          name: campaign.name,
+          type: campaign.type,
+          endsAt: campaign.endsAt?.toISOString(),
+        },
+      };
+    });
+    consider(candidate, campaign.name, campaign.type);
+  }
+  const automaticSaving = originalTotal - total;
+  const voucherWins = !!voucher && voucher.discount > automaticSaving;
+  const selectedCode = voucher?.code;
+  if (voucherWins) {
+    lines = regular;
+    subtotal = originalSubtotal;
+    total = originalTotal - voucher.discount;
+    automatic = null;
+  } else voucher = null;
   return {
-    items: normalized,
+    items: lines,
+    originalSubtotal,
     subtotal,
-    shippingFee,
-    discountTotal,
+    shippingFee: shipping(subtotal),
+    discountTotal: voucher?.discount || 0,
     voucher,
-    total: subtotal - discountTotal + shippingFee,
+    selectedCode,
+    automatic,
+    automaticSaving,
+    total,
   };
 }

@@ -158,9 +158,7 @@ export default function MiraAIChat() {
               <div key={i} className={`mira-msg ${m.from}`}>
                 <div className="mira-bubble">
                   {i === 0 && m.from === "ai" && !m.reply
-                    ? productSlug
-                      ? "Mình có thể tư vấn về mẫu bạn đang xem hoặc trò chuyện cùng bạn. Bạn muốn hỏi gì nè?"
-                      : "Chào bạn, mình là MIRA. Hôm nay bạn muốn trò chuyện về điều gì?"
+                    ? "Chào bạn, mình là MIRA 👋"
                     : m.text}
                 </div>
                 {m.reply?.products?.length ? (
@@ -193,7 +191,7 @@ export default function MiraAIChat() {
                             ) : (
                               p.score != null && (
                                 <small>
-                                  Phù hợp {p.score}% với nhu cầu của bạn
+                                  Độ phù hợp {p.score}/100
                                 </small>
                               )
                             )}
@@ -291,7 +289,7 @@ export default function MiraAIChat() {
             }}
           >
             <span>Xin chào, mình là <strong>MIRA</strong>!<br />Mình có thể giúp gì cho bạn?</span>
-            <small>Nhắn mình để chọn trang sức theo sở thích và ngân sách của bạn nhé!</small>
+            <small>Bạn cần gì thì nhắn cho mình nhé!</small>
           </button>
           <button
             type="button"

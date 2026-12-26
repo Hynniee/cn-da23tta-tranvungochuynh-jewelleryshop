@@ -83,6 +83,17 @@ try {
   await expect(firstAnswer).toContainText("đeo riêng");
   await expect(suggestions).toContainText("Bảo quản Bạc 925");
   await expect(suggestions).toContainText("Còn size nào?");
+  const chatInput = detailPage.getByLabel("Tin nhắn cho MIRA AI");
+  for (const message of ["hi", "ok", "cảm ơn nha", "👍"]) {
+    const previous = await detailPage.locator(".mira-msg.ai").count();
+    await chatInput.fill(message);
+    await chatInput.press("Enter");
+    await expect(detailPage.locator(".mira-msg.ai")).toHaveCount(previous + 1);
+    await expect(detailPage.locator(".mira-msg.ai").last()).not.toContainText(
+      "Nhẫn bạc",
+    );
+    await expect(suggestions).toHaveCount(0);
+  }
   await detailPage.goto(`${web}/product/advisor-catalog-gold`);
   const nextAnswer = await askOnDetail();
   await expect(nextAnswer).toContainText("Nhẫn vàng dưới hai triệu");
@@ -165,11 +176,6 @@ try {
   await expect(suggestions).not.toContainText("Bảo quản Bạc 925");
   await detailPage.getByRole("button", { name: "Hội thoại mới" }).click();
   await expect(suggestions).toHaveCount(0);
-  replies.push(
-    { kind: "search", intent: { category: "Nhẫn", budgetMax: 2000000 } },
-    { kind: "search", intent: {} },
-    { kind: "chat", answer: "Bạn muốn tìm gì?" },
-  );
   await field.fill("Tìm nhẫn dưới 2 triệu");
   await field.press("Enter");
   await expect(suggestions).toContainText("Mẫu nào hợp hơn?");
@@ -181,11 +187,8 @@ try {
   ).toHaveCount(0);
   assert.equal(prompts.length, beforeGreeting);
   await chat("cái nào ok hơn", "1.000.000 ₫");
-  const snapshot = JSON.parse(prompts.at(-1).at(-1).parts[0].text).lastResults;
-  assert.deepEqual(
-    snapshot.map((p) => p.priceVND).sort((a, b) => a - b),
-    [500000, 1500000],
-  );
+  assert.equal(prompts.length, beforeGreeting);
+  await expect(detailPage.locator(".mira-msg.ai").last()).toContainText("1.500.000");
   await chat("giá 100usd đi", "100 USD ≈ 2.603.000 ₫");
   await expect(
     detailPage.locator(".mira-msg.ai").last().locator("article"),

@@ -84,6 +84,10 @@ export const login: RequestHandler = async (req, res) => {
     ))
   )
     return res.status(401).json({ message: "Email hoặc mật khẩu không đúng" });
+  if (u.locked)
+    return res
+      .status(403)
+      .json({ message: "Tài khoản đã bị khóa. Vui lòng liên hệ MIRA." });
   if (u.role === "customer") await refreshMembership(u.id);
   res.json(authSession(u));
 };

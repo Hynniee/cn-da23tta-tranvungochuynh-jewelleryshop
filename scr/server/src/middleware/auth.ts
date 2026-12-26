@@ -21,9 +21,14 @@ async function session(req: AuthRequest) {
   )
     return;
   const user = await User.findById(payload.id)
-    .select("sessionVersion role")
+    .select("sessionVersion role locked")
     .lean();
-  if (!user || (user.sessionVersion || 0) !== (payload.version || 0)) return;
+  if (
+    !user ||
+    user.locked ||
+    (user.sessionVersion || 0) !== (payload.version || 0)
+  )
+    return;
   return { id: payload.id, role: user.role };
 }
 export async function optionalAuth(

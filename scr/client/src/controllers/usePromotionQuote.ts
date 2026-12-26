@@ -2,6 +2,10 @@ import { useEffect, useState } from "react";
 import { request } from "../lib/api";
 import type { CartItem } from "../store/cart";
 export type PromotionQuote = {
+  originalSubtotal: number;
+  automaticSaving: number;
+  automatic: { name: string; type: string; discount: number } | null;
+  selectedCode?: string;
   subtotal: number;
   shippingFee: number;
   total: number;
@@ -69,6 +73,8 @@ export default function usePromotionQuote(cart: CartItem[], enabled = true) {
   }, [items, appliedCode, revision, enabled]);
   function apply(next = code) {
     const value = next.trim().toUpperCase();
+    setQuote(null);
+    setLoading(true);
     setCode(value);
     setAppliedCode(value);
     setRevision((v) => v + 1);
@@ -81,6 +87,7 @@ export default function usePromotionQuote(cart: CartItem[], enabled = true) {
   }
   return {
     code,
+    appliedCode,
     setCode,
     quote,
     loading,

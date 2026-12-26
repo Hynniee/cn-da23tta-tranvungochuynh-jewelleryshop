@@ -14,7 +14,17 @@ export type Intent = {
 const goldMaterial = /vàng(?: (trắng|hồng|vàng))?(?:\s+(\d{2})\s*k\b)?/i;
 
 const fallback = (message: string): Intent => {
-  const m = message.toLowerCase();
+  const m = message
+    .toLowerCase()
+    .replace(/(\d+)\s*(?:tr|triệu|trieu)\s*(\d{1,3})\b/g, "$1,$2 triệu")
+    .replace(/(\d)\s*trieu\b/g, "$1 triệu")
+    .replace(/\b\d{1,3}(?:[.,]\d{3})+(?!\d|\s*(?:tr|m\b|k\b))/g, (value) =>
+      value.replace(/[.,]/g, ""),
+    )
+    .replace(
+      /\b(\d{5,})(?!\d)(?:\s*(?:vnd|đồng|đ|₫))?/g,
+      (_, digits) => Number(digits) / 1000 + "k",
+    );
   const normalized = normalizeAdvisorText(message);
   const nums = [
     ...m
@@ -51,9 +61,10 @@ const fallback = (message: string): Intent => {
         ? "Lắc chân"
         : m.includes("charm")
           ? "Charm"
-          : m.includes("nhẫn")
+          : m.includes("nhẫn") || /\bnhan\b/.test(m)
             ? "Nhẫn"
-            : m.includes("dây chuyền") || m.includes("mặt dây")
+            : normalized.includes("day chuyen") ||
+                normalized.includes("mat day")
               ? "Dây chuyền"
               : m.includes("vòng tay") || m.includes("lắc tay")
                 ? "Vòng tay"

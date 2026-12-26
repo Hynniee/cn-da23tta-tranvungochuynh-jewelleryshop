@@ -26,6 +26,23 @@ export default function DSSWeights({
   onChange: (weights: Record<string, number>) => void;
 }) {
   const sum = Object.values(weights).reduce((a, b) => a + b, 0);
+  // Allocate the rounding remainder so the displayed shares always add up to 100.
+  const shares = Object.entries(weights).map(([key, value]) => {
+    const exact = sum ? (value * 100) / sum : 0;
+    return {
+      key,
+      whole: Math.floor(exact),
+      fraction: exact - Math.floor(exact),
+    };
+  });
+  const remaining = sum
+    ? 100 - shares.reduce((n, item) => n + item.whole, 0)
+    : 0;
+  const percentages = Object.fromEntries(
+    shares
+      .sort((a, b) => b.fraction - a.fraction)
+      .map((item, index) => [item.key, item.whole + Number(index < remaining)]),
+  );
   return (
     <fieldset className="dss-weights">
       <legend>Mức ưu tiên các tiêu chí</legend>
@@ -36,12 +53,12 @@ export default function DSSWeights({
       <div className="decision-controls">
         {Object.entries(weights).map(([key, value]) => (
           <label key={key}>
-            {labels[key]} ({sum ? Math.round((value / sum) * 100) : 0}%)
+            {labels[key]} ({percentages[key]}%)
             <input
               type="range"
               min="0"
               max="100"
-              step="5"
+              step="1"
               aria-label={`Trọng số ${labels[key]}`}
               value={value}
               onChange={(event) =>

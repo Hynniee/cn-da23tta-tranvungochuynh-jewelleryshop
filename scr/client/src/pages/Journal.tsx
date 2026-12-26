@@ -1,3 +1,4 @@
+import { journalCover } from "../lib/journalCover";
 import { ErrorPage, PageLoading } from "../components/PageState";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
@@ -32,7 +33,7 @@ export default function Journal() {
     return () => abort.abort();
   }, []);
   const all = posts;
-  const cover = (s: Story) => "/editorial/" + (s.cover || "atelier") + ".jpg";
+  const cover = (s: Story) => journalCover(s.cover);
   if (id) {
     const post = all.find((x) => x._id === id);
     if (!post)

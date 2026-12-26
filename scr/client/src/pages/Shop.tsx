@@ -3,7 +3,7 @@ import { token } from "../lib/api";
 import { matchesSearch } from "../../../server/src/services/catalog-search";
 import { collections, matchesCollection } from "../lib/collections";
 import CatalogFilters from "../components/CatalogFilters";
-import { MAX_BUDGET } from "../lib/catalogFilters";
+import { MAX_BUDGET, PRICE_BINS, PRICE_STEP } from "../lib/catalogFilters";
 import Image from "../components/Image";
 import ProductBuyButton from "../components/ProductBuyButton";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
@@ -45,9 +45,9 @@ export default function Shop({
     group === "featured"
       ? "Sản phẩm nổi bật"
       : group === "bestSeller"
-        ? "Best seller"
+        ? "Bán chạy nhất"
         : group === "hotDeal"
-          ? "Deal hot"
+          ? "Ưu đãi nổi bật"
           : "";
   const offersOnly = params.get("promotion") === "active";
   const collectionInfo = collections[collection];
@@ -81,11 +81,10 @@ export default function Shop({
   const readPrice = (key: string, fallback: number) => {
     const value = Number(params.get(key) ?? fallback);
     return Number.isFinite(value)
-      ? Math.max(0, Math.min(MAX_BUDGET, value))
+      ? Math.max(0, Math.min(Math.max(MAX_BUDGET, fallback), value))
       : fallback;
   };
-  const maxPrice = readPrice("maxPrice", MAX_BUDGET);
-  const minPrice = Math.min(readPrice("minPrice", 0), maxPrice);
+
   const inStock = params.get("stock") === "available";
   const selectedSizes = params.getAll("size");
   const occasions = params.getAll("occasion");
@@ -160,7 +159,8 @@ export default function Shop({
     setParams(
       (current) => {
         const next = new URLSearchParams(current);
-        if (value) next.set(key, value);
+        if (key === "maxPrice" && Number(value) === ceiling) next.delete(key);
+        else if (value) next.set(key, value);
         else next.delete(key);
         if (key !== "page") next.delete("page");
         return next;
@@ -184,8 +184,8 @@ export default function Shop({
       return next;
     });
   }
-  const filtered = useMemo(() => {
-    const result = products.filter(
+  const candidates = useMemo(() => {
+    return products.filter(
       (p) =>
         (!groupLabel ||
           (group === "featured"
@@ -206,30 +206,42 @@ export default function Shop({
               p.sizes?.includes(s),
           )) &&
         (!occasions.length || occasions.some((x) => p.occasion?.includes(x))) &&
-        price(p) >= minPrice &&
-        price(p) <= maxPrice &&
         matchesSearch(
           `${p.name} ${p.category} ${p.material} ${p.stone || ""}`,
           search,
         ),
     );
-    return result.sort((a, b) =>
-      sort === "price-asc"
-        ? price(a) - price(b)
-        : sort === "price-desc"
-          ? price(b) - price(a)
-          : sort === "name"
-            ? a.name.localeCompare(b.name, "vi")
-            : group === "bestSeller"
-              ? (sales[b._id] || 0) - (sales[a._id] || 0) ||
-                Object.keys(sales).indexOf(a._id) -
-                  Object.keys(sales).indexOf(b._id)
-              : group === "hotDeal"
-                ? price(a) / a.price - price(b) / b.price
-                : Number(!!b.featured) - Number(!!a.featured) ||
-                  price(a) - price(b),
-    );
-  }, [products, sales, category, params.toString(), maxPrice, search, sort]);
+  }, [products, sales, params.toString()]);
+  // The selected price interval highlights the histogram without changing its distribution.
+  const prices = candidates.map(price);
+  const step = PRICE_STEP * PRICE_BINS;
+  const requestedMin = readPrice("minPrice", 0);
+  const requestedMax = readPrice("maxPrice", 0);
+  const ceiling =
+    Math.ceil(Math.max(step, ...prices, requestedMin, requestedMax) / step) *
+    step;
+  const maxPrice = readPrice("maxPrice", ceiling);
+  const minPrice = Math.min(requestedMin, maxPrice);
+  const filtered = useMemo(() => {
+    return candidates
+      .filter((p) => price(p) >= minPrice && price(p) <= maxPrice)
+      .sort((a, b) =>
+        sort === "price-asc"
+          ? price(a) - price(b)
+          : sort === "price-desc"
+            ? price(b) - price(a)
+            : sort === "name"
+              ? a.name.localeCompare(b.name, "vi")
+              : group === "bestSeller"
+                ? (sales[b._id] || 0) - (sales[a._id] || 0) ||
+                  Object.keys(sales).indexOf(a._id) -
+                    Object.keys(sales).indexOf(b._id)
+                : group === "hotDeal"
+                  ? price(a) / a.price - price(b) / b.price
+                  : Number(!!b.featured) - Number(!!a.featured) ||
+                    price(a) - price(b),
+      );
+  }, [candidates, sales, group, minPrice, maxPrice, sort]);
   const pages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const currentPage = Math.min(Math.floor(page), pages);
   const shown = filtered.slice(
@@ -262,18 +274,20 @@ export default function Shop({
             </Link>
           )}
       </div>
-      <section className="shop-intro">
+      <section className="shop-intro catalog-banner">
         <Image
           className="catalog-cover"
           src={
             "/editorial/" +
             (category === "Bông tai"
               ? "earrings"
-              : category === "Dây chuyền"
+              : category === "Dây chuyền" || category === "Mặt dây chuyền"
                 ? "necklaces"
-                : category === "Vòng tay"
+                : category === "Vòng tay" || category === "Lắc chân"
                   ? "bracelets"
-                  : "rings") +
+                  : category?.startsWith("Nhẫn")
+                    ? "rings"
+                    : "hero") +
             ".jpg"
           }
           alt=""
@@ -290,11 +304,13 @@ export default function Shop({
             ? groupLabel
             : offersOnly
               ? "Ưu đãi trang sức"
-              : allProducts
-                ? "Tất cả sản phẩm"
-                : category ||
-                  collectionLabels[collection] ||
-                  "Bộ sưu tập trang sức MIRA"}
+              : category
+                ? category
+                : allProducts
+                  ? "Tất cả sản phẩm"
+                  : category ||
+                    collectionLabels[collection] ||
+                    "Bộ sưu tập trang sức MIRA"}
         </h1>
         {group !== "bestSeller" && (
           <p>
@@ -302,15 +318,31 @@ export default function Shop({
               ? `Khám phá tất cả sản phẩm ${groupLabel} được MIRA chọn lọc`
               : offersOnly
                 ? "Khám phá các sản phẩm đang có giá ưu đãi tại MIRA. Giá hiển thị theo chương trình hiện hành của từng sản phẩm"
-                : allProducts
-                  ? "Khám phá toàn bộ nhẫn, dây chuyền, bông tai, vòng tay, lắc chân, charm và bộ trang sức MIRA"
-                  : collectionInfo?.description ||
-                    "Chọn thiết kế theo danh mục, chất liệu và ngân sách của bạn"}
+                : category
+                  ? (
+                      {
+                        Nhẫn: "Từ vòng nhẫn trơn thanh mảnh đến những thiết kế đính đá cho khoảnh khắc đặc biệt.",
+                        "Dây chuyền":
+                          "Chọn độ dài và mặt dây để tạo điểm nhấn vừa vặn với đường cổ.",
+                        "Bông tai":
+                          "Những điểm sáng nhỏ bên gương mặt, từ dáng nụ đến khuyên dài.",
+                        "Vòng tay":
+                          "Phối một chiếc vòng thanh mảnh hoặc kết hợp nhiều lớp theo cách của bạn.",
+                        "Nhẫn cưới":
+                          "Khám phá những thiết kế đồng điệu dành cho hai người.",
+                      } as Record<string, string>
+                    )[category] ||
+                    "Tìm thiết kế phù hợp với phong cách và ngân sách của bạn."
+                  : allProducts
+                    ? "Từ trang sức đeo mỗi ngày đến món quà dành cho một dịp đặc biệt."
+                    : collectionInfo?.description ||
+                      "Chọn thiết kế theo danh mục, chất liệu và ngân sách của bạn"}
           </p>
         )}
         <div>
           <b>{filtered.length}</b>
           <small>SẢN PHẨM</small>
+          <Link to="/advisor">Tư vấn lựa chọn ↗</Link>
         </div>
       </section>
       {!allProducts && collectionInfo && (
@@ -332,29 +364,6 @@ export default function Shop({
           </Link>
         </aside>
       )}
-      {allProducts && (
-        <nav className="product-categories" aria-label="Danh mục sản phẩm">
-          <button
-            className={!category ? "active" : ""}
-            aria-pressed={!category}
-            onClick={() => change("category", "")}
-          >
-            Tất cả sản phẩm
-          </button>
-          {categories.map((value) => (
-            <button
-              key={value}
-              className={category === value ? "active" : ""}
-              aria-pressed={category === value}
-              onClick={() =>
-                change("category", category === value ? "" : value)
-              }
-            >
-              {value}
-            </button>
-          ))}
-        </nav>
-      )}
       <button
         className="mobile-filter-toggle"
         aria-expanded={filtersOpen}
@@ -366,7 +375,8 @@ export default function Shop({
       <section className="catalog">
         <aside className={`filters ${filtersOpen ? "is-open" : ""}`}>
           <CatalogFilters
-            prices={products.map(price)}
+            prices={prices}
+            ceiling={ceiling}
             minPrice={minPrice}
             sizes={[...new Set(products.flatMap((p) => p.sizes || []))].sort(
               (a, b) => a.localeCompare(b, "vi", { numeric: true }),
@@ -399,7 +409,7 @@ export default function Shop({
             inStock ||
             selectedSizes.length > 0 ||
             occasions.length > 0 ||
-            maxPrice < MAX_BUDGET ||
+            params.has("maxPrice") ||
             stone ||
             search ||
             collection ||
@@ -417,7 +427,7 @@ export default function Shop({
                   minPrice
                     ? "Từ " + minPrice.toLocaleString("vi-VN") + "₫"
                     : "",
-                  ...(maxPrice < MAX_BUDGET
+                  ...(params.has("maxPrice")
                     ? [`Tối đa ${maxPrice.toLocaleString("vi-VN")}₫`]
                     : []),
                   stone,
@@ -442,7 +452,7 @@ export default function Shop({
           )}
           <div className="catalog-toolbar">
             <div>
-              <b>{shown.length}</b> / {filtered.length} tác phẩm
+              <b>{shown.length}</b> / {filtered.length} sản phẩm
             </div>
             <label>
               SẮP XẾP:{" "}
@@ -490,7 +500,7 @@ export default function Shop({
                     {p.stock > 0 && p.promotion && (
                       <span>
                         {p.promotion.type === "flash_sale"
-                          ? "FLASH SALE"
+                          ? "ƯU ĐÃI GIỜ VÀNG"
                           : "ƯU ĐÃI"}
                       </span>
                     )}

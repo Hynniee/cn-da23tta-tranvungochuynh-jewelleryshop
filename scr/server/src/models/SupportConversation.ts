@@ -14,6 +14,7 @@ const schema = new mongoose.Schema(
       default: "open",
       required: true,
     },
+    markedUnread: { type: Boolean, default: false },
     lastReopenedMessage: mongoose.Schema.Types.ObjectId,
   },
   { timestamps: true },

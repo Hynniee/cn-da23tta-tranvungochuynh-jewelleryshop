@@ -1,4 +1,5 @@
 import { storage } from "../dist/showcase-storage.js";
+import { showcaseDelivery } from "./showcase-delivery.mjs";
 import { showcaseOrderCode } from "../dist/services/admin-showcase.js";
 import mongoose from "mongoose";
 import dns from "node:dns";
@@ -203,6 +204,7 @@ try {
         const order = {
           _id: "showcase-order-" + p._id + "-" + j,
           user: user._id,
+          customer: showcaseDelivery(user._id),
           [storage.flag]: true,
           orderCode: showcaseOrderCode("showcase-order-" + p._id + "-" + j),
           status: "completed",

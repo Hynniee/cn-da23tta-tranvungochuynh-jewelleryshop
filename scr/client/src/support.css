@@ -147,7 +147,8 @@
   width: 100%;
   min-height: 80px;
   max-height: 200px;
-  resize: vertical;
+  resize: none;
+  overflow-y: auto;
   padding: 12px;
   border: 1px solid #cfc5b6;
   border-radius: 6px;

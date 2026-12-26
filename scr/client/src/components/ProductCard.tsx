@@ -21,7 +21,7 @@ export default function ProductCard({ p }: { p: any }) {
         )}
         {p.promotion && (
           <span className="promotion-badge">
-            {p.promotion.type === "flash_sale" ? "FLASH SALE" : "ƯU ĐÃI"}
+            {p.promotion.type === "flash_sale" ? "ƯU ĐÃI GIỜ VÀNG" : "ƯU ĐÃI"}
           </span>
         )}
         <Link to={`/product/${p.slug}`}>

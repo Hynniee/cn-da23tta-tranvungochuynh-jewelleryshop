@@ -25,6 +25,7 @@ const schema = new mongoose.Schema(
     },
     googleSubject: { type: String, unique: true, sparse: true, select: false },
     favorites: [{ type: mongoose.Schema.Types.ObjectId, ref: "Product" }],
+    locked: {type:Boolean,default:false},
     sessionVersion: { type: Number, default: 0 },
     resetHash: { type: String, select: false },
     resetUntil: { type: Date, select: false },

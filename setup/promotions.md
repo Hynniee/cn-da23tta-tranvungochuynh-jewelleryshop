@@ -10,13 +10,13 @@ Ngày giờ nhập theo múi giờ thiết bị, gửi lên API dưới dạng I
 
 ## Quy tắc tính tiền
 
-1. Mỗi sản phẩm chọn giá thấp nhất giữa giá bán hiện có và các discount/flash sale đang chạy. Các mức giảm không cộng chồng; phần trăm được tính từ giá gốc và làm tròn xuống theo đồng. Giảm tối đa của chương trình sản phẩm áp dụng cho mỗi đơn vị sản phẩm.
-2. Mỗi đơn dùng tối đa một voucher, được nhập ở giỏ hàng hoặc thanh toán và chuyển tiếp trong phiên trình duyệt. Đơn tối thiểu được kiểm tra sau giảm giá sản phẩm, trước phí giao hàng. Giảm tối đa của voucher áp dụng cho cả đơn.
-3. Voucher không giảm phí giao hàng và không thể làm giá trị hàng hóa âm. Điều kiện miễn phí giao hàng dựa trên giá trị hàng sau discount/flash sale, trước voucher.
+1. Mỗi đơn chỉ dùng một phương án. Hệ thống so sánh giá gốc, nhóm giá Deal của sản phẩm, từng chương trình giảm giá, từng Flash Sale và một voucher khách chọn. Mỗi phương án tính riêng từ giá gốc và chỉ giảm trên sản phẩm đủ điều kiện. Chương trình có tổng tiền phải trả thấp nhất sau phí giao hàng được chọn. Khi bằng nhau, ưu tiên giữ lại voucher.
+2. Giỏ hàng và thanh toán dùng chung mã đã chọn trong phiên trình duyệt. Nhập hoặc chọn mã mới sẽ thay mã cũ. Hộp chọn hiển thị sáu mã mỗi trang, sắp xếp theo số tiền có thể giảm. Mã riêng có thể nhập trực tiếp.
+3. Ngưỡng áp dụng và các bậc của voucher tính trên tổng giá gốc trước phí giao hàng. Mức giảm tối đa tính theo đơn với voucher và theo đơn vị sản phẩm với chương trình sản phẩm. Phần trăm được làm tròn xuống theo đồng. Voucher không trừ vào phí giao hàng.
 4. Server đọc lại giá, tồn kho, chương trình và voucher từ primary khi tạo đơn; không tin giá hay số tiền giảm do client gửi. Nếu tổng tiền khác báo giá khách vừa xác nhận, API trả 409, chưa tạo đơn/trừ tồn kho và yêu cầu xác nhận lại.
 5. Đơn hàng lưu giá đã áp dụng, snapshot chương trình từng dòng, mã voucher, số tiền giảm và tổng cuối cùng. Việc tắt/hết hạn chương trình không sửa đơn cũ hoặc giá gốc của sản phẩm.
 
-Voucher hiện không giới hạn số lượt dùng hay số lần dùng trên mỗi khách. Flash sale chưa có quota tồn kho riêng; vẫn kiểm tra và trừ tồn kho chung của sản phẩm khi đặt đơn.
+Voucher thành viên và mã chào mừng chỉ dùng một lần khi mã thực sự được áp dụng. Voucher thông thường có thể dùng lại trong thời hạn hiệu lực. Flash sale chưa có quota tồn kho riêng; vẫn kiểm tra và trừ tồn kho chung của sản phẩm khi đặt đơn.
 
 ## API
 

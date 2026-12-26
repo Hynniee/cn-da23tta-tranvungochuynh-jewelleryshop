@@ -28,7 +28,7 @@ export async function sendOtp(
     from: process.env.MAIL_FROM,
     to: { name: "", address: email },
     subject:
-      purpose === "claim" ? "Liên kết đơn hàng MIRA" : "Đặt lại mật khẩu MIRA",
+      purpose === "claim" ? "Xác minh email tài khoản MIRA" : "Đặt lại mật khẩu MIRA",
     text:
       (purpose === "claim"
         ? "Mã xác minh của bạn là "

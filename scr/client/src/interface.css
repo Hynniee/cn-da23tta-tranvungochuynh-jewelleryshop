@@ -1,0 +1,851 @@
+:where(
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6,
+  legend,
+  figcaption,
+  summary,
+  button,
+  label,
+  .eyebrow,
+  .page-kicker
+) {
+  text-wrap: balance;
+  word-break: normal;
+  overflow-wrap: break-word;
+}
+:where(p, li, blockquote, small, dd, td, th) {
+  text-wrap: pretty;
+  word-break: normal;
+  overflow-wrap: anywhere;
+}
+:where(
+  main,
+  section,
+  article,
+  aside,
+  form,
+  fieldset,
+  header,
+  footer,
+  nav,
+  figure
+) {
+  min-inline-size: 0;
+}
+#main-content .mira-about-hero-copy {
+  container-type: inline-size;
+  min-width: 0;
+}
+#main-content .mira-about-hero #about-title {
+  font-size: clamp(20px, 11.8cqi, 74px);
+  max-width: none;
+  line-height: 1.18;
+}
+#about-title > span,
+#about-title > em {
+  display: block;
+  white-space: nowrap;
+}
+#main-content .pd-trust :is(b, small) {
+  display: block;
+  text-wrap: balance;
+  word-break: normal;
+  overflow-wrap: normal;
+  line-height: 1.55;
+}
+#main-content .pd-trust > div {
+  min-width: 0;
+  padding-inline: 4px;
+}
+@media (max-width: 460px) {
+  #main-content .pd-trust {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  #main-content .pd-trust > div {
+    display: grid;
+    grid-template-columns: 26px 1fr;
+    gap: 2px 10px;
+    text-align: left;
+  }
+  #main-content .pd-trust > div span {
+    grid-row: span 2;
+    align-self: center;
+  }
+}
+.mira-date-field {
+  display: block;
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  isolation: isolate;
+}
+.mira-date-field input:is([type="date"], [type="datetime-local"]) {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  z-index: 1;
+  min-width: 0;
+}
+.mira-date-field input::-webkit-calendar-picker-indicator {
+  display: none;
+}
+.mira-date-field > span[aria-hidden] {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font:
+    400 14px/1.5 "Be Vietnam Pro",
+    sans-serif;
+  letter-spacing: normal;
+  text-transform: none;
+  min-height: 46px;
+  padding: 11px 13px;
+  color: #352d24;
+  border: 1px solid #dbd0c1;
+  background: white;
+  border-radius: 9px;
+  margin: 0;
+}
+.mira-date-field svg {
+  color: #896332;
+  flex: none;
+}
+.mira-date-field:focus-within > span[aria-hidden] {
+  outline: 2px solid #a57c40;
+  outline-offset: 2px;
+}
+.mira-calendar {
+  margin: auto;
+  padding: 0;
+  width: min(370px, calc(100% - 24px));
+  max-width: none;
+  max-height: 92dvh;
+  overflow: auto;
+  border: 1px solid #eee3d2;
+  border-radius: 20px;
+  background: #fffdf9;
+  color: #30291d;
+  box-shadow: 0 20px 80px #25180436;
+}
+.mira-calendar::backdrop {
+  background: #271f175c;
+  backdrop-filter: blur(3px);
+}
+.mira-calendar > div {
+  padding: clamp(12px, 4vw, 22px);
+}
+.mira-calendar :is(button, select) {
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  padding: 6px;
+  color: inherit;
+  font:
+    500 14px/1.4 "Be Vietnam Pro",
+    sans-serif;
+  min-height: 36px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.mira-calendar select {
+  background: #f7f1e7;
+  min-width: 0;
+  display: block;
+}
+.mira-calendar button:enabled:hover {
+  background: #f1e4d0;
+}
+.mira-calendar button:disabled {
+  color: #bcb5ab;
+  cursor: default;
+}
+.calendar-header,
+.calendar-nav,
+.calendar-footer,
+.calendar-time {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+.calendar-header b {
+  font:
+    400 22px "Noto Serif",
+    serif;
+}
+.calendar-nav {
+  margin: 14px 0;
+}
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  text-align: center;
+}
+.calendar-grid span {
+  color: #856334;
+  font-size: 12px;
+  font-weight: 600;
+  padding-block: 5px;
+}
+.calendar-grid button {
+  aspect-ratio: 1;
+  min-height: 0;
+  border-radius: 50%;
+}
+.calendar-grid button[aria-current="date"] {
+  border-color: #aa834e;
+}
+.calendar-grid button[aria-pressed="true"],
+.calendar-grid button[aria-pressed="true"]:hover,
+.calendar-footer button:last-child:enabled {
+  background: #78551e;
+  color: #fff;
+}
+.calendar-footer,
+.calendar-time {
+  border-top: 1px solid #eae0d3;
+  margin-top: 14px;
+  padding-top: 13px;
+  font-size: 14px;
+}
+.calendar-time span {
+  margin-right: auto;
+}
+.calendar-footer button {
+  padding-inline: 12px;
+}
+.calendar-footer button:last-child {
+  margin-left: auto;
+}
+.journal-desk form .cover-upload {
+  grid-column: 1/-1;
+  min-width: 0;
+  order: 0;
+  padding: 14px 16px;
+  border: 1px dashed #cbb896;
+  background: #fcf8f1;
+  border-radius: 12px;
+}
+.journal-desk form .cover-upload input[type="file"] {
+  border: none;
+  background: transparent;
+  padding: 0;
+  font-size: 13px;
+}
+.cover-upload input::file-selector-button {
+  border: 1px solid #d2c2ab;
+  border-radius: 7px;
+  padding: 9px 15px;
+  background: white;
+  color: #745225;
+  cursor: pointer;
+  margin-right: 12px;
+}
+.journal-desk form > img {
+  grid-column: 2;
+  grid-row: 2;
+}
+.journal-desk form > label {
+  min-width: 0;
+}
+.cover-upload small {
+  font-weight: 400;
+  color: #776956;
+}
+.support-customer-heading {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.support-customer-heading > div {
+  flex: 1 1 190px;
+}
+.support-customer-heading button {
+  min-height: 40px;
+  white-space: normal;
+}
+.lock-panel {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 16px 0;
+  padding: 14px;
+  background: #f8f5ee;
+  border-radius: 12px;
+  font-size: 14px;
+}
+.lock-panel > span {
+  margin-right: auto;
+  font-weight: 600;
+}
+.lock-panel p {
+  width: 100%;
+  margin: 0;
+}
+.lock-panel button {
+  padding: 9px 13px;
+  border-radius: 8px;
+  border: 1px solid #d4c9b6;
+  background: white;
+  color: #503b24;
+}
+.lock-panel button:last-child,
+.locked-tag {
+  color: #8c372f;
+  background: #fbe9e4;
+  border-color: #edcec7;
+}
+.locked-tag {
+  display: inline-block;
+  border-radius: 14px;
+  padding: 3px 9px;
+  font-size: 11px;
+}
+@media (max-width: 740px) {
+  .journal-desk form > img {
+    grid-row: auto;
+    grid-column: 1;
+    max-width: 100%;
+  }
+  .journal-desk form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+#main-content .hero-lux .hero-copy h1 {
+  overflow-wrap: break-word;
+  text-wrap: balance;
+}
+#main-content
+  :is(
+    .product-card,
+    .shop-card,
+    .pd-services,
+    .service-card,
+    .tool-card,
+    .cat-card
+  )
+  :is(h2, h3, b, small) {
+  text-wrap: balance;
+}
+:is(.admin-card, .account-card, .shop-page, .appointment-page)
+  :is(h2, h3, button, th) {
+  text-wrap: balance;
+}
+.mira-date-field input:disabled + span {
+  opacity: 0.55;
+}
+.mira-calendar .calendar-time select {
+  min-width: 60px;
+}
+
+/* Service indicators and account history */
+#root .lux-footer .certs {
+  flex-wrap: nowrap;
+  gap: clamp(6px, 1vw, 14px) !important;
+  align-items: center;
+  container-type: inline-size;
+}
+#root .lux-footer .certs span {
+  font-size: clamp(11px, 3.8cqi, 13px);
+  letter-spacing: 0;
+  white-space: nowrap;
+  gap: 4px;
+}
+@container (max-width: 265px) {
+  #root .lux-footer .certs span svg {
+    display: none;
+  }
+}
+#root .support-state {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: 99px;
+  background: #e4efff;
+  color: #20569a;
+}
+#root .support-state.resolved {
+  background: #ddf4e8;
+  color: #146344;
+}
+.booking-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 18px;
+}
+.my-bookings article,
+.mira-panel section.lookup-order {
+  border: 1px solid #e2d8c8;
+  border-radius: 16px;
+  background: #fff;
+  padding: clamp(14px, 3vw, 26px);
+  margin: 20px 0;
+  overflow-wrap: anywhere;
+  box-shadow: 0 5px 18px #51370608;
+}
+.my-bookings article h3,
+.lookup-order h2 {
+  margin: 10px 0;
+}
+.my-bookings article p {
+  margin: 10px 0;
+  white-space: pre-line;
+}
+.booking-actions {
+  justify-content: flex-start;
+  gap: 18px;
+}
+.booking-actions > button:not(.ui-primary, .ui-secondary) {
+  color: #a63730;
+}
+.lookup-number,
+.my-bookings article small {
+  display: inline-block;
+  padding: 5px 12px;
+  color: #775416;
+  background: #faf0da;
+  border-radius: 24px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.booking-handling {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+@media (min-width: 951px) {
+  .bookings article {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(165px, auto);
+  }
+  .booking-handling {
+    flex-direction: column;
+    align-items: flex-end;
+  }
+}
+
+.admin-shell .admin-pager {
+  display: grid;
+  justify-items: center;
+  gap: 9px;
+  container-type: inline-size;
+  width: 100%;
+  margin: 16px 0 0;
+  padding: 14px 0 4px;
+  border-top: 1px solid #e8e1d6;
+}
+.admin-shell .admin-pager small {
+  font-size: 13px;
+  color: #62584b;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.admin-shell .admin-pager > div {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+.admin-shell .admin-pager button {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  margin: 0;
+  border: 1px solid #ded6c6;
+  border-radius: 9px;
+  background: white;
+  color: #423623;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  line-height: 1;
+}
+.admin-pager button svg {
+  width: 16px;
+  height: 16px;
+}
+.admin-shell .admin-pager button:enabled:hover {
+  background: #faf3e7;
+  border-color: #a48754;
+}
+.admin-shell .admin-pager button[aria-current="page"] {
+  color: white;
+  background: #72521f;
+  border-color: #72521f;
+}
+.admin-shell .admin-pager button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+@container (max-width:375px) {
+  .admin-shell .admin-pager button:first-child,
+  .admin-shell .admin-pager button:last-child {
+    display: none;
+  }
+  .admin-shell .admin-pager button {
+    width: clamp(28px, 12cqi, 36px);
+    height: 34px;
+    font-size: 13px;
+  }
+}
+@container (max-width:245px) {
+  .admin-shell
+    .admin-pager
+    button:not([aria-current]):nth-child(n + 3):nth-last-child(n + 3) {
+    display: none;
+  }
+}
+.admin-shell
+  :is(.admin-toolbar, .admin-card-title, .admin-inventory-order, .admin-top) {
+  flex-wrap: wrap;
+  row-gap: 10px;
+}
+.admin-shell
+  :is(
+    .admin-toolbar,
+    .admin-card-title,
+    .admin-inventory-order,
+    .table-row,
+    .admin-nav,
+    .order-admin-table,
+    .admin-pager
+  )
+  button,
+.admin-shell
+  :is(
+    .table-head,
+    th,
+    .admin-nav-label,
+    .admin-order-code b,
+    .order-status-label,
+    .admin-order-total,
+    .admin-order-date,
+    .inventory-toggle,
+    .product-flag-label,
+    .support-state
+  ) {
+  white-space: nowrap;
+  word-break: normal;
+  overflow-wrap: normal;
+}
+.admin-shell
+  :is(
+    .table-row,
+    .admin-stat,
+    .admin-card,
+    .admin-toolbar,
+    .admin-top,
+    .admin-content,
+    .product-cell,
+    .product-cell > span
+  ) {
+  min-width: 0;
+}
+.admin-shell
+  :is(
+    .product-cell b,
+    .admin-order-customer b,
+    .admin-stat p,
+    td,
+    .admin-card-title h2,
+    .admin-top h1
+  ) {
+  word-break: normal;
+  overflow-wrap: break-word;
+  text-wrap: pretty;
+  line-height: 1.5;
+}
+.admin-shell .product-cell img {
+  flex: none;
+}
+.admin-shell .product-cell small {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.admin-shell .admin-stat {
+  container-type: inline-size;
+}
+.admin-shell .admin-stat strong {
+  font-size: clamp(16px, 10.5cqi, 28px);
+  line-height: 1.35;
+  word-break: normal;
+  overflow-wrap: normal;
+}
+.admin-shell .admin-order-customer small {
+  overflow-wrap: anywhere;
+}
+@media (min-width: 761px) {
+  .admin-shell .product-admin-table,
+  .admin-shell .order-admin-table {
+    overflow-x: auto;
+  }
+  .admin-shell .product-admin-table :is(.table-row, .table-head) {
+    min-width: 1000px;
+    grid-template-columns: minmax(250px, 2fr) 125px 125px 115px 75px 75px 130px;
+    column-gap: 12px;
+  }
+  .admin-shell .order-admin-table :is(.table-row, .table-head) {
+    min-width: 1040px;
+    grid-template-columns:
+      minmax(210px, 1.2fr) minmax(170px, 1.3fr)
+      100px 125px minmax(190px, 1.2fr) 110px;
+    column-gap: 16px;
+  }
+}
+@media (max-width: 760px) {
+  .admin-shell .order-admin-table .admin-order-customer {
+    grid-column: 1/-1;
+  }
+  .admin-shell .product-admin-table .table-row > span:nth-child(3) {
+    white-space: nowrap;
+  }
+  .admin-shell .admin-toolbar button {
+    max-width: 100%;
+    white-space: normal;
+    text-wrap: balance;
+  }
+}
+@media (max-width: 420px) {
+  .admin-shell :is(.product-admin-table, .order-admin-table) .table-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .admin-shell .admin-stats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+#root .voucher-field .offer-header,
+.offer-picker :is(header, footer, nav, article > div) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+#root .voucher-field .offer-header {
+  margin: 0 0 10px;
+}
+#root .voucher-field .offer-header label {
+  margin: 0;
+}
+#root .offer-header button,
+#root .voucher-field .skip-code {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: transparent;
+  color: #78531c;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 5px 0;
+  border: none;
+  min-height: 0;
+  width: auto;
+}
+#root .voucher-field .voucher-input {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  align-items: stretch;
+}
+#root .voucher-input > div {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+  background: white;
+  border: 1px solid #d9d0c2;
+  border-radius: 9px;
+  margin: 0;
+}
+#root .voucher-input > div:focus-within {
+  outline: 2px solid #a37d42;
+}
+#root .voucher-input > div input {
+  width: 100%;
+  border: none;
+  outline: none;
+  box-shadow: none;
+  font-size: 14px;
+  border-radius: 9px;
+  margin: 0;
+}
+#root .voucher-input button.clear-code {
+  display: grid;
+  place-items: center;
+  background: transparent;
+  color: #655644;
+  border: none;
+  padding: 8px;
+  width: auto;
+}
+#root .voucher-input > button {
+  width: auto;
+  border-radius: 9px;
+  background: #28231e;
+  color: white;
+  padding: 10px 14px;
+  white-space: nowrap;
+}
+#root .voucher-input > button:disabled,
+.offer-picker button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+#root .voucher-field .offer-result {
+  display: block;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  color: #226044;
+  background: #eef6ee;
+  padding: 12px;
+  border-radius: 9px;
+  margin: 12px 0 0;
+  line-height: 1.6;
+}
+#root .voucher-field > small {
+  line-height: 1.6;
+  font-size: 12px;
+}
+body:has(.offer-picker[open]) {
+  overflow: hidden;
+}
+dialog.offer-picker {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  padding: 0;
+  border: none;
+  border-radius: 20px;
+  width: min(510px, 94vw);
+  max-height: 90dvh;
+  background: #faf7f1;
+  color: #29221a;
+  box-shadow: 0 24px 80px #251a1338;
+}
+.offer-picker::backdrop {
+  background: #20160d80;
+  backdrop-filter: blur(3px);
+}
+.offer-picker > div {
+  display: flex;
+  flex-direction: column;
+  max-height: 90dvh;
+}
+.offer-picker header,
+.offer-picker nav {
+  padding: 18px 22px;
+  background: white;
+}
+.offer-picker header > div {
+  flex: 1;
+}
+.offer-picker h2 {
+  margin: 0;
+  font:
+    normal 27px/1.25 Georgia,
+    serif;
+}
+.offer-picker p,
+.offer-picker small {
+  font-size: 13px;
+  line-height: 1.6;
+  color: #6b6054;
+  margin: 6px 0;
+}
+.offer-picker section {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 16px;
+  display: grid;
+  gap: 12px;
+}
+.offer-picker article {
+  border: 1px solid #e7ded0;
+  padding: 16px;
+  background: white;
+  border-radius: 14px;
+  overflow-wrap: anywhere;
+}
+.offer-picker article.best {
+  border-color: #b7965b;
+}
+.offer-picker article.chosen {
+  border-color: #2b7559;
+}
+.offer-picker code {
+  font-size: 13px;
+  color: #775019;
+  background: #f9f2e6;
+  padding: 4px 8px;
+  border-radius: 6px;
+}
+.offer-picker footer {
+  margin-top: 12px;
+  padding: 12px 0 0;
+  border-top: 1px dashed #e2d8c9;
+  background: none;
+  color: #236347;
+  font-size: 13px;
+}
+.offer-picker footer b {
+  flex: 1;
+}
+.offer-picker button {
+  border: 0;
+  border-radius: 9px;
+  padding: 11px 16px;
+  font-size: 13px;
+  background: #2d261e;
+  color: white;
+  cursor: pointer;
+}
+.offer-picker button:enabled:hover,
+#root .voucher-input > button:enabled:hover {
+  background: #805e28;
+  color: white;
+}
+.offer-picker header button {
+  display: grid;
+  place-items: center;
+  background: #f5f0e9;
+  color: #342a20;
+  padding: 9px;
+  border-radius: 50%;
+}
+.offer-picker nav {
+  font-size: 13px;
+  padding: 12px 18px;
+}

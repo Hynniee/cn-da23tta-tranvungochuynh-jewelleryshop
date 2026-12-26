@@ -198,16 +198,32 @@ try {
   const items = [
     { product: String(ring._id), quantity: 1, size: "12", price: 1 },
   ];
+  const { promotedProduct } =
+    await import("../server/dist/services/promotion.service.js");
+  const dealProduct = {
+    ...ring.toObject(),
+    hotDeal: true,
+    originalPrice: 1000000,
+    price: 750000,
+    salePrice: undefined,
+  };
+  const deal = promotedProduct(dealProduct, [discount]);
+  const betterFlash = promotedProduct(dealProduct, [flash]);
+  check(
+    deal.salePrice === 750000 && betterFlash.salePrice === 600000,
+    "hot deal and flash sale compare against the same list price",
+  );
   const quote = await api("/promotions/quote", {
     method: "POST",
     body: { items, voucherCode: " mira10 ", subtotal: 1, total: 1 },
   });
   check(
     quote.subtotal === 600000 &&
-      quote.discountTotal === 50000 &&
-      quote.total === 580000 &&
+      quote.discountTotal === 0 &&
+      !quote.voucher &&
+      quote.total === 630000 &&
       quote.shippingFee === 30000,
-    "server ignores forged totals, caps voucher and computes shipping after automatic price reduction",
+    "server ignores forged totals, rejects stacking and computes shipping after automatic price reduction",
   );
   const buyer = {
     name: "Promotion Buyer",
@@ -249,12 +265,12 @@ try {
   });
   const stored = await Order.findById(order._id).lean();
   check(
-    stored.total === 580000 &&
-      stored.discountTotal === 50000 &&
-      stored.voucher.code === "MIRA10" &&
+    stored.total === 630000 &&
+      stored.discountTotal === 0 &&
+      !stored.voucher?.code &&
       stored.items[0].price === 600000 &&
       stored.items[0].promotion.name === "Flash 40%",
-    "orders persist authoritative final prices, voucher and campaign snapshots",
+    "orders persist authoritative final prices and only the winning campaign",
   );
   await api(`/promotions/${flash._id}/active`, {
     method: "PATCH",
@@ -282,6 +298,17 @@ try {
   check(
     (await api("/products/promotion-ring")).salePrice === 900000,
     "expired campaign ends automatically and existing product sale price survives",
+  );
+  const equal = await Promotion.create(
+    offer({ code: "TIE10", value: 10, maxDiscount: 0 }),
+  );
+  const tied = await api("/promotions/quote", {
+    method: "POST",
+    body: { items, voucherCode: equal.code },
+  });
+  check(
+    !tied.voucher && tied.subtotal === 900000,
+    "automatic price wins ties without consuming the code",
   );
   const minimum = await api("/promotions", {
     method: "POST",
@@ -433,7 +460,9 @@ try {
     .getByLabel("Tên chương trình", { exact: true })
     .fill("Flash sale từ trình duyệt");
   await page
-    .getByRole("checkbox", { name: "Nhẫn khuyến mãi", exact: true })
+    .locator(".promotion-product-picker label")
+    .filter({ hasText: "Nhẫn khuyến mãi" })
+    .getByRole("checkbox")
     .check();
   await page
     .getByRole("button", { name: "Lưu khuyến mãi", exact: true })
@@ -460,6 +489,55 @@ try {
     fullPage: true,
   });
 
+  await Promotion.create(
+    offer({ code: "BIG50", value: 50, maxDiscount: 0, discoverable: true }),
+  );
+  const best = await api("/promotions/quote", {
+    method: "POST",
+    body: { items, voucherCode: "BIG50" },
+  });
+  check(
+    best.voucher.code === "BIG50" &&
+      best.total === 530000 &&
+      best.items[0].price === 1000000 &&
+      !best.items[0].promotion,
+    "stronger voucher replaces flash sale and deal on original price",
+  );
+  await api("/promotions/quote", {
+    method: "POST",
+    body: { items, voucherCode: ["MIRA10", "BIG50"] },
+    status: 400,
+  });
+  const other = await Promotion.create(
+    offer({
+      type: "discount",
+      code: "PEARL30",
+      discountType: "percent",
+      value: 30,
+      maxDiscount: 0,
+      allProducts: false,
+      productIds: [pearl._id],
+    }),
+  );
+  const mixed = await api("/promotions/quote", {
+    method: "POST",
+    body: {
+      items: [
+        ...items,
+        { product: String(pearl._id), quantity: 1, size: "40 cm" },
+      ],
+    },
+  });
+  check(
+    mixed.subtotal === 1100000 && mixed.items[1].price === 500000,
+    "mixed basket uses just one winning campaign",
+  );
+  await Promotion.deleteOne({ _id: other._id });
+  await Promotion.insertMany(
+    Array.from({ length: 8 }, (_, i) =>
+      offer({ code: "EXTRA" + i, discoverable: true }),
+    ),
+  );
   const checkout = await browser.newPage({
     viewport: { width: 390, height: 844 },
   });
@@ -479,16 +557,29 @@ try {
   await expect(
     checkout.getByRole("link", { name: "Tiến hành thanh toán", exact: true }),
   ).toBeVisible();
+  await checkout.getByRole("button", { name: "Chọn voucher" }).click();
+  const picker = checkout.getByRole("dialog", { name: "Chọn voucher" });
+  await expect(picker.locator("article")).toHaveCount(6);
+  await picker.getByRole("button", { name: "Sau", exact: true }).click();
+  await expect(picker.locator("article")).toHaveCount(3);
+  await picker.getByRole("button", { name: "Trước", exact: true }).click();
+  await picker
+    .locator("article")
+    .filter({ hasText: "BIG50" })
+    .getByRole("button")
+    .click();
+  await expect(checkout.locator(".lux-total")).toContainText("530.000₫");
+  check(true, "mobile voucher dialog pages through codes and applies one");
   await checkout.getByLabel("Mã ưu đãi", { exact: true }).fill("MIRA10");
   await checkout.getByRole("button", { name: "Áp dụng", exact: true }).click();
-  await expect(checkout.locator(".lux-total")).toContainText("580.000₫");
+  await expect(checkout.locator(".lux-total")).toContainText("630.000₫");
   await checkout
     .getByRole("link", { name: "Tiến hành thanh toán", exact: true })
     .click();
-  await expect(checkout.locator(".checkout-total")).toContainText("580.000₫");
+  await expect(checkout.locator(".checkout-total")).toContainText("630.000₫");
   await checkout.getByLabel("Số điện thoại", { exact: true }).fill(buyer.phone);
   await checkout.getByLabel("Tỉnh / thành phố", { exact: true }).fill("ho chi");
-    await checkout.getByRole("option", {name:/Hồ Chí Minh/}).click();
+  await checkout.getByRole("option", { name: /Hồ Chí Minh/ }).click();
   await checkout
     .getByLabel("Phường / xã / đặc khu", { exact: true })
     .selectOption("25747");
@@ -500,13 +591,13 @@ try {
     fullPage: true,
   });
   await checkout.getByRole("button", { name: /XÁC NHẬN ĐƠN HÀNG/ }).click();
-  await expect(checkout).toHaveURL(/\/account$/);
+  await expect(checkout).toHaveURL(/\/account\?tab=orders$/);
   const latest = await Order.findOne({ user: customerUser._id })
     .sort({ createdAt: -1 })
     .lean();
   check(
-    latest.total === 580000 && latest.voucher.code === "MIRA10",
-    "cart voucher carries to mobile checkout and creates an order with the correct server total",
+    latest.total === 630000 && !latest.voucher?.code,
+    "weaker voucher stays unused at mobile checkout and creates an order with the correct server total",
   );
   check(
     errors.length === 0,

@@ -1094,8 +1094,12 @@ body {
 .appointment-fields select {
   height: 46px;
 }
-.appointment-fields textarea {
-  resize: vertical;
+.appointment-fields textarea,
+.checkout-form-lux textarea,
+.review-form textarea,
+.advisor-box textarea {
+  resize: none;
+  overflow-y: auto;
 }
 .appointment-fields input:focus,
 .appointment-fields select:focus,
@@ -2301,7 +2305,6 @@ body {
 }
 .checkout-form-lux textarea {
   min-height: 80px;
-  resize: vertical;
 }
 .payment-options {
   display: grid;
@@ -5141,7 +5144,6 @@ body {
   border: 1px solid #d9cbc6;
   background: white;
   font: inherit;
-  resize: vertical;
 }
 .advisor-box button,
 .dss-form button {
@@ -6138,7 +6140,6 @@ button:disabled {
   padding: 12px;
   border: 1px solid #ccc2b5;
   font: inherit;
-  resize: vertical;
 }
 .review-form small {
   display: block;

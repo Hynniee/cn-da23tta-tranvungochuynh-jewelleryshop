@@ -354,6 +354,26 @@ try {
       async () => (await api("/support/admin/unread", { token: admin })).count,
     )
     .toBe(0);
+  const threadRow = adminUI.page
+    .locator(".support-conversations button")
+    .filter({ hasText: buyer.name });
+  await adminUI.page.getByRole("button", { name: "Đánh dấu chưa đọc" }).click();
+  await expect(threadRow.locator("b")).toHaveText("1");
+  await expect(adminUI.page.locator(".support-message p")).toHaveText(text);
+  await adminUI.page.reload();
+  await expect(threadRow.locator("b")).toHaveText("1");
+  assert.equal((await api("/support/admin/unread", { token: admin })).count, 1);
+  await threadRow.click();
+  await expect(threadRow.locator("b")).toHaveCount(0);
+  await expect
+    .poll(
+      async () => (await api("/support/admin/unread", { token: admin })).count,
+    )
+    .toBe(0);
+  check(
+    true,
+    "manual unread survives reload, adds one reminder and clears on reopening",
+  );
   await adminUI.page
     .getByRole("textbox", { name: "Trả lời khách hàng" })
     .fill("MIRA đang kiểm tra giao dịch, bạn chờ giúp mình nhé.");

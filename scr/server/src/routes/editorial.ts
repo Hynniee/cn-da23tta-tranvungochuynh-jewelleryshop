@@ -1,3 +1,4 @@
+import { Cover } from "./uploads.js";
 import { guides } from "../data/journal.js";
 import { storage } from "../showcase-storage.js";
 import { Router } from "express";
@@ -110,16 +111,18 @@ router.post("/posts", requireWritableDatabase, async (req, res) => {
     return res
       .status(400)
       .json({ message: "Kiểm tra tiêu đề và nội dung bài viết" });
-  const cover = [
-    "atelier",
-    "rings",
-    "necklaces",
-    "earrings",
-    "bracelets",
-    "hero",
-  ].includes(req.body.cover)
-    ? req.body.cover
-    : "atelier";
+  const custom =
+    typeof req.body.cover === "string" &&
+    /^\/api\/uploads\/covers\/[0-9a-f]{24}$/.test(req.body.cover);
+  if (custom && !(await Cover.exists({ _id: req.body.cover.split("/").pop() })))
+    return res.status(400).json({ message: "Không tìm thấy ảnh bìa." });
+  const cover =
+    custom ||
+    ["atelier", "rings", "necklaces", "earrings", "bracelets", "hero"].includes(
+      req.body.cover,
+    )
+      ? req.body.cover
+      : "atelier";
   const data = { cover, title: title.trim(), body: body.trim(), published };
   if (guide) {
     await Post.updateOne(
@@ -140,6 +143,7 @@ router.get("/reviews", async (req, res) => {
     1,
     Math.min(100000, Number.parseInt(String(req.query.page)) || 1),
   );
+  const pageSize = 10;
   const query = Review.aggregate();
   if (req.query.includeShowcase === "1")
     query.append({
@@ -160,11 +164,12 @@ router.get("/reviews", async (req, res) => {
         ],
       },
     });
-  const rows = await query
-    .sort({ createdAt: -1, _id: -1 })
-    .skip((page - 1) * 20)
-    .limit(21)
-    .append(
+  const [result] = await query.facet({
+    count: [{ $count: "total" }],
+    rows: [
+      { $sort: { createdAt: -1, _id: -1 } },
+      { $skip: (page - 1) * pageSize },
+      { $limit: pageSize },
       {
         $lookup: {
           from: "products",
@@ -194,8 +199,11 @@ router.get("/reviews", async (req, res) => {
           },
         },
       },
-    );
-  res.json({ rows: rows.slice(0, 20), more: rows.length > 20 });
+    ],
+  });
+  const total = result.count[0]?.total || 0;
+  const pages = Math.ceil(total / pageSize);
+  res.json({ rows: result.rows, total, pages, more: page < pages });
 });
 router.patch("/reviews/:id", requireWritableDatabase, async (req, res) => {
   if (

@@ -1,3 +1,4 @@
+import AdminPager from "./AdminPager";
 import { useCallback, useEffect, useState } from "react";
 import { MessageCircle, Search } from "lucide-react";
 import { request } from "../lib/api";
@@ -6,6 +7,7 @@ import SupportThread, { SupportConversation } from "./SupportThread";
 type Conversation = SupportConversation & {
   customer: { name: string; email: string };
   unreadCount: number;
+  markedUnread?: boolean;
   lastMessage?: { body: string; createdAt: string; senderRole: string };
 };
 export default function AdminMessages() {
@@ -42,6 +44,14 @@ export default function AdminMessages() {
         );
         if (controller.signal.aborted) return;
         setItems(data.items);
+        setSelected((prev) => {
+          const current = data.items.find(
+            (item: Conversation) => item._id === prev?._id,
+          );
+          return current && prev
+            ? { ...prev, markedUnread: current.markedUnread }
+            : prev;
+        });
         setPages(data.pages);
         setError("");
       } catch (error) {
@@ -78,6 +88,26 @@ export default function AdminMessages() {
     },
     [],
   );
+  async function mark(item: Conversation, markedUnread: boolean) {
+    if (statusBusy) return;
+    setStatusBusy(true);
+    setStatusError("");
+    try {
+      await request("/support/admin/" + item._id + "/unread", {
+        method: "PATCH",
+        body: JSON.stringify({ markedUnread }),
+      });
+      setSelected((prev) =>
+        prev?._id === item._id ? { ...prev, markedUnread } : prev,
+      );
+      setRevision((n) => n + 1);
+      window.dispatchEvent(new Event("supportchange"));
+    } catch (e: any) {
+      setStatusError(e.message);
+    } finally {
+      setStatusBusy(false);
+    }
+  }
   async function changeStatus() {
     if (!selected || statusBusy) return;
     setStatusBusy(true);
@@ -153,6 +183,7 @@ export default function AdminMessages() {
               className={selected?._id === item._id ? "active" : ""}
               onClick={() => {
                 setSelected(item);
+                if (item.markedUnread) void mark(item, false);
                 setStatusError("");
               }}
               aria-pressed={selected?._id === item._id}
@@ -173,7 +204,13 @@ export default function AdminMessages() {
                 {item.lastMessage?.senderRole === "admin" ? "MIRA: " : ""}
                 {item.lastMessage?.body || "Chưa có tin nhắn"}
               </p>
-              <span>
+              <span
+                className={
+                  item.status === "resolved"
+                    ? "support-state resolved"
+                    : "support-state"
+                }
+              >
                 {item.status === "resolved" ? "Đã xử lý" : "Đang hỗ trợ"}
               </span>
               {item.lastMessage && (
@@ -192,25 +229,12 @@ export default function AdminMessages() {
             </button>
           ))}
         </div>
-        {pages > 1 && (
-          <div className="support-pagination">
-            <button
-              disabled={page <= 1}
-              onClick={() => setPage((value) => value - 1)}
-            >
-              Trước
-            </button>
-            <span>
-              {page}/{pages}
-            </span>
-            <button
-              disabled={page >= pages}
-              onClick={() => setPage((value) => value + 1)}
-            >
-              Sau
-            </button>
-          </div>
-        )}
+        <AdminPager
+          label="tin nhắn"
+          page={page}
+          pages={pages}
+          onChange={setPage}
+        />
       </aside>
       <section className="support-admin-detail">
         {selected ? (
@@ -220,6 +244,14 @@ export default function AdminMessages() {
                 <h2>{selected.customer.name}</h2>
                 <p>{selected.customer.email}</p>
               </div>
+              <button
+                disabled={statusBusy}
+                onClick={() => mark(selected, !selected.markedUnread)}
+              >
+                {selected.markedUnread
+                  ? "Đánh dấu đã đọc"
+                  : "Đánh dấu chưa đọc"}
+              </button>
               <button disabled={statusBusy} onClick={changeStatus}>
                 {statusBusy
                   ? "Đang lưu…"

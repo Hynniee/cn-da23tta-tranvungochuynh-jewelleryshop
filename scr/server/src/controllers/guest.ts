@@ -1,3 +1,4 @@
+import Appointment from "../models/Appointment.js";
 import { refreshMembership } from "../services/membership.service.js";
 import type { RequestHandler } from "express";
 import { randomInt } from "node:crypto";
@@ -92,6 +93,16 @@ export const claim: RequestHandler = async (req: AuthRequest, res) => {
       return res
         .status(400)
         .json({ message: "Mã xác minh không đúng hoặc đã hết hạn." });
+    if (req.body.appointments === true) {
+      const result = await Appointment.updateMany(
+        { owner: null, email: user.email.toLowerCase() },
+        { $set: { owner: id } },
+        { timestamps: false },
+      );
+      return res.json({
+        message: "Đã liên kết " + result.modifiedCount + " lịch hẹn.",
+      });
+    }
     const result = await attachOrders(id, user.email);
     return res.json({
       message: "Đã liên kết " + result.modifiedCount + " đơn hàng.",
@@ -100,7 +111,9 @@ export const claim: RequestHandler = async (req: AuthRequest, res) => {
   if (!otpConfigured())
     return res.status(503).json({
       message:
-        "Tạm thời chưa thể gửi mã xác minh. Bạn có thể tra cứu đơn bằng email và số điện thoại.",
+        req.body.appointments === true
+          ? "Tạm thời chưa thể gửi mã xác minh lịch hẹn. Vui lòng thử lại sau."
+          : "Tạm thời chưa thể gửi mã xác minh. Bạn có thể tra cứu đơn bằng email và số điện thoại.",
     });
   const code = String(randomInt(100000, 1000000));
   const sent = await User.updateOne(

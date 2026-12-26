@@ -1,0 +1,482 @@
+.mira-studio {
+  --bronze: #805c2c;
+  --edge: #e6dccd;
+  --paper: #fffefa;
+  max-width: 1216px;
+  margin: auto;
+  padding: clamp(34px, 5vw, 72px) clamp(16px, 3vw, 36px) 80px;
+  color: #30291f;
+}
+.studio-head,
+.studio-actions,
+.studio-actions a,
+.studio-actions button,
+.studio-row,
+.studio-link,
+.studio-pick,
+.studio-option {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.studio-head,
+.studio-row,
+.studio-pick {
+  justify-content: space-between;
+}
+.studio-head {
+  margin-bottom: 30px;
+  flex-wrap: wrap;
+  gap: 20px;
+}
+.mira-studio .studio-kicker {
+  font:
+    600 11px/1.6 "Be Vietnam Pro",
+    sans-serif;
+  text-transform: uppercase;
+  color: var(--bronze);
+  letter-spacing: 0.16em;
+}
+.mira-studio .studio-head h1 {
+  font:
+    400 clamp(29px, 3.5vw, 44px)/1.24 "Noto Serif",
+    serif;
+  letter-spacing: -0.035em;
+  margin: 10px 0;
+}
+.mira-studio h2 {
+  font:
+    400 clamp(21px, 2vw, 26px)/1.38 "Noto Serif",
+    serif;
+  margin: 10px 0 18px;
+}
+.studio-head p,
+.studio-guide-body p,
+.studio-verdict p,
+.mira-studio small {
+  margin: 0;
+  color: #70665a;
+  line-height: 1.7;
+}
+.studio-actions {
+  flex-wrap: wrap;
+}
+.studio-actions a,
+.studio-actions button,
+.studio-link,
+.studio-controls button,
+.studio-brief {
+  font:
+    500 13px/1.5 "Be Vietnam Pro",
+    sans-serif;
+  color: var(--bronze);
+  background: transparent;
+  border: 0;
+  padding: 8px 0;
+}
+.studio-actions a,
+.studio-actions button {
+  border: 1px solid var(--edge);
+  border-radius: 30px;
+  padding: 10px 16px;
+  background: var(--paper);
+}
+.studio-actions :is(a, button):hover,
+.studio-option:hover,
+.studio-pick:hover,
+.studio-link:hover,
+.studio-controls button:enabled:hover,
+.studio-brief:hover {
+  color: #513411;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.mira-studio .studio-grid {
+  display: grid;
+  grid-template-columns: 1.05fr 1fr;
+  max-width: none;
+  gap: 22px;
+  align-items: stretch;
+}
+.studio-grid > * {
+  min-width: 0;
+}
+.mira-studio .studio-card,
+.mira-studio .smart-result,
+.studio-guide,
+.studio-contact .support-thread,
+.studio-contact .support-signin {
+  margin: 0;
+  border: 1px solid var(--edge);
+  border-radius: 20px;
+  background: var(--paper);
+  box-shadow: 0 10px 36px #54371108;
+  overflow: hidden;
+}
+.mira-studio .studio-card,
+.mira-studio .smart-result,
+.studio-guide-body {
+  padding: clamp(20px, 2.5vw, 32px);
+}
+.mira-studio .advisor-box {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+.mira-studio .advisor-box label {
+  font: inherit;
+}
+.mira-studio .advisor-box textarea,
+.studio-contact textarea {
+  border: 1px solid #d9ccbb;
+  border-radius: 12px;
+  resize: none;
+  line-height: 1.65;
+  background: #fff;
+  padding: 15px;
+  font-size: 15px;
+}
+.mira-studio .advisor-box textarea {
+  margin: 0 0 10px;
+  min-height: 118px;
+  flex: 1;
+}
+.mira-studio .advisor-box .studio-submit,
+.studio-contact .support-composer button[type="submit"] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 14px 20px;
+  background: #332a20;
+  color: #fff;
+  border: 0;
+  border-radius: 10px;
+  font-size: 13px;
+}
+.mira-studio .advisor-box .studio-submit {
+  margin-top: 22px;
+}
+.mira-studio button:disabled {
+  opacity: 0.53;
+  cursor: default;
+}
+.mira-studio .studio-submit:enabled:hover,
+.studio-contact .support-composer button[type="submit"]:enabled:hover {
+  background: var(--bronze);
+}
+.mira-studio .studio-controls {
+  background: linear-gradient(135deg, #fffcf5, #f6eee1);
+}
+.studio-controls .dss-weights {
+  margin: 0;
+  border: none;
+  padding: 0;
+}
+.studio-controls legend {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+.studio-controls .decision-controls {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 26px;
+}
+.studio-controls .decision-controls label {
+  font-size: 13px;
+  font-weight: 500;
+  gap: 4px;
+}
+.studio-controls .decision-controls input {
+  height: 22px;
+  cursor: pointer;
+  accent-color: #916932;
+  background: transparent;
+  border: none;
+  margin: 0;
+}
+.studio-controls .dss-weights p {
+  color: #73644e;
+  line-height: 1.65;
+}
+.studio-controls .studio-row:last-child {
+  border-top: 1px solid #dfd1b9;
+  margin-top: 18px;
+  padding-top: 10px;
+}
+.mira-studio .advisor-criteria,
+.studio-parts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  border: 0;
+  padding: 0;
+  background: none;
+  margin: 0 0 16px;
+}
+.advisor-criteria span,
+.studio-parts span {
+  font-size: 12px;
+  background: #f5ecdc;
+  color: #64491e;
+  border-radius: 7px;
+  padding: 6px 10px;
+}
+.mira-studio .advisor-feedback {
+  font-size: 14px;
+}
+.mira-studio .smart-result {
+  margin-top: 26px;
+  max-width: none;
+}
+.studio-verdict {
+  display: flex;
+  align-items: center;
+  gap: 26px;
+  padding: 24px;
+  border-radius: 14px;
+  background: #263e36;
+  color: #fff;
+}
+.studio-verdict .studio-kicker,
+.studio-verdict strong {
+  color: #f3d9a8;
+  white-space: nowrap;
+}
+.studio-verdict strong {
+  display: block;
+  font:
+    400 32px "Noto Serif",
+    serif;
+}
+.studio-verdict p {
+  color: #eee8de;
+  font-size: 13px;
+  margin: 5px 0 10px;
+}
+.studio-parts {
+  margin: 0;
+}
+.studio-parts span {
+  background: #ffffff14;
+  color: #fff;
+}
+.studio-link {
+  margin-top: 12px;
+  width: fit-content;
+}
+.mira-studio .smart-products {
+  align-items: stretch;
+  margin-top: 12px;
+}
+.mira-studio .smart-products a {
+  height: 100%;
+  font-size: 13px;
+}
+.mira-studio .smart-products img {
+  border-radius: 9px;
+  object-fit: contain;
+}
+.mira-studio .smart-products strong {
+  margin-top: auto;
+  color: #674c25;
+}
+.mira-studio .smart-products meter {
+  width: 100%;
+  height: 10px;
+}
+.mira-studio .smart-products meter::-webkit-meter-optimum-value {
+  background: #987340;
+}
+.mira-studio .comparison-choices label {
+  cursor: pointer;
+  border-radius: 12px;
+  flex: 1 1 180px;
+}
+.mira-studio .comparison-choices label:has(:checked) {
+  background: #faf0dd;
+  border-color: #926d34;
+}
+.mira-studio .decision-table-scroll {
+  border-radius: 12px;
+}
+.mira-studio .decision-table td,
+.mira-studio .decision-table th {
+  font-size: 13px;
+  line-height: 1.65;
+  padding: 14px;
+  border-color: var(--edge);
+}
+.mira-studio .studio-help {
+  grid-template-columns: minmax(300px, 0.65fr) 1.2fr;
+  align-items: start;
+}
+.studio-photo {
+  padding: 28px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 185px;
+  background:
+    linear-gradient(0deg, #21170def, transparent 120%),
+    url("/editorial/atelier.jpg") center/cover;
+}
+.studio-photo .studio-kicker {
+  color: #f1d8ab;
+}
+.studio-photo h2 {
+  color: white;
+  margin-bottom: 0;
+}
+.studio-guide-body h3 {
+  font-size: 16px;
+  margin: 0 0 12px;
+}
+.studio-guide-body p {
+  font-size: 14px;
+}
+.studio-option {
+  border-top: 1px solid var(--edge);
+  margin-top: 18px;
+  padding-top: 18px;
+  font-size: 14px;
+  font-weight: 600;
+  gap: 14px;
+}
+.studio-option svg {
+  color: var(--bronze);
+  flex: none;
+}
+.studio-option span {
+  flex: 1;
+}
+.studio-option small {
+  display: block;
+  font-size: 12px;
+  font-weight: 400;
+  margin-top: 4px;
+}
+.studio-pick {
+  font-size: 13px;
+  line-height: 1.6;
+  padding: 7px 0;
+}
+.studio-pick b {
+  color: var(--bronze);
+  white-space: nowrap;
+}
+.studio-contact .support-signin {
+  text-align: center;
+  padding: clamp(32px, 6vw, 84px) 24px;
+}
+.studio-contact .support-signin svg {
+  box-sizing: content-box;
+  padding: 18px;
+  border-radius: 50%;
+  color: var(--bronze);
+  background: #f6edde;
+}
+.studio-contact .support-signin p {
+  max-width: 410px;
+  margin: 0 auto 26px;
+}
+.studio-contact .support-message-list {
+  height: clamp(270px, 38dvh, 440px);
+  background: #faf7f1;
+}
+.studio-contact .support-message.own {
+  background: #30483e;
+  color: white;
+}
+.studio-contact .support-composer .studio-brief {
+  border: none;
+  color: var(--bronze);
+  background: none;
+  font-size: 13px;
+  text-align: left;
+  padding: 6px 0;
+  margin: 0;
+}
+@media (max-width: 840px) {
+  .mira-studio .studio-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .studio-contact {
+    grid-row: 1;
+  }
+  .studio-verdict {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .studio-controls .decision-controls {
+    gap: 12px;
+  }
+  .studio-head p {
+    font-size: 14px;
+  }
+  .studio-actions a,
+  .studio-actions button {
+    font-size: 12px;
+    padding: 9px 12px;
+  }
+  .studio-controls .decision-controls label {
+    justify-content: flex-end;
+    min-height: 65px;
+  }
+}
+@media (max-width: 480px) {
+  .mira-studio .smart-result {
+    padding: 14px;
+  }
+  .mira-studio .smart-products a {
+    font-size: 12px;
+  }
+  .studio-controls .decision-controls label {
+    font-size: 12px;
+  }
+  .studio-controls .studio-row {
+    flex-wrap: wrap;
+  }
+}
+
+.studio-tradeoff {
+  padding: 18px 22px;
+  border-radius: 12px;
+  background: #f4efe5;
+  margin-top: 18px;
+  line-height: 1.65;
+  font-size: 14px;
+}
+.studio-tradeoff p {
+  margin: 5px 0 10px;
+}
+.studio-tradeoff a {
+  color: #745024;
+  font-weight: 600;
+}
+
+@media (min-width: 741px) {
+  .mira-studio .smart-products:has(article:nth-child(2):last-child),
+  .mira-studio .smart-products:has(article:only-child) {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  }
+  .mira-studio .smart-products:has(article:nth-child(2):last-child) a,
+  .mira-studio .smart-products:has(article:only-child) a {
+    display: grid;
+    grid-template-columns: minmax(105px, 36%) 1fr;
+    column-gap: 16px;
+    align-content: center;
+  }
+  .mira-studio .smart-products:has(article:nth-child(2):last-child) img,
+  .mira-studio .smart-products:has(article:only-child) img {
+    grid-row: 1/6;
+    align-self: center;
+    max-height: 205px;
+  }
+  .mira-studio .smart-products strong {
+    width: fit-content;
+  }
+}

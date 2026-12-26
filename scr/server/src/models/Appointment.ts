@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 
 const schema = new mongoose.Schema(
   {
+    owner: { type: mongoose.Schema.Types.ObjectId, ref: "User", index: true },
     code: { type: String, required: true, unique: true },
     accessTokenHash: {
       type: String,
@@ -22,6 +23,8 @@ const schema = new mongoose.Schema(
     interest: { type: String, required: true },
     budget: { type: String, required: true },
     notes: { type: String, maxlength: 1000, default: "" },
+    readBy: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],
+    processed: { type: Boolean, default: false },
     status: { type: String, enum: ["booked"], default: "booked" },
     emailStatus: {
       type: String,
@@ -34,5 +37,6 @@ const schema = new mongoose.Schema(
   },
   { timestamps: true },
 );
+schema.index({ updatedAt: -1, _id: -1 });
 schema.index({ ipHash: 1, createdAt: 1 });
 export default mongoose.model("Appointment", schema);

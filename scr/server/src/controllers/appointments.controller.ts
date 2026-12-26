@@ -1,4 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
+import type { AuthRequest } from "../middleware/auth.js";
 import type { RequestHandler } from "express";
 import Appointment from "../models/Appointment.js";
 import {
@@ -33,6 +34,7 @@ const publicBooking = (booking: Booking) => ({
   budget: booking.budget,
   notes: booking.notes,
   status: booking.status,
+  processed: booking.processed ?? false,
   emailStatus: booking.emailStatus,
   emailSentAt: booking.emailSentAt,
 });
@@ -118,6 +120,7 @@ export const createAppointment: RequestHandler = async (req, res) => {
   try {
     booking = await Appointment.create({
       ...details,
+      owner: (req as AuthRequest).user?.id,
       accessTokenHash,
       ipHash,
       code: `MIRA-${randomUUID().replaceAll("-", "").slice(0, 12).toUpperCase()}`,
@@ -189,4 +192,50 @@ export const resendConfirmation: RequestHandler = async (req, res) => {
     return;
   }
   res.json(publicBooking(await deliverEmail(booking)));
+};
+
+export const mine: RequestHandler = async (req: AuthRequest, res) => {
+  const rows = await Appointment.find({ owner: req.user!.id }).sort({
+    startsAt: 1,
+  });
+  res.json(rows.map(publicBooking));
+};
+export const change: RequestHandler = async (req: AuthRequest, res) => {
+  const filter = {
+    owner: req.user!.id,
+    code: req.params.code,
+    startsAt: { $gt: new Date() },
+  };
+  const remove = req.method === "DELETE";
+  let details;
+  if (!remove) {
+    try {
+      details = validateAppointment(req.body);
+    } catch (error) {
+      res.status(400).json({ message: (error as Error).message });
+      return;
+    }
+  }
+  const booking = remove
+    ? await Appointment.findOneAndDelete(filter)
+    : await Appointment.findOneAndUpdate(
+        filter,
+        {
+          $set: {
+            ...details,
+            readBy: [],
+            processed: false,
+            emailStatus: "not_configured",
+          },
+          $unset: { emailSentAt: 1 },
+        },
+        { new: true, runValidators: true },
+      );
+  if (!booking) {
+    res
+      .status(404)
+      .json({ message: "Lịch hẹn không tồn tại hoặc đã đến giờ tư vấn." });
+    return;
+  }
+  res.json(remove ? { deleted: true } : publicBooking(booking));
 };
