@@ -29,6 +29,7 @@ function authPath(register: boolean, destination: string | null) {
 function saveSession(data: AuthSession, destination: string | null) {
   localStorage.setItem("mira_token", data.token);
   localStorage.setItem("mira_user", JSON.stringify(data.user));
+  sessionStorage.setItem("mira_welcome_pending", "1");
   return (
     destination ||
     (["admin", "manager"].includes(data.user.role) ? "/admin" : "/account")

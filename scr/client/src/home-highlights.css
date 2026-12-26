@@ -44,14 +44,16 @@
   font-size: 12px;
 }
 .home-back-top {
+  --action-radius: 50%;
   position: fixed;
   z-index: 30;
-  right: 24px;
-  bottom: 92px;
+  right: calc(var(--mira-inset) + (var(--mira-size) - var(--back-top-size)) / 2);
+  bottom: calc(var(--mira-inset) + var(--mira-size) + var(--mira-gap));
   display: grid;
   place-items: center;
-  width: 46px;
-  height: 46px;
+  width: var(--back-top-size);
+  height: var(--back-top-size);
+  padding: 0;
   border: 1px solid #c6ab79;
   border-radius: 50%;
   color: white;
@@ -66,10 +68,6 @@
 @media (max-width: 700px) {
   .home-testimonial-grid {
     grid-template-columns: 1fr;
-  }
-  .home-back-top {
-    right: 16px;
-    bottom: 82px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

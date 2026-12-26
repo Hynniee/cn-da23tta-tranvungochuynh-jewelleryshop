@@ -1,7 +1,8 @@
+import MiraHamster from "./MiraHamster";
 import Image from "./Image";
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { ChevronDown, Send, X } from "lucide-react";
-import { Link, useMatch } from "react-router-dom";
+import { Link, useLocation, useMatch } from "react-router-dom";
 import { token } from "../lib/api";
 import {
   useAdvisorConversation,
@@ -57,11 +58,34 @@ function followUps(reply: AdvisorReply): FollowUp[] {
   add("Cách phối đồ", `Mình nên phối đồ thế nào với ${first.name}?`);
   return options;
 }
+// A reload starts a new document. Returning from /advisor only remounts the chat.
+let reloadPending =
+  (performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined)
+    ?.type === "reload";
+
 export default function MiraAIChat() {
   const productSlug = useMatch("/product/:slug")?.params.slug;
   const [open, setOpen] = useState(false),
     [input, setInput] = useState("");
   const [showGreeting, setShowGreeting] = useState(true);
+  const [wave, setWave] = useState(0);
+  const { key } = useLocation();
+  useEffect(() => {
+    const loginPending = sessionStorage.getItem("mira_welcome_pending");
+    if (!reloadPending && !loginPending) return;
+    const welcome = reloadPending || Boolean(token());
+    reloadPending = false;
+    sessionStorage.removeItem("mira_welcome_pending");
+    if (welcome && !open) {
+      setShowGreeting(true);
+      setWave((previous) => previous + 1);
+    }
+  }, [key, open]);
+  useEffect(() => {
+    if (!wave) return;
+    const timer = window.setTimeout(() => setWave(0), 2600);
+    return () => window.clearTimeout(timer);
+  }, [wave]);
   const {
     messages,
     busy,
@@ -303,7 +327,7 @@ export default function MiraAIChat() {
         {open ? (
           <ChevronDown size={23} />
         ) : (
-          <img src="/mira-hamster.png" width="68" height="68" alt="" />
+          <MiraHamster key={wave} waving={wave > 0} />
         )}
       </button>
     </div>
