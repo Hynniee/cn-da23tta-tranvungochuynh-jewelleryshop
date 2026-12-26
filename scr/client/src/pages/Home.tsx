@@ -222,21 +222,12 @@ export default function Home() {
               Đã xem {best.length} / {products.length} sản phẩm
             </span>
             {featuredCount < products.length && (
-              <>
-                {" "}
-                <button
-                  type="button"
-                  onClick={() => setFeaturedCount((n) => n + 8)}
-                >
-                  Xem thêm {Math.min(8, products.length - featuredCount)} mẫu
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setFeaturedCount(products.length)}
-                >
-                  Hiện toàn bộ
-                </button>
-              </>
+              <button
+                type="button"
+                onClick={() => setFeaturedCount((n) => n + 8)}
+              >
+                Xem thêm {Math.min(8, products.length - featuredCount)} mẫu
+              </button>
             )}
             {featuredCount > 8 && (
               <button
