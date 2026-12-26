@@ -15,7 +15,7 @@ Không bắt buộc đăng nhập. Khách được chọn khung giờ trong 90 n
 Tạo `scr/server/.env` từ `.env.example` nếu chưa có, giữ lại cấu hình database và các dịch vụ khác. Điền:
 
 ```dotenv
-SMTP_HOST=smtp.gmail.com
+SMTP_HOST=smtp.example.com
 SMTP_PORT=465
 SMTP_SECURE=true
 SMTP_USER=your-salon@gmail.com
