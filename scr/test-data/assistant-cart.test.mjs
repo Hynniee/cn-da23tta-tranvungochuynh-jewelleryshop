@@ -71,6 +71,47 @@ try {
   assert.match(reply.answer, /Nhẫn B/);
   assert.match(reply.answer, /1\.000\.000/);
   assert.equal(reply.cartContext, true);
+  const guardy = "Dây tay đính đá CZ vàng 18K Guardy";
+  await Product.updateOne(
+    { _id: chain },
+    {
+      $set: {
+        name: guardy,
+        category: "Lắc tay",
+        material: "Vàng 18K",
+        stone: "CZ",
+        stock: 7,
+        sizes: ["16 cm", "17 cm"],
+        sizeStocks: [
+          { size: "16 cm", stock: 7 },
+          { size: "17 cm", stock: 0 },
+        ],
+      },
+    },
+  );
+  await ask("Xem giỏ hàng", [a, chain]);
+  await Product.updateOne({ _id: a }, { $set: { stock: 3 } });
+  const inventory = await ask("Mỗi loại còn bao nhiêu sản phẩm");
+  assert.match(inventory.answer, /Nhẫn A: còn 3 sản phẩm/);
+  assert.match(inventory.answer, /Guardy: còn 7 sản phẩm/);
+  assert.doesNotMatch(inventory.answer, /ngân sách|tiết kiệm|₫/);
+  const style = await ask("Mình nên phối đồ thế nào với " + guardy + "?");
+  assert.match(style.answer, /Guardy/);
+  assert.match(style.answer, /cổ tay/);
+  assert.doesNotMatch(style.answer, /ni tay|dây chuyền|quà tặng|ngân sách/);
+  const sizes = await ask("Còn size nào?");
+  assert.match(sizes.answer, /16 cm/);
+  assert.doesNotMatch(sizes.answer, /17 cm/);
+  assert.match(
+    (await ask("Size 16 còn bao nhiêu chiếc?")).answer,
+    /7 sản phẩm/,
+  );
+  assert.match((await ask("Size 17 còn không?")).answer, /hết cỡ 17/);
+  assert.match(
+    (await ask("Mỗi mẫu còn bao nhiêu?", [a, chain])).answer,
+    /Nhẫn A: còn 3 sản phẩm/,
+  );
+  console.log("PASS per-product stock, styling, sizes and cart inventory");
   assert.deepEqual(
     (await ask("Xem giỏ hàng", [chain])).products.map((p) => p._id),
     [chain],

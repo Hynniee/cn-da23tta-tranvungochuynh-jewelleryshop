@@ -9,7 +9,11 @@ import {
   understatedGift,
 } from "../advisor-followup.js";
 import { advisorPrice } from "../advisor-criteria.js";
-import { productAdvice } from "../product-advice.js";
+import {
+  productAdvice,
+  inventoryAdvice,
+  stylingAdvice,
+} from "../product-advice.js";
 import { fold } from "../catalog-search.js";
 import { budgetOf } from "./budget.js";
 import { match } from "./ranking.js";
@@ -52,6 +56,28 @@ export function resolve(
   if (active) return [items.find((i) => i.id === active) ?? { id: active }];
   return items.length === 1 ? items : [];
 }
+export function productQuestion(q: string) {
+  const styling =
+    /\b(phoi do|phoi trang phuc|mac gi voi|phoi voi ao|mix do)\b/.test(q);
+  const sizes = /\b(size|kich co|ni tay|con co nao|co so)\b/.test(q);
+  const quantity =
+    !/\b(gia|giam gia|khuyen mai)\b/.test(q) &&
+    /\b(so luong|ton kho|con (?:lai )?(?:bao nhieu|may|bn)(?: (?:cai|chiec|mon|sp|san pham|doi|bo))?|(?:bao nhieu|may|bn) (?:cai|chiec|mon|sp|san pham|doi|bo))\b/.test(
+      q,
+    ) &&
+    !/\b(bao nhieu|bn) (tien|dong|trieu|tr|k|mau|loai|size|cm|chi|gram)\b/.test(
+      q,
+    );
+  const all =
+    /\b(moi|tung|cac|ca hai|ca 2|tat ca) (loai|mau|mon|chiec|san pham|sp|cai)\b/.test(
+      q,
+    );
+  const size = q.match(/\b(?:size|co|ni) (?:so )?(\d{1,2})\b/)?.[1];
+  const availability =
+    quantity || /\b(con hang|het hang|con duoc bao nhieu)\b/.test(q);
+  return { styling, sizes, quantity, all, size, availability };
+}
+
 export async function referenceTool(
   session: any,
   message: string,
@@ -59,6 +85,7 @@ export async function referenceTool(
   refs: number[],
   open: any,
   size?: string,
+  direct?: ReturnType<typeof productQuestion>,
 ) {
   const q = fold(message),
     compare = tasks.includes("COMPARE_PRODUCTS"),
@@ -80,8 +107,18 @@ export async function referenceTool(
     numbered ||
     !!mentionedResults(q, items).length ||
     /mau \d+|re hon|re nhat|mau (do|trang|hong|den|xanh)/.test(q);
-  const requested =
-    link && !explicit
+  const listInventory =
+    direct &&
+    !direct.styling &&
+    !explicit &&
+    (direct.all ||
+      (!open &&
+        !session.lastProductId &&
+        items.length > 1 &&
+        !/\b(mau|cai|mon|san pham) (nay|do)\b/.test(q)));
+  const requested = listInventory
+    ? items
+    : link && !explicit
       ? (requestedLinks(
           q,
           session.turns.at(-1)?.text ?? "",
@@ -97,7 +134,7 @@ export async function referenceTool(
   if (
     !open &&
     (!requested.length ||
-      (!link && !compare && requested.length !== 1) ||
+      (!direct && !link && !compare && requested.length !== 1) ||
       (compare && requested.length < 2))
   )
     return { answer: ambiguous, products: [] };
@@ -117,6 +154,14 @@ export async function referenceTool(
   }
   const p = products[0],
     blocks: string[] = [];
+  if (direct) {
+    for (const item of products) {
+      if (direct.availability || direct.sizes)
+        blocks.push(inventoryAdvice(item, direct.sizes, size, direct.quantity));
+      if (direct.styling) blocks.push(stylingAdvice(item));
+    }
+    return { answer: blocks.join("\n\n"), products };
+  }
   if (compare)
     blocks.push(
       (!q.includes("so sanh") &&

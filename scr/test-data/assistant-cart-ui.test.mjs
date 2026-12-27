@@ -21,6 +21,21 @@ try {
     stock: 5,
     images: ["/placeholder.svg"],
   });
+  const bracelet = await Product.create({
+    name: "Dây tay đính đá CZ vàng 18K Guardy",
+    slug: "guardy",
+    category: "Lắc tay",
+    material: "Vàng 18K",
+    stone: "CZ",
+    price: 13875000,
+    stock: 8,
+    sizes: ["16 cm", "17 cm"],
+    sizeStocks: [
+      { size: "16 cm", stock: 8 },
+      { size: "17 cm", stock: 0 },
+    ],
+    images: ["/placeholder.svg"],
+  });
   const web = express();
   web.use(
     express.static(fileURLToPath(new URL("../client/dist/", import.meta.url))),
@@ -29,7 +44,11 @@ try {
   server = web.listen(0, "127.0.0.1");
   await once(server, "listening");
   browser = await chromium.launch({ channel: "chrome", headless: true });
-  const page = await browser.newPage();
+  const page = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+  });
   await page.goto("http://127.0.0.1:" + server.address().port);
   await page.getByRole("button", { name: "Hỏi MIRA", exact: true }).click();
   const panel = page.locator(".mira-ai-panel");
@@ -63,6 +82,25 @@ try {
     ],
     "Nhẫn vàng MIRA",
   );
+  const items = [bracelet, ring].map((p) => ({
+    _id: String(p._id),
+    name: p.name,
+    quantity: 1,
+    price: p.price,
+  }));
+  await ask("Xem giỏ hàng", items, "Guardy");
+  await panel.locator("form input").fill("Mỗi loại còn bao nhiêu sản phẩm");
+  await panel.getByRole("button", { name: "Gửi", exact: true }).click();
+  const messages = panel.locator(".mira-ai-messages");
+  await expect(messages).toContainText("Guardy: còn 8 sản phẩm");
+  await expect(messages).toContainText("Nhẫn vàng MIRA: còn 5 sản phẩm");
+  await ask("Xem giỏ hàng", [items[0]], "Guardy");
+  await panel.getByText("Còn size nào?", { exact: true }).last().click();
+  await expect(messages).toContainText("Các cỡ còn hàng gồm 16 cm");
+  await panel.getByText("Cách phối đồ", { exact: true }).last().click();
+  await expect(messages).toContainText("xắn tay");
+  await expect(messages).not.toContainText("chưa biết ni tay");
+  console.log("PASS mobile stock follow-up and styling suggestion");
   await ask("trong giỏ hàng á", [], "đang trống");
   const cached = [
     {

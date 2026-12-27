@@ -1,9 +1,15 @@
 import { collect, reduceState, update } from "./criteria.js";
+import {
+  englishDetail,
+  englishDetailAnswer,
+  englishShopping,
+  englishRecommendation,
+} from "./english.js";
 import { conflict } from "./budget.js";
 import { cartReply } from "./cart.js";
 import { reconcile, legacyUpdates, type Task } from "./plan.js";
 import { safeText, topics, advice, compose } from "./response.js";
-import { referenceTool } from "./references.js";
+import { referenceTool, productQuestion } from "./references.js";
 import { adaptive, ask } from "./consultation.js";
 import { converse } from "../conversation.service.js";
 import { fold } from "../catalog-search.js";
@@ -43,10 +49,16 @@ export async function runAssistant(
   userId: string,
   started: number,
 ) {
-  const message = body.message.trim() as string,
+  const original = body.message.trim() as string;
+  const canTranslate =
+    !body.rerank && !body.selectedSuggestion && !body.cartProductIds;
+  const detailInEnglish = canTranslate ? englishDetail(original) : undefined;
+  const english =
+    canTranslate && !detailInEnglish ? englishShopping(original) : undefined;
+  const message = detailInEnglish?.message ?? english?.message ?? original,
     q = fold(message),
     chat = body.channel === "chat",
-    old = session.intent ?? {},
+    old = english?.fresh ? {} : (session.intent ?? {}),
     items = session.lastResults;
   const rerank =
     !chat &&
@@ -93,7 +105,7 @@ export async function runAssistant(
       ? "Chào bạn, mình là MIRA 👋 Bạn cần mình tư vấn gì?"
       : casualReply(message);
   if (reaction && !rerank) return reply(reaction);
-  const pending = session.lastTopic === "consult" && chat,
+  const pending = !english?.fresh && session.lastTopic === "consult" && chat,
     any = wantsAnyProduct(message),
     short = items.length ? shortShoppingReply(message) : undefined;
   let more = any || asksForMore(message) || short === "more",
@@ -105,11 +117,29 @@ export async function runAssistant(
     session.lastTopic,
     session.lastProductId,
   );
+  const detailQuery = productQuestion(q);
+  const stockQuestion =
+    detailQuery.availability ||
+    (detailQuery.sizes && /\b(con|het|nao|ton kho|co size|co ni)\b/.test(q));
+  const direct =
+    !rerank &&
+    (stockQuestion || detailQuery.styling) &&
+    !/\b(tim|loc|goi y them|so sanh|gia va|va gia|bao nhieu tien|huong dan do|cach do|duoi|toi da|ngan sach)\b/.test(
+      q,
+    );
   const open =
+    !(
+      direct &&
+      items.length &&
+      (detailQuery.all ||
+        (!body.selectedSuggestion && mentionedResults(q, items).length))
+    ) &&
+    !english &&
     typeof body.productSlug === "string" &&
     body.productSlug.length <= 250 &&
     body.productSlug &&
     (body.selectedSuggestion ||
+      direct ||
       refersToOpenProduct(message) ||
       /tu van them|vua mo|dang xem/.test(q));
   let product;
@@ -128,14 +158,64 @@ export async function runAssistant(
     else if (open)
       return reply("Mẫu bạn đang xem không còn hiển thị.", ["PRODUCT_DETAIL"]);
   }
+  if (
+    direct &&
+    (open ||
+      (session.mode !== "diamond" && (items.length || session.lastProductId)))
+  ) {
+    const tasks: Task[] = [];
+    if (detailQuery.sizes) tasks.push("CHECK_SIZE");
+    if (detailQuery.availability) tasks.push("CHECK_AVAILABILITY");
+    if (detailQuery.styling) tasks.push("PRODUCT_DETAIL");
+    const detail = await referenceTool(
+      session,
+      message,
+      tasks,
+      [],
+      open ? product : undefined,
+      detailQuery.size,
+      detailQuery,
+    );
+    if (detail.products.length === 1) {
+      session.lastProductId = String(detail.products[0]._id);
+      session.lastTopic = "product";
+    }
+    if (detailInEnglish)
+      detail.answer = englishDetailAnswer(detail.products, detailInEnglish);
+    return { ...detail, diamonds: [], tasks, reference: true };
+  }
+  if (direct && stockQuestion && session.mode !== "diamond")
+    return reply(
+      detailInEnglish
+        ? "Which item would you like me to check?"
+        : "Bạn muốn kiểm tra tồn kho mẫu nào? Gửi mình tên hoặc đường dẫn sản phẩm nhé.",
+      ["CLARIFY"],
+    );
   const usd = await dollarAmount(message);
-  if (usd && (usd.conversion || !usd.budgetMax)) return reply(usd.note);
+  if (usd && (usd.conversion || !usd.budgetMax)) {
+    if (!english) return reply(usd.note);
+    const { changes } = collect(message, old);
+    session.intent = reduceState(
+      old,
+      changes.filter((u) => !u.field.startsWith("budget")),
+      q,
+    );
+    session.mode = "advisor";
+    return reply(
+      "I couldn’t verify the USD to VND exchange rate. Could you give me your budget in VND?",
+      ["CLARIFY"],
+    );
+  }
   const quickCompare =
     /^(?:so sanh|(?:cai|mau) nao (?:ok|hop|re|dep|tot) hon)(?: di| vay)?$/.test(
       q,
     );
   const ai =
-    rerank || quickCompare || usd?.amountOnly || /^xem (them|tiep)$/.test(q)
+    english ||
+    rerank ||
+    quickCompare ||
+    usd?.amountOnly ||
+    /^xem (them|tiep)$/.test(q)
       ? undefined
       : await converse(
           message,
@@ -350,10 +430,13 @@ export async function runAssistant(
   if (local.recipient && !changes.some((x) => x.field === "recipient"))
     changes.push(update("recipient", local.recipient));
   if (usd?.budgetMax) {
-    changes.push({
-      ...update("budgetMax", usd.budgetMax),
-      operator: q.includes("duoi") ? "LT" : "LTE",
-    });
+    if (english?.around && !usd.budgetMin)
+      changes.push(update("budgetTarget", usd.budgetMax, "PREFERRED"));
+    else
+      changes.push({
+        ...update("budgetMax", usd.budgetMax),
+        operator: q.includes("duoi") ? "LT" : "LTE",
+      });
     if (usd.budgetMin) changes.push(update("budgetMin", usd.budgetMin));
   }
   if (more && product && !items.length && !old.category && !any)
@@ -417,6 +500,17 @@ export async function runAssistant(
       "Mình hiểu chưa thống nhất các điều kiện. Bạn nhắc lại tiêu chí cần đổi nhé?",
       ["CLARIFY"],
     );
+  if (english && merged.some((u) => u.field.startsWith("budget"))) {
+    for (const field of [
+      "budgetTarget",
+      "budgetMax",
+      "budgetMin",
+      "optimization",
+    ] as const) {
+      if (base[field] != null && !merged.some((u) => u.field === field))
+        merged.push(update(field, null, "UNKNOWN", "CLEAR"));
+    }
+  }
   const c = reduceState(base, merged, q);
   if (conflict(c))
     return reply(
@@ -551,6 +645,7 @@ export async function runAssistant(
       rerank ||
       compareSearch ||
       chooseTwo ||
+      english ||
       usd ||
       q.includes("chat lieu khac") ||
       changes.some((u) => u.field === "material" && u.strength === "ANY") ||
@@ -676,19 +771,27 @@ export async function runAssistant(
       );
   }
   const followUp = prompt?.followUp;
-  const answer = plan
-    ? await compose(blocks, followUp, prompt?.questionField, started, {
-        message,
-        tasks,
-        criteria: c.slots,
-        products: products.map((p) => ({
-          name: p.name,
-          priceVND: p.priceVND,
-          priceUnit: p.priceUnit,
-          reasons: p.reasons,
-        })),
-      })
-    : [...blocks, followUp].filter(Boolean).join("\n\n");
+  const answer = english
+    ? englishRecommendation(
+        products,
+        english.friend || c.recipient === "Bạn bè",
+        c.budgetTarget,
+        c.budgetMax,
+        c.exclusiveMax,
+      )
+    : plan
+      ? await compose(blocks, followUp, prompt?.questionField, started, {
+          message,
+          tasks,
+          criteria: c.slots,
+          products: products.map((p) => ({
+            name: p.name,
+            priceVND: p.priceVND,
+            priceUnit: p.priceUnit,
+            reasons: p.reasons,
+          })),
+        })
+      : [...blocks, followUp].filter(Boolean).join("\n\n");
   if (pick || chooseTwo) for (const id of session.seenIds) seen.add(id);
   return {
     ...common,

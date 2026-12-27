@@ -1,3 +1,5 @@
+import { productQuestion } from "./references.js";
+import { inventoryAdvice, stylingAdvice } from "../product-advice.js";
 import Product from "../../models/Product.js";
 import { compareResults, resultSummary } from "../advisor-followup.js";
 import { fold } from "../catalog-search.js";
@@ -71,6 +73,31 @@ export async function cartReply(
       "Mình chưa thấy mẫu đúng mô tả trong giỏ. Bạn có thể nhắn “xem giỏ hàng” để xem các mẫu còn lại.",
     );
   const products = selected.slice(0, 10);
+  const question = productQuestion(q);
+  if (question.availability || question.sizes || question.styling) {
+    const answer = products
+      .map((p) =>
+        question.styling
+          ? stylingAdvice(p)
+          : inventoryAdvice(
+              p,
+              question.sizes,
+              question.size,
+              question.quantity,
+            ),
+      )
+      .join("\n\n");
+    return {
+      ...result(answer, products),
+      tasks: [
+        question.styling
+          ? "PRODUCT_DETAIL"
+          : question.sizes
+            ? "CHECK_SIZE"
+            : "CHECK_AVAILABILITY",
+      ],
+    };
+  }
   const intro =
     selected.length > products.length
       ? `Mình đang xem 10 trong số ${selected.length} mẫu phù hợp trong giỏ. `
