@@ -228,12 +228,12 @@ try {
     "guest multi-turn conversation merges criteria and excludes out-of-stock products",
   );
   check(
-    initial.products.every(
-      (product) =>
-        product.scoreParts.find((part) => part.criterion === "price").value ===
-        1,
-    ),
-    "a budget ceiling does not invent a target price for in-budget recommendations",
+    initial.intent.budgetTarget == null &&
+      initial.products.every((product) => {
+        const fit = product.scoreParts.find((part) => part.criterion === "price").value;
+        return Math.abs(fit - (1 - product.priceVND / 2_000_000)) < 1e-9;
+      }),
+    "a one-million ceiling rewards savings without inventing a target price",
   );
   const changed = await api("/assistant", {
     method: "POST",

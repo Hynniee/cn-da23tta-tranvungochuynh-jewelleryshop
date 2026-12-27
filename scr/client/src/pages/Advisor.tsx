@@ -36,16 +36,13 @@ export default function Advisor() {
   const leader = ranked[0];
   const autoWeights: Record<string, number> = data?.automaticWeights
     ? Object.fromEntries(
-        Object.entries(data.automaticWeights).map(([k, v]) => [
-          k,
-          Math.round(v * 100),
-        ]),
+        Object.entries(data.automaticWeights).map(([k, v]) => [k, v * 100]),
       )
     : leader && !savedWeights
       ? Object.fromEntries(
           leader.scoreParts.map((part: any) => [
             part.criterion,
-            Math.round(part.weight * 100),
+            part.weight * 100,
           ]),
         )
       : defaultWeights;
@@ -242,6 +239,24 @@ export default function Advisor() {
                 ? "Mẫu thay thế trong ngân sách"
                 : `${data.products.length} lựa chọn theo điểm DSS`}
           </h2>
+          {leader && changed && (
+            <p role="status">
+              Mức ưu tiên đã thay đổi. Nhấn “Xếp hạng lại” để cập nhật điểm và
+              thứ tự.
+            </p>
+          )}
+          {leader &&
+            data.intent.budgetMax > 0 &&
+            !data.intent.budgetMin &&
+            !data.intent.budgetTarget &&
+            !data.intent.optimization && (
+              <p>
+                Với ngân sách tối đa{" "}
+                {Number(data.intent.budgetMax).toLocaleString("vi-VN")} ₫, mẫu
+                càng tiết kiệm càng được nhiều điểm ngân sách. Trọng số 0% sẽ
+                loại điểm này khỏi tổng.
+              </p>
+            )}
           {leader && !data.alternativeProducts && (
             <div className="studio-verdict">
               <div>

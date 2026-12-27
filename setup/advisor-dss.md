@@ -5,7 +5,7 @@
 - **Admin → Khách hàng**: tìm theo tên/email/số điện thoại; phân trang 20 khách/trang; xem tối đa 100 đơn gần nhất; sửa tên và số điện thoại. Chỉ admin/manager được truy cập. Không sửa vai trò, mật khẩu hay tài khoản nhân viên qua API này; thay đổi được ghi AuditLog.
 - **Hỏi MIRA / `/advisor`**: hội thoại nhiều lượt, cùng phiên trong một tab. Ví dụ: “Tôi muốn mua nhẫn” → trả lời ngân sách còn thiếu → “Nhẫn bạc dưới 1 triệu” → “Giảm xuống 700 nghìn”. Danh mục, chất liệu và các tiêu chí không đổi được giữ lại. Có nút Hội thoại mới.
 - Nếu thiếu danh mục hoặc ngân sách tối đa, Advisor hỏi bổ sung trước khi xếp hạng. Chất liệu, phong cách, dịp sử dụng là tiêu chí tùy chọn; trang tư vấn nhắc bổ sung khi chưa biết. Với kim cương, cần ngân sách và carat mục tiêu.
-- Chọn **Tự điều chỉnh trọng số trang sức** để dùng thanh mức ưu tiên. Bỏ chọn và gửi nhu cầu để trở lại trọng số theo ngữ cảnh. Lời nhắn “ưu tiên ngân sách/phong cách/chất liệu/dịp/đánh giá” cũng điều chỉnh ưu tiên.
+- Kéo một thanh để đặt tỷ lệ ưu tiên. Các thanh còn lại tự chia phần trăm còn lại theo tỷ lệ cũ, tổng luôn là 100%. Nếu một tiêu chí đang chiếm 100%, khi giảm nó hệ thống chia đều phần còn lại cho các tiêu chí khác. Nhấn **Xếp hạng lại** để cập nhật kết quả. Chọn **Dùng mức tự động** để quay về trọng số theo nhu cầu.
 - Chọn 2–4 kết quả để so sánh giá, thông số, điểm chuẩn hóa và đóng góp từng tiêu chí. Liên kết mở đúng trang sản phẩm. Kim cương có trang `/diamond/:id` với thông số thật và liên kết đặt lịch tư vấn.
 - **`/diamond-dss`**: chỉnh trọng số carat/cut/color/clarity, ngân sách, carat mục tiêu và Top-K (3/5/10); so sánh các kim cương trong kết quả.
 
@@ -14,7 +14,7 @@
 Service gợi ý tạo ứng viên từ sản phẩm còn hàng, áp dụng ràng buộc cứng về khoảng ngân sách, danh mục, chất liệu và loại đá. Các tiêu chí mềm được chuẩn hóa về [0,1]:
 
 - Danh mục/chất liệu/phong cách: khớp tiêu chí hiện tại, hoặc điểm sở thích chia cho mức quan tâm lớn nhất của thuộc tính đó. Người chưa có lịch sử dùng mức trung tính 0,5.
-- Ngân sách: nếu chỉ có một ngưỡng, mọi sản phẩm vượt qua bộ lọc ngân sách nhận cùng điểm tiêu chí này. Nếu có cả mức tối thiểu dương và mức tối đa, tính độ gần giá hiện tại với trung điểm. Khi không có ngân sách, dùng giá tham chiếu của hồ sơ hoặc điểm trung tính 0,5.
+- Với trần ngân sách dương B và giá P trong giới hạn, điểm ngân sách là `0,5 + 0,5 × (B − P) / B`. Mẫu vừa chạm trần được 50/100, mỗi 10% ngân sách tiết kiệm cộng 5 điểm tiêu chí. Nhân điểm này với trọng số ngân sách để tính phần đóng góp vào tổng. Trọng số 0% vẫn giữ bộ lọc giá. Nếu có giá mục tiêu hoặc cả hai cận với mức tối thiểu dương, hệ thống ưu tiên giá gần mục tiêu hoặc trung điểm. Khi khách yêu cầu rẻ nhất, điểm bằng giá thấp nhất chia cho giá mẫu đang xét.
 - Dịp sử dụng: 1 khi sản phẩm được gắn đúng dịp, 0 khi không khớp; 0,5 khi chưa chỉ định dịp.
 - Đánh giá: rating / 5, hoặc 0,5 nếu chưa có điểm đánh giá.
 

@@ -279,11 +279,15 @@ function rankRecommendations(
       const priceFit =
         criteria.optimization === "cheapest"
           ? minimum / Math.max(price, 1)
-          : target == null
-            ? hasBudget
-              ? 1
-              : 0.5
-            : clamp(1 - Math.abs(price - target) / Math.max(target, 1));
+          : target != null
+            ? clamp(1 - Math.abs(price - target) / Math.max(target, 1))
+            : // A ceiling is a limit, not a spending target. Half the points
+              // reward staying within it, the rest reward the unused share.
+              criteria.budgetMax > 0
+              ? 0.5 + 0.5 * clamp(1 - price / criteria.budgetMax)
+              : hasBudget
+                ? 1
+                : 0.5;
       const categoryMatch = criteria.category
         ? 1
         : norm(pref?.categories, p.category);
