@@ -465,8 +465,10 @@ body,
   border-top: 1px solid var(--rule);
   padding: 0 0 8px;
   margin: 0;
-  max-height: 330px;
-  overflow: auto;
+}
+.filters .filter-options {
+  max-height: min(270px, 45dvh);
+  overflow-y: auto;
 }
 .filters .availability input,
 .filters input[type="range"] {

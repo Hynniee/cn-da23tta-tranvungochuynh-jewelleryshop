@@ -204,16 +204,18 @@ function Filter({
         {title}
         {selected.length ? " (" + selected.length + ")" : ""}
       </summary>
-      {values.map(({ value, label }) => (
-        <label key={value}>
-          <input
-            type="checkbox"
-            checked={selected.includes(value)}
-            onChange={() => onToggle(value)}
-          />
-          <span>{label}</span>
-        </label>
-      ))}
+      <div className="filter-options">
+        {values.map(({ value, label }) => (
+          <label key={value}>
+            <input
+              type="checkbox"
+              checked={selected.includes(value)}
+              onChange={() => onToggle(value)}
+            />
+            <span>{label}</span>
+          </label>
+        ))}
+      </div>
     </details>
   );
 }
