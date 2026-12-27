@@ -7,6 +7,7 @@ const schema = new mongoose.Schema(
     intent: { type: mongoose.Schema.Types.Mixed, default: {} },
     lastProductId: String,
     askedGender: Boolean,
+    askedBraceletType: Boolean,
     lastTopic: { type: String, enum: ["catalog", "product", "chat", "consult"] },
     seenIds: { type: [String], default: [] },
     lastResults: { type: [mongoose.Schema.Types.Mixed], default: [] },

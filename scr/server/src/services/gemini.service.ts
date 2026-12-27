@@ -72,11 +72,11 @@ const fallback = (message: string): Intent => {
       ? "Nhẫn cưới"
       : normalized.includes("mat day chuyen")
         ? "Mặt dây chuyền"
-        : m.includes("lắc tay") || /\blac(?: bac| vang|$)/.test(normalized)
+        : /\blac (?:bac |vang )?tay\b/.test(normalized)
           ? "Lắc tay"
           : m.includes("bộ trang sức")
             ? "Bộ trang sức"
-            : m.includes("lắc chân")
+            : /\blac (?:bac |vang )?chan\b/.test(normalized)
               ? "Lắc chân"
               : m.includes("charm")
                 ? "Charm"

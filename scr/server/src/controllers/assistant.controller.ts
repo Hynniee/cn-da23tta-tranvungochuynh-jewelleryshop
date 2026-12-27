@@ -109,6 +109,12 @@ export const chat: RequestHandler = async (req: AuthRequest, res, next) => {
       ? "Chào bạn, mình là MIRA 👋 Bạn cần mình tư vấn gì?"
       : casualReply(message);
     const local = extractLocalIntent(message);
+    const pending = conversational && session.lastTopic === "consult";
+    const choosingBracelet = pending && session.askedBraceletType;
+    if (choosingBracelet && !local.category) {
+      const choice = question.match(/^(?:(?:minh|tui|chon|lay|deo|o|co) )*(tay|chan)\b/);
+      if (choice) local.category = choice[1] === "tay" ? "Lắc tay" : "Lắc chân";
+    }
     const explicitProduct =
       Boolean(slug) &&
       (req.body.selectedSuggestion === true || refersToOpenProduct(message));
@@ -248,7 +254,11 @@ export const chat: RequestHandler = async (req: AuthRequest, res, next) => {
       !comparing &&
       /\b(tim|cho xem|muon mua|xem mau)\b/.test(question) &&
       !/\b(viet|dich|giai thich|huong dan|cach|tai sao)\b/.test(question);
-    const pending = conversational && session.lastTopic === "consult";
+    const askBraceletType =
+      conversational && !explicitProduct && !comparing && !more && !links &&
+      !local.category &&
+      /(?:^|\b(?:mua|tim|xem|chon|lay|tu van|goi y|co|can|muon|doi sang|mot|chiec|cai) )lac\b/.test(question) &&
+      !/\b(?:lien lac|lac duong|lac rang|lac lu|lac dau|dau lac|dich|viet|giai thich|lam tho)\b/.test(question);
     const silverChain =
       session.intent?.category === "Dây chuyền" &&
       session.intent?.material === "Bạc";
@@ -305,6 +315,7 @@ export const chat: RequestHandler = async (req: AuthRequest, res, next) => {
     // Keep local catalog actions available when the model is offline.
     const modelReply =
       conversational &&
+      !askBraceletType &&
       !reaction &&
       !links &&
       !(guided && local.category) &&
@@ -335,7 +346,7 @@ export const chat: RequestHandler = async (req: AuthRequest, res, next) => {
     if (action && !focused) more = action === "more";
     let reply = modelReply;
     if (links) reply = { kind: "chat", answer: "" };
-    else if (opening || details || (guided && local.category))
+    else if (askBraceletType || opening || details || (guided && local.category))
       reply = { kind: "search", intent: local };
     else if (giftAdvice) reply = { kind: "chat", answer: giftAdvice };
     else if (chooseTwo)
@@ -505,6 +516,7 @@ export const chat: RequestHandler = async (req: AuthRequest, res, next) => {
     const explicitDiamondSwitch =
       /kim cương rời|chuyển.*(?:kim cương|4cs)/i.test(message);
     const isDiamond =
+      !askBraceletType &&
       !anyProduct &&
       !extracted.category &&
       !/không.*kim cương/i.test(message) &&
@@ -532,9 +544,10 @@ export const chat: RequestHandler = async (req: AuthRequest, res, next) => {
         ? {}
         : previous;
     const intent: any = mergeIntent(
-      opening ? {} : pending && details ? previous : base,
+      opening || (askBraceletType && !pending) ? {} : pending && (details || askBraceletType) ? previous : base,
       extracted,
     );
+    if (askBraceletType) delete intent.category;
     if (conversational) {
       Object.assign(
         intent,
@@ -668,6 +681,7 @@ export const chat: RequestHandler = async (req: AuthRequest, res, next) => {
       !(pending && session.askedGender) &&
       (intent.category === "Nhẫn" || !!(intent.budgetMax || intent.budgetMin));
     const askNext =
+      askBraceletType ||
       askGender ||
       opening ||
       (pending &&
@@ -679,13 +693,15 @@ export const chat: RequestHandler = async (req: AuthRequest, res, next) => {
         !unspecified &&
         !pick &&
         !more);
-    if (askGender) {
+    if (askBraceletType) {
+      answer = "Bạn muốn xem lắc tay hay lắc chân?";
+    } else if (askGender) {
       answer =
         "Bạn muốn xem " +
         intent.category.toLowerCase() +
         " nam, nữ hay cả hai?";
     } else if (askNext) {
-      answer = nextQuestion(intent, pending, includePendant, turn.gift);
+      answer = nextQuestion(intent, pending && !choosingBracelet, includePendant, turn.gift);
     } else if (missingCriteria.length) {
       const questions: Record<string, string> = {
         category:
@@ -919,6 +935,7 @@ export const chat: RequestHandler = async (req: AuthRequest, res, next) => {
         ...resultSummary(item),
         id: String(item._id),
       }));
+    session.askedBraceletType = askBraceletType;
     session.askedGender =
       askNext && (askGender || (pending && session.askedGender === true));
     session.lastTopic = askNext ? "consult" : "catalog";
