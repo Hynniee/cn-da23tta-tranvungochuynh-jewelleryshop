@@ -10,6 +10,7 @@ import {
 } from "../controllers/useAdvisorConversation";
 
 const chatPrice = (p: any) =>
+  p.priceVND ??
   Number(p.salePrice ?? p.price) * (p.category === "Nhẫn cưới" ? 2 : 1);
 
 type FollowUp = { label: string; question: string; slug?: string };
@@ -188,7 +189,10 @@ export default function MiraAIChat() {
                             <b>{p.name}</b>
                             <span>
                               {chatPrice(p).toLocaleString("vi-VN")}₫
-                              {p.category === "Nhẫn cưới" ? " / cặp" : ""}
+                              {p.category === "Nhẫn cưới" &&
+                              p.priceUnit !== "chiếc"
+                                ? " / cặp"
+                                : ""}
                             </span>
                             {p.category !== "Nhẫn cưới" &&
                               ["Nam", "Nữ"].includes(p.gender) && (

@@ -40,6 +40,24 @@ export function resolveWeights(criteria: any = {}): Weights {
       weights[key] = value;
     }
   }
+  if (criteria.slots && !criteria.weights) {
+    const has = (...keys: string[]) =>
+      keys.some((k) => criteria.slots[k]?.values?.length);
+    if (!has("category")) weights.category = 0;
+    if (!has("material", "stone")) weights.material = 0;
+    if (!has("style", "color", "gender", "additionalNeeds")) weights.style = 0;
+    if (!has("occasion")) weights.occasion = 0;
+    if (
+      criteria.slots.budgetMax?.strength === "ANY" ||
+      !(
+        criteria.budgetTarget ||
+        criteria.budgetMin ||
+        criteria.budgetMax ||
+        criteria.optimization
+      )
+    )
+      weights.price = 0;
+  }
   const total = Object.values(weights).reduce((a, b) => a + b, 0);
   if (!Number.isFinite(total) || total <= 0)
     throw Object.assign(new Error("Tổng trọng số phải hữu hạn và lớn hơn 0"), {

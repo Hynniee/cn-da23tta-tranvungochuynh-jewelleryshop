@@ -43,6 +43,7 @@ export function productAdvice(product: Detail, message: string) {
   const pricing =
     "Giá hiện tại là " +
     money(price) +
+    (product.category === "Nhẫn cưới" ? "/chiếc" : "") +
     (price < product.price ? ", giảm từ " + money(product.price) : "") +
     ".";
   const sizes =
@@ -71,9 +72,11 @@ export function productAdvice(product: Detail, message: string) {
     );
   if (/\bkhac (chu|ten|ngay)\b/.test(question))
     return answer(
-      product.engravingAllowed
-        ? "Mẫu này hỗ trợ khắc theo yêu cầu."
-        : "Mẫu này không hỗ trợ khắc.",
+      product.engravingAllowed == null
+        ? "Mình chưa xác minh được khả năng khắc."
+        : product.engravingAllowed
+          ? "Mẫu này hỗ trợ khắc theo yêu cầu."
+          : "Mẫu này không hỗ trợ khắc.",
     );
   if (
     /\b(gia|khuyen mai|bao nhieu tien|bao nhieu vay|gia bao nhieu|uu dai)\b/.test(

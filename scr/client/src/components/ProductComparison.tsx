@@ -31,8 +31,10 @@ export default function ProductComparison({
     clarity: "Độ tinh khiết",
   };
   if (products.length < 2) return null;
-  const price = (p: any) => Number(p.salePrice ?? p.price);
-  const best = rows[0];
+  const price = (p: any) => Number(p.priceVND ?? p.salePrice ?? p.price);
+  const best = [...rows].sort(
+    (a, b) => (b.dssScore ?? 0) - (a.dssScore ?? 0),
+  )[0];
   const lowest = rows.reduce((a, b) => (price(b) < price(a) ? b : a), best);
   const savings = best ? price(best) - price(lowest) : 0;
   return (
@@ -56,13 +58,14 @@ export default function ProductComparison({
               disabled={
                 selected.length >= 4 && !selected.includes(String(product._id))
               }
-              onChange={(event) =>
+              onChange={(event) => {
+                const checked = event.currentTarget.checked;
                 setSelected((previous) =>
-                  event.target.checked
+                  checked
                     ? [...previous, String(product._id)]
                     : previous.filter((id) => id !== String(product._id)),
-                )
-              }
+                );
+              }}
             />
             {product.name || product.code}
           </label>
@@ -128,10 +131,8 @@ export default function ProductComparison({
                 <th scope="row">Giá hiện tại</th>
                 {rows.map((product) => (
                   <td key={product._id}>
-                    {Number(product.salePrice ?? product.price).toLocaleString(
-                      "vi-VN",
-                    )}
-                    ₫
+                    {price(product).toLocaleString("vi-VN")}₫
+                    {product.priceUnit === "cặp" ? "/cặp" : ""}
                   </td>
                 ))}
               </tr>
@@ -151,7 +152,11 @@ export default function ProductComparison({
                 <th scope="row">Điểm DSS</th>
                 {rows.map((product) => (
                   <td key={product._id}>
-                    <strong>{product.dssScore ?? product.score}/100</strong>
+                    <strong>
+                      {product.dssScore != null || product.score != null
+                        ? (product.dssScore ?? product.score) + "/100"
+                        : "Chưa chấm điểm"}
+                    </strong>
                   </td>
                 ))}
               </tr>

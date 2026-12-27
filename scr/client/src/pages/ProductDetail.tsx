@@ -224,7 +224,7 @@ export default function ProductDetail() {
         <div className="pd-config" id="purchase" tabIndex={-1}>
           <div className="pd-meta">
             <span>
-              {product.category} · {product.stone || "Không đính đá"}
+              {product.category} · {product.stone || "Chưa xác định"}
             </span>
           </div>
           <h1>{product.name}</h1>
@@ -262,7 +262,7 @@ export default function ProductDetail() {
             </div>
             <div>
               <dt>Loại đá / điểm nhấn</dt>
-              <dd>{product.stone || "Không đính đá"}</dd>
+              <dd>{product.stone || "Chưa xác định"}</dd>
             </div>
           </dl>
           {sizes.length > 0 ? (

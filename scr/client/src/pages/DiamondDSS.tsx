@@ -77,7 +77,7 @@ export default function DiamondDSS() {
     e.preventDefault();
     if (busy) return;
     setBusy(true);
-    setResult(null);
+    // Keep selected IDs while the new ranking is in flight.
     setError("");
     try {
       const rows: RankedDiamond[] = await request("/diamonds/rank", {
@@ -194,7 +194,8 @@ export default function DiamondDSS() {
               <Link
                 to={
                   rows.length
-                    ? "/shop?collection=kim-cuong&maxPrice=" + result.criteria.budgetMax
+                    ? "/shop?collection=kim-cuong&maxPrice=" +
+                      result.criteria.budgetMax
                     : "/shop?collection=kim-cuong"
                 }
               >

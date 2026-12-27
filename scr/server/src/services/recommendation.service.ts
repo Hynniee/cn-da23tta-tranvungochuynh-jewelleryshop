@@ -1,3 +1,4 @@
+import { allowed, fit, present } from "./assistant/ranking.js";
 import { advisorPrice, fitsGift } from "./advisor-criteria.js";
 import mongoose from "mongoose";
 import Product from "../models/Product.js";
@@ -12,7 +13,7 @@ import { normalizeAdvisorText } from "./advisor-message.js";
 
 function matchesMaterial(material: string, requested: string) {
   const criterion = normalizeAdvisorText(requested);
-  return material.split("/").some((part) => {
+  return (material || "").split("/").some((part) => {
     const label = normalizeAdvisorText(part);
     if (label === criterion) return true;
     if (criterion === "bac 925")
@@ -39,7 +40,7 @@ function categoryKey(category: string) {
 
 function matchesStone(stone: string, requested: string) {
   const criterion = normalizeAdvisorText(requested);
-  return stone.split(/[,/;+]/).some((part) => {
+  return (stone || "").split(/[,/;+]/).some((part) => {
     const label = normalizeAdvisorText(part);
     return (
       label === criterion ||
@@ -72,11 +73,25 @@ async function recommendationCandidates(userId: string, criteria: any) {
       status: 400,
     });
   const weights = resolveWeights(criteria);
+  const categories: string[] =
+    criteria.slots?.category?.strength === "REQUIRED"
+      ? [...criteria.slots.category.values]
+      : [];
+  if (categories.some((x) => ["Vòng tay", "Lắc tay"].includes(x)))
+    categories.push("Vòng tay", "Lắc tay");
+  if (criteria.includeWedding) categories.push("Nhẫn cưới");
+  if (criteria.includePendant) categories.push("Mặt dây chuyền");
   const [pref, products, promotions] = await Promise.all([
     mongoose.isValidObjectId(userId)
       ? UserPreference.findOne({ user: userId }).lean()
       : Promise.resolve(null),
-    Product.find({ stock: { $gt: 0 }, visible: { $ne: false } }).lean(),
+    Product.find({
+      ...(categories.length ? { category: { $in: categories } } : {}),
+      stock: { $gt: 0 },
+      visible: { $ne: false },
+    })
+      .maxTimeMS(5000)
+      .lean(),
     activeProductPromotions(),
   ]);
   return {
@@ -92,9 +107,12 @@ function withinBudget(product: any, criteria: any) {
   return (
     (criteria.budgetMax == null ||
       (criteria.exclusiveMax
-        ? priceOf(product) < criteria.budgetMax
-        : priceOf(product) <= criteria.budgetMax)) &&
-    (criteria.budgetMin == null || priceOf(product) >= criteria.budgetMin)
+        ? priceOf(product, criteria) < criteria.budgetMax
+        : priceOf(product, criteria) <= criteria.budgetMax)) &&
+    (criteria.budgetMin == null ||
+      (criteria.exclusiveMin
+        ? priceOf(product, criteria) > criteria.budgetMin
+        : priceOf(product, criteria) >= criteria.budgetMin))
   );
 }
 
@@ -111,7 +129,8 @@ function matchesCategoryAndExclusions(product: any, criteria: any) {
     (!criteria.category ||
       categoryKey(product.category) === categoryKey(criteria.category)) &&
     (!criteria.excludeMaterial ||
-      (product.material && !matchesMaterial(product.material, criteria.excludeMaterial))) &&
+      (product.material &&
+        !matchesMaterial(product.material, criteria.excludeMaterial))) &&
     (!criteria.excludeStone ||
       !matchesStone(product.stone, criteria.excludeStone))
   );
@@ -147,8 +166,15 @@ export async function recommendForAdvisor(
   const eligible = products.filter(
     (p) =>
       !seen.has(String(p._id)) &&
-      fitsGift(p, criteria) &&
-      (matchesCategoryAndExclusions(p, criteria) ||
+      (!criteria.slots || allowed(p, criteria)) &&
+      fitsGift(
+        p,
+        criteria.slots?.gender?.strength === "INFERRED"
+          ? { ...criteria, gender: undefined }
+          : criteria,
+      ) &&
+      (criteria.slots ||
+        matchesCategoryAndExclusions(p, criteria) ||
         (((criteria.includeWedding && p.category === "Nhẫn cưới") ||
           (criteria.includePendant && p.category === "Mặt dây chuyền")) &&
           matchesCategoryAndExclusions(p, {
@@ -157,11 +183,14 @@ export async function recommendForAdvisor(
           }))),
   );
   const within = eligible.filter((p) => withinBudget(p, criteria));
-  const matches = within.filter((p) => matchesRequestedDetails(p, criteria));
+  const matches = within.filter(
+    (p) => criteria.slots || matchesRequestedDetails(p, criteria),
+  );
   const preferred =
     preferredIds && matches.filter((p) => preferredIds.has(String(p._id)));
   // Offer substitutes in the requested category and budget when no exact item is available.
   const similar =
+    !criteria.slots &&
     !strict &&
     !matches.length &&
     Boolean(criteria.category) &&
@@ -184,7 +213,7 @@ export async function recommendForAdvisor(
   const closestPrice = matches.length
     ? undefined
     : eligible.reduce<number | undefined>((closest, p) => {
-        const price = priceOf(p);
+        const price = priceOf(p, criteria);
         return matchesRequestedDetails(p, criteria) &&
           price > criteria.budgetMax &&
           (closest === undefined || price < closest)
@@ -197,7 +226,7 @@ export async function recommendForAdvisor(
         ? within.filter(
             (product) => detailsMatched(product) === bestDetailCount,
           )
-        : preferred?.length
+        : preferred
           ? preferred
           : matches,
       pref,
@@ -207,11 +236,17 @@ export async function recommendForAdvisor(
       diversify,
     ),
     total: matches.length,
+    candidates: matches,
     similar,
     closestPrice,
-    closestMaterial: closestPrice == null ? undefined : eligible.find(
-      p => priceOf(p) === closestPrice && matchesRequestedDetails(p, criteria),
-    )?.material,
+    closestMaterial:
+      closestPrice == null
+        ? undefined
+        : eligible.find(
+            (p) =>
+              priceOf(p, criteria) === closestPrice &&
+              matchesRequestedDetails(p, criteria),
+          )?.material,
   };
 }
 
@@ -223,23 +258,32 @@ function rankRecommendations(
   limit: number,
   diversify = false,
 ) {
+  const minimum = products.reduce(
+    (v, p) => Math.min(v, priceOf(p, criteria)),
+    Infinity,
+  );
   const ranked = products
     .map((p) => {
-      const price = priceOf(p);
+      const price = priceOf(p, criteria);
       const hasBudget =
         criteria.budgetMax != null || criteria.budgetMin != null;
       const target =
-        criteria.budgetMin > 0 && criteria.budgetMax != null
+        criteria.budgetTarget ??
+        (criteria.budgetMin > 0 && criteria.budgetMax != null
           ? criteria.budgetMin + (criteria.budgetMax - criteria.budgetMin) / 2
           : hasBudget
             ? undefined
-            : pref?.priceMax;
+            : criteria.slots
+              ? undefined
+              : pref?.priceMax);
       const priceFit =
-        target == null
-          ? hasBudget
-            ? 1
-            : 0.5
-          : clamp(1 - Math.abs(price - target) / Math.max(target, 1));
+        criteria.optimization === "cheapest"
+          ? minimum / Math.max(price, 1)
+          : target == null
+            ? hasBudget
+              ? 1
+              : 0.5
+            : clamp(1 - Math.abs(price - target) / Math.max(target, 1));
       const categoryMatch = criteria.category
         ? 1
         : norm(pref?.categories, p.category);
@@ -258,20 +302,33 @@ function rankRecommendations(
         : [p.occasion];
       const scored = scoreCriteria(
         {
-          category: categoryMatch,
-          material: materialMatch,
+          category: criteria.slots
+            ? fit(p, criteria, ["category"], 0)
+            : categoryMatch,
+          material: criteria.slots
+            ? fit(p, criteria, ["material", "stone"], 0)
+            : materialMatch,
           price: priceFit,
-          style: styleMatch,
-          occasion: criteria.occasion
-            ? Number(
-                occasions.some(
-                  (occasion) =>
-                    typeof occasion === "string" &&
-                    normalizeAdvisorText(occasion) ===
-                      normalizeAdvisorText(criteria.occasion),
-                ),
+          style: criteria.slots
+            ? fit(
+                p,
+                criteria,
+                ["style", "color", "gender", "additionalNeeds"],
+                0,
               )
-            : 0.5,
+            : styleMatch,
+          occasion: criteria.slots
+            ? fit(p, criteria, ["occasion"], 0)
+            : criteria.occasion
+              ? Number(
+                  occasions.some(
+                    (occasion) =>
+                      typeof occasion === "string" &&
+                      normalizeAdvisorText(occasion) ===
+                        normalizeAdvisorText(criteria.occasion),
+                  ),
+                )
+              : 0.5,
           rating,
         },
         weights,
@@ -304,6 +361,7 @@ function rankRecommendations(
         (a.salePrice ?? a.price) - (b.salePrice ?? b.price) ||
         String(a._id).localeCompare(String(b._id)),
     );
+  if (criteria.slots) return present(ranked, criteria, limit);
   // Preserve the ranking within each category and fill remaining slots in rank order.
   if (diversify) {
     const first = new Map<string, (typeof ranked)[number]>();
@@ -356,4 +414,28 @@ function rankRecommendations(
       Number.isFinite(limit) ? Math.max(1, Math.min(50, Math.floor(limit))) : 8,
     )
     .map(({ rankingValue, ...product }) => product);
+}
+
+// Legacy Advisor renders this as a separate, explicitly non-matching group.
+// Relax only metal/stone positives. Never relax exclusions or budget/size.
+export async function suggestAlternatives(userId: string, criteria: any) {
+  const slots = structuredClone(criteria.slots);
+  for (const f of ["material", "stone"])
+    if (slots[f]?.strength === "REQUIRED") slots[f].strength = "PREFERRED";
+  const group = await recommendForAdvisor(
+    userId,
+    5,
+    { ...criteria, slots, material: undefined, stone: undefined },
+    new Set(),
+    true,
+  );
+  return group.products
+    .map((p) => ({
+      ...p,
+      alternative: true,
+      unmetCriteria: ["material", "stone"].filter(
+        (f) => criteria[f] && !fit(p, criteria, [f as "material" | "stone"], 0),
+      ),
+    }))
+    .filter((p) => p.unmetCriteria.length);
 }

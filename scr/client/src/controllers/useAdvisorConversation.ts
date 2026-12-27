@@ -9,9 +9,15 @@ export type AdvisorReply = {
   optionalCriteria?: string[];
   askingGender?: boolean;
   automaticWeights?: Record<string, number>;
+  tasks?: string[];
+  strategy?: string;
+  followUp?: string;
+  resultSetId?: string;
   answer: string;
   products: any[];
   alternativeProducts?: boolean;
+  alternatives?: any[];
+  matchedProducts?: any[];
   diamonds: any[];
 };
 export type AdvisorMessage = {
@@ -112,7 +118,7 @@ export function useAdvisorConversation(chat?: { productSlug?: string }) {
       publish(key, {
         conversationId: reply.conversationId,
         messages: [
-          ...messages,
+          ...(reply.conversationReset ? [greeting] : messages.slice(-39)),
           {
             from: "ai" as const,
             text: reply.answer,

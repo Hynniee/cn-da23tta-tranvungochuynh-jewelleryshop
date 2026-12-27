@@ -62,13 +62,42 @@ export default function Advisor() {
     excludeStone: "Không chọn",
     style: "Phong cách",
     occasion: "Dịp",
-    budgetMin: "Từ",
+    budgetTarget: "Mục tiêu",
+    color: "Màu",
+    size: "Kích cỡ",
+    gender: "Giới tính",
+    excludeMaterial: "Loại trừ",
+    budgetMin: data?.intent.exclusiveMin ? "Trên" : "Từ",
     budgetMax: data?.intent.exclusiveMax ? "Dưới" : "Tối đa",
     targetCarat: "Carat",
   };
   const filters = Object.entries(data?.intent || {}).filter(
     ([key, value]) => names[key] && value != null,
   );
+  for (const key of [
+    "category",
+    "material",
+    "gender",
+    "color",
+    "stone",
+    "style",
+    "occasion",
+    "size",
+  ]) {
+    const slot = data?.intent?.slots?.[key];
+    if (!slot) continue;
+    if (slot.values?.length && data?.intent[key] == null)
+      filters.push([key, slot.values.join(" hoặc ")]);
+    if (slot.strength === "PREFERRED") names[key] += " ưu tiên";
+    if (slot.strength === "INFERRED") names[key] += " dự đoán";
+    if (slot.excluded?.length) {
+      const excluded = "exclude" + key[0].toUpperCase() + key.slice(1);
+      names[excluded] = "Loại trừ";
+      const existing = filters.find(([k]) => k === excluded);
+      if (existing) existing[1] = slot.excluded.join(", ");
+      else filters.push([excluded, slot.excluded.join(", ")]);
+    }
+  }
   async function submit(event: FormEvent) {
     event.preventDefault();
     try {
@@ -213,7 +242,7 @@ export default function Advisor() {
                 ? "Mẫu thay thế trong ngân sách"
                 : `${data.products.length} lựa chọn theo điểm DSS`}
           </h2>
-          {leader && (
+          {leader && !data.alternativeProducts && (
             <div className="studio-verdict">
               <div>
                 <span className="studio-kicker">Mức phù hợp</span>
@@ -255,10 +284,10 @@ export default function Advisor() {
                       .join(" · ")}
                   </span>
                   <span>
-                    {Number(product.salePrice ?? product.price).toLocaleString(
-                      "vi-VN",
-                    )}
-                    ₫
+                    {Number(
+                      product.priceVND ?? product.salePrice ?? product.price,
+                    ).toLocaleString("vi-VN")}
+                    ₫{product.priceUnit === "cặp" ? "/cặp" : ""}
                   </span>
                   {product.dssScore != null && (
                     <>

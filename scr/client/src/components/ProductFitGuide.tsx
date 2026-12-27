@@ -59,7 +59,7 @@ export default function ProductFitGuide({
             </div>
             <div>
               <dt>Đá / điểm nhấn</dt>
-              <dd>{stone || "Không đính đá"}</dd>
+              <dd>{stone || "Chưa xác định"}</dd>
             </div>
           </dl>
           <Link to="/jewelry-care">Xem cách bảo quản theo chất liệu →</Link>
@@ -79,7 +79,9 @@ export default function ProductFitGuide({
                   : " Bạn chưa chọn kích cỡ"}
               </p>
               <RingSizeTable selectedSize={selectedSize} />
-              <Link to="/ring-sizer">Xem hướng dẫn đo và tính kích cỡ nhẫn →</Link>
+              <Link to="/ring-sizer">
+                Xem hướng dẫn đo và tính kích cỡ nhẫn →
+              </Link>
             </>
           ) : sizes.length ? (
             <>
@@ -97,8 +99,8 @@ export default function ProductFitGuide({
             </>
           ) : (
             <p>
-              Sản phẩm theo kích thước thiết kế, không cần chọn kích cỡ. Xem phần
-              thông tin sản phẩm để biết thêm chi tiết
+              Sản phẩm theo kích thước thiết kế, không cần chọn kích cỡ. Xem
+              phần thông tin sản phẩm để biết thêm chi tiết
             </p>
           )}
         </section>

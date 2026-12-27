@@ -8,8 +8,12 @@ const schema = new mongoose.Schema(
     lastProductId: String,
     askedGender: Boolean,
     askedBraceletType: Boolean,
-    lastTopic: { type: String, enum: ["catalog", "product", "chat", "consult"] },
+    lastTopic: {
+      type: String,
+      enum: ["catalog", "product", "chat", "consult"],
+    },
     seenIds: { type: [String], default: [] },
+    resultSets: { type: [mongoose.Schema.Types.Mixed], default: [] },
     lastResults: { type: [mongoose.Schema.Types.Mixed], default: [] },
     turns: { type: [{ role: String, text: String }], default: [] },
     expiresAt: { type: Date, required: true, index: { expires: 0 } },

@@ -37,15 +37,19 @@ export function giftDetails(message: string) {
   };
 }
 
-export function advisorPrice(p: any): number {
-  return (p.salePrice ?? p.price) * (p.category === "Nhẫn cưới" ? 2 : 1);
+export function advisorPrice(p: any, c?: any): number {
+  return (
+    p.priceVND ??
+    (p.salePrice ?? p.price) *
+      (p.category === "Nhẫn cưới" && c?.pair !== "single" ? 2 : 1)
+  );
 }
 
 export function fitsGift(p: any, criteria: any) {
   if (criteria.engraving && !p.engravingAllowed) return false;
   if (p.category === "Nhẫn cưới") {
     if (
-      p.stock < 2 ||
+      p.stock < (criteria.pair === "single" ? 1 : 2) ||
       (criteria.giftChat &&
         !criteria.category &&
         (criteria.gender ||
@@ -68,7 +72,11 @@ export function fitsGift(p: any, criteria: any) {
     if (
       !p.sizeStocks?.some(
         (row: { size: string; stock: number }) =>
-          row.stock > 0 && (row.size === wanted || row.size === wanted + " cm"),
+          row.stock >=
+            (p.category === "Nhẫn cưới" && criteria.pair !== "single"
+              ? 2
+              : 1) &&
+          (row.size === wanted || row.size === wanted + " cm"),
       )
     )
       return false;

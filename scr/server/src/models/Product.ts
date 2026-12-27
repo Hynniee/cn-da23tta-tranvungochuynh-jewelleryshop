@@ -38,9 +38,9 @@ const schema = new mongoose.Schema(
       ] as string[],
     },
     engravingAllowed: { type: Boolean, default: false },
-    style: { type: String, default: "Tối giản" },
+    style: String,
     color: String,
-    gender: { type: String, default: "Nữ" },
+    gender: String,
     occasion: [String],
     sizes: [String],
     sizeStocks: {

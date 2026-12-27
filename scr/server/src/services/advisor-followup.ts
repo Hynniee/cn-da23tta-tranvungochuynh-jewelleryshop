@@ -72,8 +72,8 @@ export async function dollarAmount(message: string) {
     budget,
     note,
     amountOnly,
-    budgetMax: Math.max(...vnd),
-    budgetMin: vnd.length > 1 ? Math.min(...vnd) : undefined,
+    budgetMax: vnd.at(-1)!,
+    budgetMin: vnd.length > 1 ? vnd[0] : undefined,
   };
 }
 
@@ -81,6 +81,7 @@ export function resultSummary(p: any) {
   return {
     name: p.name || p.code,
     priceVND: advisorPrice(p),
+    priceUnit: p.priceUnit,
     category: p.category,
     material: p.material,
     stone: p.stone,
@@ -144,34 +145,62 @@ export function compareResults(
   }
   const other = best === cheapest ? items.find((p) => p !== best)! : cheapest;
   const gap = Math.abs(best.priceVND - other.priceVND);
-  const premium = items.find(p => p !== cheapest)!;
+  const premium = items.find((p) => p !== cheapest)!;
   const sameMetal = cheapest.material && cheapest.material === premium.material;
-  const plain = (p: typeof best) => /^khong (?:gan |dinh |co )?da$/.test(fold(p.stone || ""));
+  const plain = (p: typeof best) =>
+    /^khong (?:gan |dinh |co )?da$/.test(fold(p.stone || ""));
   const label = (p: typeof best) =>
-    p.name + " (" + money(p.priceVND) + (p.category === "Nhẫn cưới" ? "/cặp" : "") + ")";
+    p.name +
+    " (" +
+    money(p.priceVND) +
+    (p.category === "Nhẫn cưới" && p.priceUnit !== "chiếc" ? "/cặp" : "") +
+    ")";
   if (sameMetal && plain(cheapest) && premium.stone && !plain(premium)) {
-    const preference = fold([message, criteria.style, criteria.occasion].join(" "));
-    const highlight = /\b(noi bat|du tiec|lap lanh|da hoi)\b/.test(preference) &&
+    const preference = fold(
+      [message, criteria.style, criteria.occasion].join(" "),
+    );
+    const highlight =
+      /\b(noi bat|du tiec|lap lanh|da hoi)\b/.test(preference) &&
       !/\b(re|tiet kiem|toi gian|nhe nhang)\b/.test(preference) &&
       (criteria.budgetMax == null || premium.priceVND <= criteria.budgetMax);
-    const plainLook = cheapest.category === "Lắc tay"
-      ? "Bạn có thể đeo cùng đồng hồ mà phần cổ tay vẫn trông gọn."
-      : "Thiết kế không gắn đá dễ phối cùng những món trang sức bạn đã có.";
+    const plainLook =
+      cheapest.category === "Lắc tay"
+        ? "Bạn có thể đeo cùng đồng hồ mà phần cổ tay vẫn trông gọn."
+        : "Thiết kế không gắn đá dễ phối cùng những món trang sức bạn đã có.";
     const extra = gap ? "chênh nhau " + money(gap) : "cùng giá";
-    const common = "Cả hai đều làm từ " + cheapest.material + ", " + extra + ".";
+    const common =
+      "Cả hai đều làm từ " + cheapest.material + ", " + extra + ".";
     return highlight
-      ? "Nếu muốn tạo điểm nhấn khi đi tiệc, mình chọn " + label(premium) +
-        ". Phần " + premium.stone + " sẽ nổi bật khi phối với váy hoặc áo trơn.\n\n" +
-        common + " Nếu bạn đeo đi làm nhiều hơn, mình chọn " + label(cheapest) + ". " + plainLook
-      : "Nếu đeo hằng ngày, mình chọn " + label(cheapest) + ". " + plainLook +
-        "\n\n" + common + " " + label(premium) + " có thêm " + premium.stone +
-        ". " + (gap ? "Mình chỉ thấy đáng chi thêm nếu" : "Mình sẽ chọn mẫu này nếu") +
-        " bạn thích đeo riêng một món làm điểm nhấn với váy hoặc áo trơn.";
+      ? "Nếu muốn tạo điểm nhấn khi đi tiệc, mình chọn " +
+          label(premium) +
+          ". Phần " +
+          premium.stone +
+          " sẽ nổi bật khi phối với váy hoặc áo trơn.\n\n" +
+          common +
+          " Nếu bạn đeo đi làm nhiều hơn, mình chọn " +
+          label(cheapest) +
+          ". " +
+          plainLook
+      : "Nếu đeo hằng ngày, mình chọn " +
+          label(cheapest) +
+          ". " +
+          plainLook +
+          "\n\n" +
+          common +
+          " " +
+          label(premium) +
+          " có thêm " +
+          premium.stone +
+          ". " +
+          (gap
+            ? "Mình chỉ thấy đáng chi thêm nếu"
+            : "Mình sẽ chọn mẫu này nếu") +
+          " bạn thích đeo riêng một món làm điểm nhấn với váy hoặc áo trơn.";
   }
   const describe = (p: typeof best) =>
     [
       p.name,
-      money(p.priceVND),
+      money(p.priceVND) + (p.priceUnit ? "/" + p.priceUnit : ""),
       p.material,
       p.stone,
       p.style,
@@ -182,12 +211,32 @@ export function compareResults(
       .filter(Boolean)
       .join(" · ");
   const advice = gap
-    ? "Nếu ưu tiên ngân sách, mình chọn " + cheapest.name + " để tiết kiệm " + money(gap) + "."
+    ? "Nếu ưu tiên ngân sách, mình chọn " +
+      cheapest.name +
+      " để tiết kiệm " +
+      money(gap) +
+      "."
     : "Hai mẫu cùng giá.";
   const difference = ["material", "stone", "style", "cut", "clarity"] as const;
-  const key = difference.find(k => premium[k] && cheapest[k] && premium[k] !== cheapest[k]);
-  return advice + "\n\n" + describe(cheapest) + "\n" + describe(premium) +
-    (key ? "\n\nMình sẽ chọn " + premium.name + " nếu bạn thích " + premium[key] + " hơn " + cheapest[key] + "." : "");
+  const key = difference.find(
+    (k) => premium[k] && cheapest[k] && premium[k] !== cheapest[k],
+  );
+  return (
+    advice +
+    "\n\n" +
+    describe(cheapest) +
+    "\n" +
+    describe(premium) +
+    (key
+      ? "\n\nMình sẽ chọn " +
+        premium.name +
+        " nếu bạn thích " +
+        premium[key] +
+        " hơn " +
+        cheapest[key] +
+        "."
+      : "")
+  );
 }
 
 export function understatedGift(

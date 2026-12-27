@@ -21,7 +21,7 @@ export function catalogProduct(product: any) {
     material:
       product.material ||
       (Array.isArray(product.metals) ? product.metals.join(" / ") : ""),
-    stone: product.stone || product.gemstone || "Không đính đá",
+    stone: product.stone || product.gemstone || null,
     images: product.images?.length
       ? product.images
       : product.imageUrl

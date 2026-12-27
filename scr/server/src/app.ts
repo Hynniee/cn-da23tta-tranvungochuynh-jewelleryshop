@@ -83,7 +83,7 @@ app.use("/api/orders", orderRoutes);
 app.use("/api/behaviors", behaviorRoutes);
 app.use("/api/recommendations", requireDatabase, recommendationRoutes);
 app.use("/api/diamonds", requireDatabase, diamondRoutes);
-app.use("/api/advisor", advisorRoutes);
+app.use("/api/advisor", limit(25), advisorRoutes);
 app.use("/api/assistant", requireDatabase, assistantRoutes);
 app.use("/api/appointments", appointmentRoutes);
 app.use("/api/customers", customerRoutes);

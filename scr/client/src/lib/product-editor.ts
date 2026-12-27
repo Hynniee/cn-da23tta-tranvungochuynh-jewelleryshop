@@ -47,7 +47,7 @@ export function productForm(product: EditableProduct): ProductForm {
       ).map((row) => [row.size, String(row.stock)]),
     ),
     image: product.images?.[0] || "",
-    stone: product.stone || "Không đính đá",
+    stone: product.stone || "",
     sizes: productSizes(product).join(", "),
     description: product.description || "",
     engravingAllowed: Boolean(product.engravingAllowed),

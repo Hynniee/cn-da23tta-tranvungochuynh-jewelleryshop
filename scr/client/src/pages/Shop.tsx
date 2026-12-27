@@ -85,7 +85,7 @@ export default function Shop({
   );
   const stones = useMemo(
     () =>
-      [...new Set(products.map((p) => p.stone || "Không đính đá"))].sort(
+      [...new Set(products.map((p) => p.stone || "Chưa xác định"))].sort(
         (a, b) => a.localeCompare(b, "vi"),
       ),
     [products],
@@ -190,7 +190,7 @@ export default function Shop({
         (!selectedCategories.length ||
           selectedCategories.includes(p.category)) &&
         (!selectedMaterials.length || selectedMaterials.includes(p.material)) &&
-        (!stone || (p.stone || "Không đính đá") === stone) &&
+        (!stone || (p.stone || "Chưa xác định") === stone) &&
         (!offersOnly || (p.salePrice != null && p.salePrice < p.price)) &&
         matchesCollection(p, collection) &&
         (!inStock || p.stock > 0) &&
@@ -522,7 +522,7 @@ export default function Shop({
                     </button>
                   </div>
                   <small>
-                    {p.category} · {p.material} · {p.stone || "Không đính đá"}
+                    {p.category} · {p.material} · {p.stone || "Chưa xác định"}
                   </small>
                   <Link to={`/product/${p.slug}`}>
                     <h3>{p.name}</h3>

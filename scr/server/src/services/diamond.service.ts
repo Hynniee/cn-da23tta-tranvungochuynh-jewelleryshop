@@ -178,7 +178,12 @@ export async function rankDiamonds(
   for (const criterion of criteria) w[criterion] /= sum;
   const [loose, jewelry] = await Promise.all([
     Diamond.find({
-      price: { $lte: max },
+      price: {
+        [input.exclusiveMax ? "$lt" : "$lte"]: max,
+        ...(input.budgetMin != null
+          ? { [input.exclusiveMin ? "$gt" : "$gte"]: input.budgetMin }
+          : {}),
+      },
       stock: { $gt: 0 },
     }).lean(),
     includeJewelry ? jewelryCandidates(max) : [],

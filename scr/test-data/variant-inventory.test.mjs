@@ -375,6 +375,8 @@ try {
   await expect(
     page.getByText("Thống kê kinh doanh", { exact: true }).first(),
   ).toBeVisible();
+  // The all-time order breakdown now lives inside a disclosure.
+  await page.getByText("Thống kê toàn thời gian", { exact: true }).click();
   await expect(
     page.getByText("Đơn hàng theo trạng thái", { exact: true }),
   ).toBeVisible();
@@ -408,8 +410,8 @@ try {
   assert.ok((await inventoryRow.boundingBox()).height < 110);
   await stockToggle.click();
   await expect(page.locator(".inventory-size-item")).toHaveCount(15);
-  await expect(page.locator(".inventory-size-item").first()).toContainText(
-    "Size 6",
+  await expect(page.locator(".inventory-size-item span").first()).toHaveText(
+    "Kích cỡ 6",
   );
   await page
     .locator(".product-admin-table")
@@ -421,10 +423,14 @@ try {
       .locator("button")
       .evaluateAll((buttons) => [
         ...new Set(
-          buttons.map((button) => getComputedStyle(button).borderRadius),
+          buttons.map((button) => {
+            const radius = getComputedStyle(button).borderRadius;
+            const expected = button.matches(".product-switch") ? "999px" : "8px";
+            return radius === expected ? "valid" : `${button.className}: ${radius}`;
+          }),
         ),
       ]),
-    ["8px"],
+    ["valid"],
   );
   await stockToggle.click();
   await expect(page.locator(".product-inventory-panel")).toHaveCount(0);
