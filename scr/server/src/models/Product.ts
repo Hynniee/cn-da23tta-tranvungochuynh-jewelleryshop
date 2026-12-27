@@ -1,4 +1,4 @@
-import storeConfig from "../data/storeConfig.json" with { type: "json" };
+import Category, { isStandard } from "./Category.js";
 import mongoose from "mongoose";
 const schema = new mongoose.Schema(
   {
@@ -7,7 +7,11 @@ const schema = new mongoose.Schema(
     description: String,
     category: {
       type: String,
-      enum: storeConfig.categories,
+      validate: {
+        validator: async (key: string) =>
+          isStandard(key) || Boolean(await Category.exists({ key })),
+        message: "Danh mục không tồn tại",
+      },
       required: true,
     },
     material: { type: String, required: true },

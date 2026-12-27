@@ -7,7 +7,7 @@ type Props = {
   minPrice: number;
   sizes: string[];
   occasions: string[];
-  categories: string[];
+  categories: {value:string;label:string}[];
   materials: string[];
   stones: string[];
   params: URLSearchParams;
@@ -61,7 +61,7 @@ export default function CatalogFilters({
       </label>
       <Filter
         title="DANH MỤC"
-        values={categories.map((value) => ({ value, label: value }))}
+        values={categories}
         selected={params.getAll("category")}
         onToggle={(value) => toggle("category", value)}
       />

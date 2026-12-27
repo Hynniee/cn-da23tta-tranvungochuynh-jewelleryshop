@@ -24,7 +24,7 @@ import {
 import { Heart, RotateCcw, Search, SlidersHorizontal } from "lucide-react";
 import { request } from "../lib/api";
 import type { Product } from "../types/product";
-import { categories } from "../lib/commerce";
+import { useCategories } from "../controllers/useCategories";
 import { getWishlist, toggleWishlist } from "../store/wishlist";
 import { trackBehavior } from "../lib/behavior";
 
@@ -39,6 +39,7 @@ export default function Shop({
 }: {
   allProducts?: boolean;
 }) {
+  const catalog = useCategories();
   const { key } = useLocation();
   const navigationType = useNavigationType();
   const list = useRef<HTMLElement>(null);
@@ -202,11 +203,11 @@ export default function Shop({
           )) &&
         (!occasions.length || occasions.some((x) => p.occasion?.includes(x))) &&
         matchesSearch(
-          `${p.name} ${p.category} ${p.material} ${p.stone || ""}`,
+          `${p.name} ${catalog.label(p.category)} ${p.material} ${p.stone || ""}`,
           search,
         ),
     );
-  }, [products, params.toString()]);
+  }, [products, params.toString(), catalog.rows]);
   // The selected price interval highlights the histogram without changing its distribution.
   const prices = candidates.map(price);
   const step = PRICE_STEP * PRICE_BINS;
@@ -305,7 +306,7 @@ export default function Shop({
             : offersOnly
               ? "Ưu đãi trang sức"
               : selectedCategories.length
-                ? category || `${selectedCategories.length} danh mục đã chọn`
+                ? catalog.label(category) || `${selectedCategories.length} danh mục đã chọn`
                 : allProducts
                   ? "Tất cả sản phẩm"
                   : collectionLabels[collection] || "Bộ sưu tập trang sức MIRA"}
@@ -386,7 +387,9 @@ export default function Shop({
               (a, b) => a.localeCompare(b, "vi", { numeric: true }),
             )}
             occasions={[...new Set(products.flatMap((p) => p.occasion || []))]}
-            categories={categories}
+            categories={catalog.rows
+              .filter((row) => row.visible || selectedCategories.includes(row.key))
+              .map((row) => ({ value: row.key, label: row.name }))}
             stones={stones}
             materials={materials}
             params={params}
@@ -522,7 +525,7 @@ export default function Shop({
                     </button>
                   </div>
                   <small>
-                    {p.category} · {p.material} · {p.stone || "Chưa xác định"}
+                    {catalog.label(p.category)} · {p.material} · {p.stone || "Chưa xác định"}
                   </small>
                   <Link to={`/product/${p.slug}`}>
                     <h3>{p.name}</h3>

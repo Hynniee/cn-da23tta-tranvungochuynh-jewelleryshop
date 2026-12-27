@@ -1,3 +1,5 @@
+import AdminCategories from "../components/AdminCategories";
+import { useCategories } from "../controllers/useCategories";
 import AdminPager from "../components/AdminPager";
 import OrderActionDialog from "../components/OrderActionDialog";
 import AdminMembership from "../components/AdminMembership";
@@ -6,7 +8,6 @@ import Storefront from "../components/Storefront";
 import { PanelsTopLeft, Star, BookOpenText } from "lucide-react";
 import { compareProductStock } from "../lib/inventory";
 import {
-  categories,
   orderLabels,
   orderTransitions,
   paymentMethodLabel,
@@ -38,6 +39,7 @@ import {
   ChevronDown,
   Gem,
   LayoutDashboard,
+  FolderTree,
   LogOut,
   Mail,
   Menu,
@@ -61,6 +63,7 @@ import {
 type Tab =
   | "overview"
   | "products"
+  | "categories"
   | "orders"
   | "analytics"
   | "promotions"
@@ -179,6 +182,7 @@ export default function Admin() {
     name?: string;
     email?: string;
   }>("mira_user", {});
+  const catalog = useCategories();
   const [products, setProducts] = useState<Product[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
   const [compact, setCompact] = useState(
@@ -209,6 +213,7 @@ export default function Admin() {
       [
         "overview",
         "products",
+        "categories",
         "orders",
         "analytics",
         "promotions",
@@ -742,6 +747,7 @@ export default function Admin() {
                 icon: <LayoutDashboard size={17} />,
               },
               { id: "products", label: "Sản phẩm", icon: <Gem size={17} /> },
+              { id: "categories", label: "Danh mục", icon: <FolderTree size={17} /> },
               {
                 id: "orders",
                 label: "Đơn hàng",
@@ -868,7 +874,7 @@ export default function Admin() {
             <h1>
               {tab === "overview"
                 ? "Tổng quan cửa hàng"
-                : tab === "products"
+                : tab === "categories" ? "Quản lý danh mục" : tab === "products"
                   ? "Quản lý sản phẩm"
                   : tab === "orders"
                     ? "Quản lý đơn hàng"
@@ -917,6 +923,9 @@ export default function Admin() {
               <p>{notifications[tab]!.message}</p>
             </div>
           )}
+        {tab === "categories" && (
+          <AdminCategories catalog={catalog} products={products} />
+        )}
         {tab === "promotions" && <AdminPromotions products={products} />}
         {tab === "reviews" && <Reviews includeShowcase={includeShowcase} />}
         {tab === "appearance" && <Storefront />}
@@ -964,7 +973,7 @@ export default function Admin() {
                       <span>
                         <b>{p.name}</b>
                         <small>
-                          {p.category} · {p.material}
+                          {catalog.label(p.category)} · {p.material}
                         </small>
                       </span>
                       <strong>{p.stock} SP</strong>
@@ -1069,7 +1078,7 @@ export default function Admin() {
                           <small>{p.slug}</small>
                         </span>
                       </span>
-                      <span>{p.category}</span>
+                      <span>{catalog.label(p.category)}</span>
                       <span>{money(p.price)}</span>
                       <div className="inventory-cell">
                         <div className="inventory-total">
@@ -1379,8 +1388,10 @@ export default function Admin() {
                     })
                   }
                 >
-                  {categories.map((v) => (
-                    <option key={v}>{v}</option>
+                  {catalog.rows.map((v) => (
+                    <option key={v.key} value={v.key}>
+                      {v.name}{v.visible ? "" : " (đã ẩn)"}
+                    </option>
                   ))}
                 </select>
               </label>

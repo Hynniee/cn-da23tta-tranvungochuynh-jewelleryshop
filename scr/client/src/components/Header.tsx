@@ -1,3 +1,4 @@
+import { useCategories } from "../controllers/useCategories";
 import { request } from "../lib/api";
 import type { Product } from "../types/product";
 import Image from "./Image";
@@ -18,6 +19,7 @@ import { getCart } from "../store/cart";
 import HeaderDropdown from "./HeaderDropdown";
 
 export default function Header({ showAdmin }: { showAdmin: boolean }) {
+  const catalog = useCategories();
   const [n, setN] = useState(0);
   const [menuOpen, setMenuOpen] = useState(false);
   const [openMenu, setOpenMenu] = useState<string | null>(null);
@@ -256,19 +258,12 @@ export default function Header({ showAdmin }: { showAdmin: boolean }) {
               label: "Sản phẩm",
               items: [
                 { label: "Tất cả sản phẩm", to: "/products" },
-                { label: "Nhẫn", to: "/shop?category=Nhẫn" },
-                { label: "Nhẫn cưới", to: "/shop?category=Nhẫn cưới" },
-                { label: "Dây chuyền", to: "/shop?category=Dây chuyền" },
-                {
-                  label: "Mặt dây chuyền",
-                  to: "/shop?category=Mặt dây chuyền",
-                },
-                { label: "Bông tai", to: "/shop?category=Bông tai" },
-                { label: "Vòng tay", to: "/shop?category=Vòng tay" },
-                { label: "Lắc tay", to: "/shop?category=Lắc tay" },
-                { label: "Bộ trang sức", to: "/shop?category=Bộ trang sức" },
-                { label: "Lắc chân", to: "/shop?category=Lắc chân" },
-                { label: "Charm", to: "/shop?category=Charm" },
+                ...catalog.rows
+                  .filter((row) => row.visible)
+                  .map((row) => ({
+                    label: row.name,
+                    to: "/shop?category=" + encodeURIComponent(row.key),
+                  })),
               ],
             },
             {

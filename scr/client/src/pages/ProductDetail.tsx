@@ -1,3 +1,4 @@
+import { useCategories } from "../controllers/useCategories";
 import { ChevronDown } from "lucide-react";
 import { ProductStats } from "../components/ProductStats";
 import { ErrorPage, PageLoading } from "../components/PageState";
@@ -34,6 +35,7 @@ type Product = ProductInformationData & {
 };
 const money = (value: number) => `${value.toLocaleString("vi-VN")}₫`;
 export default function ProductDetail() {
+  const catalog = useCategories();
   const { slug } = useParams();
   const navigate = useNavigate();
   const [product, setProduct] = useState<Product | null>(null);
@@ -224,7 +226,7 @@ export default function ProductDetail() {
         <div className="pd-config" id="purchase" tabIndex={-1}>
           <div className="pd-meta">
             <span>
-              {product.category} · {product.stone || "Chưa xác định"}
+              {catalog.label(product.category ?? "")} · {product.stone || "Chưa xác định"}
             </span>
           </div>
           <h1>{product.name}</h1>
@@ -579,13 +581,14 @@ function ProductGallery({
   activeImage: number;
   onSelect: (index: number) => void;
 }) {
+  const catalog = useCategories();
   return (
     <div className="pd-gallery">
       <nav aria-label="Đường dẫn sản phẩm" className="product-breadcrumb">
         <Link to="/shop">Bộ sưu tập</Link>
         <span>/</span>
         <Link to={`/shop?category=${encodeURIComponent(category || "")}`}>
-          {category}
+          {catalog.label(category || "")}
         </Link>
         <span>/</span>
         <span>{name}</span>

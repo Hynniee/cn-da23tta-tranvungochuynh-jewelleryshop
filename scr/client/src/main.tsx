@@ -1,3 +1,4 @@
+import { CategoryContext, useCategoryData } from "./controllers/useCategories";
 import React from "react";
 import ReactDOM from "react-dom/client";
 import BackToTop from "./components/BackToTop";
@@ -87,9 +88,17 @@ document.addEventListener(
   },
   true,
 );
+function StoreApp() {
+  const categories = useCategoryData();
+  return (
+    <CategoryContext.Provider value={categories}>
+      <App />
+    </CategoryContext.Provider>
+  );
+}
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
-    <App />
+    <StoreApp />
     <BackToTop />
     <Notifications />
   </React.StrictMode>,
