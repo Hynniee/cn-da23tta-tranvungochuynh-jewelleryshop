@@ -17,17 +17,11 @@
   margin: 0;
   font-size: 21px;
 }
-.category-manager p,
-.category-manager small {
+.category-manager p {
   color: #736656;
   font-size: 13px;
   line-height: 1.6;
   margin: 5px 0;
-}
-.category-manager small {
-  display: block;
-  margin: 1px 0;
-  font-size: 12px;
 }
 .category-manager input,
 .category-manager button,

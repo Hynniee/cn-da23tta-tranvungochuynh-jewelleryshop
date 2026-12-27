@@ -131,7 +131,6 @@ export default function AdminCategories({
           <div className="cat-line" key={row.key}>
             <div>
               <b>{row.name}</b>
-              {row.standard && <small>Hệ thống</small>}
             </div>
             <span>
               {count}

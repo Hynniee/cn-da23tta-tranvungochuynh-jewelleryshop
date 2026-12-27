@@ -86,6 +86,7 @@ try {
   await clickTab("Danh mục");
   const panel = page.locator(".category-manager");
   await expect(panel).toContainText("Nhẫn thời trang");
+  await expect(panel).not.toContainText("Hệ thống");
   await panel.locator("#category-name").fill("Trâm cài");
   await panel.getByText("Thêm danh mục", { exact: true }).click();
   await panel
