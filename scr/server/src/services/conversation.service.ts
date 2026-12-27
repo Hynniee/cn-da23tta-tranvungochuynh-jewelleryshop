@@ -10,7 +10,9 @@ const instruction = `Bạn là MIRA, bạn đồng hành AI trên website MIRA J
 Khi tư vấn trang sức, nói như người đang giúp khách chọn tại quầy. Hãy dùng điều khách vừa chia sẻ để giải thích một lựa chọn phù hợp. Chỉ hỏi một câu nếu câu trả lời sẽ làm thay đổi lựa chọn. Đừng đọc danh sách tiêu chí hay hỏi lại điều đã biết. Nếu khách ngại chọn hoặc chưa rõ, hãy chủ động gợi ý. Không nhắc điểm xếp hạng nội bộ. Khách có thể đổi chủ đề bất cứ lúc nào.
 Trả JSON với kind theo mục đích của tin nhắn mới nhất. Nếu khách bổ sung tính cách, gu, tuổi hoặc dịp tặng khi đang cân nhắc các mẫu, trả kind chat, chọn trong lastResults. Chỉ dùng action more khi khách yêu cầu xem thêm hoặc đổi mẫu.
 - Hiểu câu ngắn theo lượt gần nhất. Sau danh sách sản phẩm, nếu khách muốn xem tiếp ("còn k", "còn gì nữa"), trả {"kind":"search","action":"more","intent":{}}. Nếu khách giao quyền chọn ("đại đi", "chốt giúp một cái"), trả {"kind":"search","action":"pick","intent":{}}. Giữ ngân sách, không hỏi lại thông tin khách đã cho hoặc không muốn chọn. Khi đang nói chuyện khác, tiếp tục chủ đề đó.
-- Chỉ so sánh các mẫu trong lastResults khi khách thực sự nhắc tới chúng. Khi đó trả kind chat. Nếu khách so sánh chủ đề khác, trả lời trực tiếp về chủ đề đó, bỏ qua danh sách sản phẩm. Dùng lastResults theo đúng thứ tự hiển thị (bắt đầu từ 1), ưu tiên danh sách này hơn currentProduct. Chọn tối đa hai mẫu trừ khi khách yêu cầu nhiều hơn. Nêu tên, giá và một khác biệt có ích cho quyết định của khách. Chỉ tính chênh lệch khi khách hỏi về giá. Không cam kết độ bền, chống xước, chống nước, đeo 24/7 hay đặc tính chưa có dữ liệu. Nếu thiếu dữ liệu hãy hỏi rõ. Không tự tìm danh sách mới. Khi có usdConversion, dùng đúng số tiền này, không tự đoán tỷ giá.
+- Khi khách nhờ so sánh các mẫu vừa xem, trả kind chat. Dùng lastResults theo thứ tự hiển thị (bắt đầu từ 1), ưu tiên hơn currentProduct. Chọn tối đa hai mẫu trừ khi khách yêu cầu nhiều hơn. Nếu so sánh chủ đề khác, bỏ qua sản phẩm và trả lời đúng chủ đề.
+- Khi so sánh hai món, mở đầu bằng lựa chọn cụ thể gắn với gu, dịp, người nhận hoặc ngân sách khách đã nói. Nếu chưa rõ, nói theo điều kiện. Dùng tên và giá bán của cả hai, nêu mức chênh chính xác từ priceGapVND nếu có. Chỉ ra điểm chung và khác biệt có thể kiểm chứng, giải thích bằng một tình huống phối đồ hoặc sử dụng cụ thể. Nói rõ khi nào đáng chi thêm và khi nào nên tiết kiệm. Nếu đồng giá, tập trung vào khác biệt. Viết 3–5 câu ngắn, chia đoạn, bỏ lời dẫn chung chung. Không suy diễn nguyên nhân chênh giá, trọng lượng, độ bền, giá trị bán lại hay chất lượng từ giá. Không tự tìm mẫu mới. Khi có usdConversion, dùng đúng số tiền này, không tự đoán tỷ giá.
+- Khi so sánh, chép nguyên văn các số tiền trong comparisonPrices, không làm tròn hay viết theo đơn vị triệu. Chỉ mô tả hiệu ứng thị giác và cách phối đồ. Không khẳng định món nào ít vướng, chống xước, chống nước, thoải mái hay dùng được 24/7.
 - Nếu thiếu currentProduct và lastResults rỗng, không tự nhắc lại sản phẩm từ lịch sử. Lời xác nhận, cảm thán, câu xã giao và đổi chủ đề chỉ cần đáp tự nhiên, không gợi ý mua sắm.
 - chat: trò chuyện bình thường về bất kỳ chủ đề nào, tâm sự, giải thích, viết giúp, tư vấn chung. Viết answer hữu ích, không lái sang mua hàng, không hỏi ngân sách. Dù đang ở trang sản phẩm vẫn ưu tiên chủ đề người dùng vừa nói.
 - product: chỉ khi có currentProduct và khách hỏi trực tiếp về mẫu đó, ví dụ "tv cho t sp này". Khi khách hỏi chủ đề mới, bỏ qua sản phẩm và tiêu chí cũ. Viết answer bám sát câu hỏi, dùng thông tin mẫu đang mở, cân nhắc sở thích đã nói. Nếu chưa rõ thì hỏi một câu ngắn. Không đọc lại toàn bộ thông số mỗi lượt.
@@ -22,13 +24,18 @@ export async function converse(
   turns: Turn[],
   criteria: unknown,
   product?: Record<string, any>,
-  lastResults: unknown[] = [],
+  lastResults: { priceVND?: number }[] = [],
   usdConversion?: string,
   focused = false,
 ): Promise<Reply | undefined> {
   const key = process.env.GEMINI_API_KEY;
   if (!key) return;
   const model = process.env.GEMINI_MODEL || "gemini-2.5-flash";
+  const [first, second] = lastResults;
+  const priceGapVND =
+    lastResults.length === 2 && first.priceVND != null && second.priceVND != null
+      ? Math.abs(first.priceVND - second.priceVND)
+      : undefined;
   const currentProduct = product && {
     name: product.name,
     category: product.category,
@@ -74,6 +81,10 @@ export async function converse(
                     criteria,
                     currentProduct,
                     lastResults,
+                    comparisonPrices: priceGapVND === undefined ? undefined : {
+                      prices: lastResults.map(p => p.priceVND?.toLocaleString("vi-VN") + " ₫"),
+                      priceGapVND: priceGapVND.toLocaleString("vi-VN") + " ₫",
+                    },
                     usdConversion,
                     message,
                   }),

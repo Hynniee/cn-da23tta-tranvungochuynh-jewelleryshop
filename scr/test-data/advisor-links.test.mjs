@@ -76,6 +76,27 @@ try {
   );
   const chosen = next.products[2];
   const sessions = mongoose.connection.db.collection("advisorsessions");
+  const { compareResults, resultSummary } =
+    await import("../server/dist/services/advisor-followup.js");
+  const bracelets = [
+    { name: "Lắc tay Vàng 10K", slug: "plain", price: 4410000, stone: "Không gắn đá" },
+    { name: "Lắc đính đá CZ", slug: "cz", price: 25300000, salePrice: 16445000, stone: "Đá CZ" },
+  ].map(p => ({ ...p, category: "Lắc tay", material: "Vàng 10K", visible: true, stock: 3 }));
+  const { insertedIds } = await mongoose.connection.db.collection("products").insertMany(bracelets);
+  const summaries = bracelets.map((p, i) => ({
+    ...resultSummary(p), id: String(insertedIds[i]),
+  }));
+  assert.match(compareResults(summaries, "so sánh đi", { occasion: "Dự tiệc" }), /mình chọn Lắc đính đá CZ/);
+  assert.match(compareResults([summaries[0], { ...summaries[1], priceVND: 4410000 }], "so sánh"), /cùng giá/);
+  const comparison = await ask("chào bạn");
+  await sessions.updateOne({ sessionId: comparison.conversationId }, {
+    $set: { lastTopic: "catalog", lastResults: summaries.map(p => ({ ...p, priceVND: 1 })) },
+  });
+  const compared = await ask("so sánh đi", comparison.conversationId);
+  assert.deepEqual(compared.products.map(p => p.slug), ["plain", "cz"]);
+  assert.match(compared.answer, /12\.035\.000/);
+  assert.match(compared.answer, /16\.445\.000/);
+  assert.match(compared.answer, /đồng hồ/);
   await sessions.updateOne(
     { sessionId: linkSession.conversationId },
     {

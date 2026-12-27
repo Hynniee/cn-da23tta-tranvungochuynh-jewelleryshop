@@ -220,6 +220,14 @@ export const chat: RequestHandler = async (req: AuthRequest, res, next) => {
       lastMentioned.length < session.lastResults.length
         ? session.lastResults.filter((item) => lastMentioned.includes(item))
         : session.lastResults;
+    // Refresh both cards together so the comparison uses current sale prices.
+    const pairCards =
+      conversational && session.mode === "advisor" && session.lastTopic === "catalog" &&
+      shortlist.length === 2 && !links && !explicitProduct &&
+      /^(?:so sanh(?: giup| cho)?(?: minh| tui| t)?(?: hai| 2| ca hai)?(?: mau| cai| mon| sp| san pham)?(?: nay| do)?|(?:nen )?(?:chon|mua|lay) (?:mau|cai) nao|(?:mau|cai) nao (?:dang mua|hop|re|dep|tot)(?: hon)?)(?: di| voi| nha| nhi| vay| a)*$/.test(question)
+        ? await linkedProducts(shortlist)
+        : undefined;
+    const pair = pairCards?.map(resultSummary);
     const choosing =
       conversational &&
       !links &&
@@ -334,7 +342,7 @@ export const chat: RequestHandler = async (req: AuthRequest, res, next) => {
             session.turns,
             session.intent,
             explicitProduct ? product : undefined,
-            focused ? shortlist : session.lastResults,
+            pair ?? (focused ? shortlist : session.lastResults),
             usd?.note,
             focused,
           )
@@ -346,6 +354,22 @@ export const chat: RequestHandler = async (req: AuthRequest, res, next) => {
     if (action && !focused) more = action === "more";
     let reply = modelReply;
     if (links) reply = { kind: "chat", answer: "" };
+    else if (pair) {
+      const gap = pair.length === 2 ? Math.abs(pair[0].priceVND - pair[1].priceVND) : 0;
+      const answer = modelReply?.kind === "chat" ? modelReply.answer : "";
+      const amounts = new Set(
+        (answer.match(/\d+(?:[., ]\d{3})*/g) ?? []).map(n => Number(n.replace(/\D/g, ""))),
+      );
+      const hasPrices = pair.every(p => amounts.has(p.priceVND));
+      const unsupportedClaim =
+        /\b(vuong viu|khong vuong|it vuong|tray|xuoc|ben bi|ben hon|chong nuoc|giu gia|24 7|khong phai mau)\b/.test(fold(answer));
+      reply = {
+        kind: "chat",
+        answer: pair.length === 2 && hasPrices && !unsupportedClaim && (!gap || amounts.has(gap))
+          ? answer
+          : compareResults(pair, message, session.intent),
+      };
+    }
     else if (askBraceletType || opening || details || (guided && local.category))
       reply = { kind: "search", intent: local };
     else if (giftAdvice) reply = { kind: "chat", answer: giftAdvice };
@@ -443,7 +467,7 @@ export const chat: RequestHandler = async (req: AuthRequest, res, next) => {
             ? "Mình tạm thời chưa kết nối được với AI để trò chuyện. Bạn thử gửi lại sau một lát nhé."
             : freshAdvisorAnswer(message);
       const cards =
-        conversational && session.mode !== "diamond"
+        pairCards ?? (conversational && session.mode !== "diamond"
           ? await linkedProducts(
               links ??
                 (chooseTwo
@@ -452,7 +476,7 @@ export const chat: RequestHandler = async (req: AuthRequest, res, next) => {
                     ? shortlist
                     : mentionedResults(answer, session.lastResults)),
             )
-          : [];
+          : []);
       if (links) {
         answer =
           cards.length === 1
