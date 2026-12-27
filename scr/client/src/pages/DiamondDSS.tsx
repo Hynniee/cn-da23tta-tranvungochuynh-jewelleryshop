@@ -1,4 +1,4 @@
-import { FormEvent, useState } from "react";
+import { FormEvent, useState, useEffect, useRef } from "react";
 import { request } from "../lib/api";
 import DSSWeights from "../components/DSSWeights";
 import ProductComparison from "../components/ProductComparison";
@@ -30,6 +30,7 @@ const presets = [
 type RankedDiamond = {
   _id: string;
   code: string;
+  slug?: string;
   carat: number;
   cut: string;
   color: string;
@@ -68,10 +69,15 @@ export default function DiamondDSS() {
     rows: RankedDiamond[];
   } | null>(null);
   const rows = result?.rows ?? [];
+  const resultsRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (result) resultsRef.current?.scrollIntoView({ block: "start" });
+  }, [result]);
   async function run(e: FormEvent) {
     e.preventDefault();
     if (busy) return;
     setBusy(true);
+    setResult(null);
     setError("");
     try {
       const rows: RankedDiamond[] = await request("/diamonds/rank", {
@@ -91,8 +97,8 @@ export default function DiamondDSS() {
         <span>SO SÁNH KIM CƯƠNG</span>
         <h1>Chọn kim cương theo 4Cs</h1>
         <p>
-          Điều chỉnh mức ưu tiên 4Cs và so sánh các lựa chọn trong ngân sách của
-          bạn
+          So sánh kim cương rời và trang sức có thông tin 4Cs. Với trang sức,
+          carat là trọng lượng viên chủ và giá là giá cả món.
         </p>
       </header>
       <form className="dss-form" onSubmit={run}>
@@ -162,22 +168,40 @@ export default function DiamondDSS() {
         </p>
       )}
       <section
+        ref={resultsRef}
         className="diamond-results"
         aria-label="Kết quả xếp hạng"
         aria-busy={busy}
       >
-        <div role="status">
+        <div role="status" className={result ? "diamond-response" : undefined}>
           {result && (
             <>
               <h2>
                 {rows.length
                   ? `${rows.length} lựa chọn trong ngân sách`
-                  : "Chưa có kim cương còn hàng trong ngân sách này"}
+                  : "Chưa có mẫu còn hàng đủ thông tin 4Cs trong ngân sách"}
               </h2>
               <p>
                 Ngân sách tối đa {format(result.criteria.budgetMax)} ₫ · Mục
                 tiêu {format(result.criteria.targetCarat)} ct
               </p>
+              {!rows.length && (
+                <p>
+                  Thử tăng ngân sách hoặc xem thêm các thiết kế chưa đủ thông số
+                  để xếp hạng.
+                </p>
+              )}
+              <Link
+                to={
+                  rows.length
+                    ? "/shop?collection=kim-cuong&maxPrice=" + result.criteria.budgetMax
+                    : "/shop?collection=kim-cuong"
+                }
+              >
+                {rows.length
+                  ? "Xem trang sức kim cương trong ngân sách →"
+                  : "Xem toàn bộ trang sức kim cương →"}
+              </Link>
               {result.query !== query && (
                 <p>Tiêu chí đã thay đổi. Bấm Xếp hạng để cập nhật kết quả.</p>
               )}
@@ -187,13 +211,14 @@ export default function DiamondDSS() {
         {!!rows.length && (
           <p>
             Điểm trên 100 thể hiện mức phù hợp theo trọng số 4Cs. Carat càng gần
-            mục tiêu thì điểm carat càng cao.
+            mục tiêu thì điểm carat càng cao. Với thông số ghi theo khoảng, hệ
+            thống dùng mức thấp hơn.
           </p>
         )}
         <div className="diamond-table">
           {rows.map((d, index) => (
             <article key={d._id}>
-              <Link to={`/diamond/${d._id}`}>
+              <Link to={d.slug ? "/product/" + d.slug : "/diamond/" + d._id}>
                 <b>
                   #{index + 1} · {d.code}
                 </b>
@@ -203,8 +228,12 @@ export default function DiamondDSS() {
               <span>Màu: {d.color}</span>
               <span>Độ tinh khiết: {d.clarity}</span>
               <span>{format(d.price)} ₫</span>
-              <strong>{d.score}/100 điểm</strong>
-              <Link to={`/diamond/${d._id}`}>Xem chi tiết →</Link>
+              <strong aria-label={d.score + " trên 100 điểm"}>
+                {d.score}/100
+              </strong>
+              <Link to={d.slug ? "/product/" + d.slug : "/diamond/" + d._id}>
+                Xem chi tiết →
+              </Link>
               <details className="diamond-score-details">
                 <summary>Đóng góp từng tiêu chí</summary>
                 <ul>

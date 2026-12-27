@@ -1,5 +1,11 @@
 import {
+  requestedLinks,
+  mentionedResults,
+  linkedProducts,
+} from "../services/advisor-links.js";
+import {
   compareResults,
+  understatedGift,
   dollarAmount,
   resultSummary,
 } from "../services/advisor-followup.js";
@@ -21,7 +27,6 @@ import {
   mergeIntent,
 } from "../services/gemini.service.js";
 import { recommendForAdvisor } from "../services/recommendation.service.js";
-import { rebuildPreference } from "../services/preference.service.js";
 import { rankDiamonds, diamondCriteria } from "../services/diamond.service.js";
 import AIConversation from "../models/AIConversation.js";
 import AdvisorSession from "../models/AdvisorSession.js";
@@ -29,9 +34,12 @@ import { resolveWeights } from "../services/dss.service.js";
 import {
   advisorRecommendationAnswer,
   asksForMore,
+  shortShoppingReply,
+  wantsAnyProduct,
   classifyAdvisorMessage,
   casualReply,
   requestsProductContext,
+  refersToOpenProduct,
   clearsAdvisorMaterial,
   freshAdvisorAnswer,
 } from "../services/advisor-message.js";
@@ -77,30 +85,70 @@ export const chat: RequestHandler = async (req: AuthRequest, res, next) => {
       !!requestedId &&
       session.mode === "advisor";
     const question = fold(message);
+    const links =
+      conversational && session.mode !== "diamond"
+        ? requestedLinks(
+            question,
+            session.turns.at(-1)?.text ?? "",
+            session.lastResults,
+            session.lastTopic,
+            session.lastProductId,
+          )
+        : undefined;
     const reaction = messageType.greetingOnly
       ? "Chào bạn, mình là MIRA 👋 Bạn cần mình tư vấn gì?"
       : casualReply(message);
+    const local = extractLocalIntent(message);
+    const explicitProduct =
+      Boolean(slug) &&
+      (req.body.selectedSuggestion === true || refersToOpenProduct(message));
+    const budgetSearch =
+      conversational &&
+      !explicitProduct &&
+      !wantsAnyProduct(message) &&
+      !asksForMore(message) &&
+      !local.category &&
+      (local.budgetMax != null || local.budgetMin != null) &&
+      /\b(sp|san pham|trang suc|mon do|mau)\b/.test(question) &&
+      !/\b(viet|dich|giai thich|tinh toan|so sanh|khong muon|khong can)\b/.test(
+        question,
+      );
+    const anyProduct =
+      conversational && (budgetSearch || wantsAnyProduct(message));
+    const followUp =
+      conversational &&
+      (session.lastTopic === "catalog" ||
+        (!session.lastTopic &&
+          (session.lastResults.length ||
+            session.seenIds.length ||
+            session.intent?.budgetMax)))
+        ? shortShoppingReply(message)
+        : undefined;
     const useCatalog =
       !reaction &&
       (messageType.hasRequest ||
         requestsProductContext(message) ||
         asksForMore(message));
-    const more =
-      asksForMore(message) &&
-      Boolean(
-        slug ||
-        session.lastResults.length ||
-        session.seenIds.length ||
-        /\b(mau|sp|san pham|thiet ke|trang suc|nhan|bong tai|day chuyen|vong tay)\b/.test(
-          question,
-        ),
-      );
+    let more =
+      followUp === "more" ||
+      anyProduct ||
+      (asksForMore(message) &&
+        Boolean(
+          slug ||
+          session.lastResults.length ||
+          session.seenIds.length ||
+          /\b(mau|sp|san pham|thiet ke|trang suc|nhan|bong tai|day chuyen|vong tay)\b/.test(
+            question,
+          ),
+        ));
     const alternatives =
       more ||
       /mau khac|san pham khac|tuong tu|goi y khac|tim khac/.test(question);
     let product;
     if (
-      useCatalog &&
+      (conversational
+        ? explicitProduct || (more && !budgetSearch)
+        : useCatalog) &&
       typeof slug === "string" &&
       slug.length &&
       slug.length <= 250 &&
@@ -122,7 +170,6 @@ export const chat: RequestHandler = async (req: AuthRequest, res, next) => {
       /\b(so sanh|nen (chot|chon|lay|mua) (em|cai|mau|chiec|vien) nao|(cai|con|mau|em|chiec|vien) nao (ok|oke|on|tot|dep|hop|dang|xin|re|phu hop)( hon| nhat| mua)?)\b/.test(
         question,
       );
-    const local = extractLocalIntent(message);
     const filters = Boolean(
       local.category ||
       local.material ||
@@ -147,32 +194,105 @@ export const chat: RequestHandler = async (req: AuthRequest, res, next) => {
           question,
         ) ||
         question === fold(local.category));
+    // Older sessions kept all search results even after two cards were shown.
+    const lastMentioned = mentionedResults(
+      session.turns.at(-1)?.text ?? "",
+      session.lastResults,
+    );
+    const shortlist =
+      lastMentioned.length >= 2 &&
+      lastMentioned.length < session.lastResults.length
+        ? session.lastResults.filter((item) => lastMentioned.includes(item))
+        : session.lastResults;
+    const choosing =
+      conversational &&
+      !links &&
+      !explicitProduct &&
+      !more &&
+      session.mode === "advisor" &&
+      session.lastTopic === "catalog" &&
+      session.lastResults.length >= 2 &&
+      !local.budgetMax &&
+      !local.budgetMin &&
+      !catalogSearch &&
+      !/\b(tim|xem them|doi mau|mau moi|khac|viet|dich|ke chuyen|giai thich)\b/.test(
+        question,
+      );
+    const chooseTwo =
+      choosing &&
+      /\b(chon|loc|lay|goi y|chot)\b.*\b(2|hai) (mau|mon|sp|san pham|cai)\b/.test(
+        question,
+      );
+    const focused =
+      choosing &&
+      !chooseTwo &&
+      /\b(tinh cach|so thich|phong cach|gu|nhe nhang|thanh lich|diu dang|sang trong|ca tinh|toi gian|don gian|de thuong|nang dong|nu tinh|trung tinh|thanh nhan|co ay thich|ban ay thich|hay mac|hay deo|it deo|tuoi|ban nu|ban nam|nguoi nhan|ban gai|ban trai)\b/.test(
+        question,
+      );
+    const giftAdvice = focused
+      ? understatedGift(shortlist, question)
+      : undefined;
+    const fastSearch =
+      catalogSearch &&
+      !explicitProduct &&
+      !comparing &&
+      /\b(tim|cho xem|muon mua|xem mau)\b/.test(question) &&
+      !/\b(viet|dich|giai thich|huong dan|cach|tai sao)\b/.test(question);
     const directConversion = usd && (usd.conversion || !usd.budgetMax);
-    let reply = rerank
-      ? { kind: "search" as const, intent: {} as typeof local }
-      : reaction
-        ? { kind: "chat" as const, answer: reaction }
-        : directConversion
-          ? { kind: "chat" as const, answer: usd.note }
-          : more || catalogSearch || (comparing && filters)
-            ? { kind: "search" as const, intent: local }
-            : comparing
-              ? {
-                  kind: "chat" as const,
-                  answer: compareResults(session.lastResults, message),
-                }
-              : conversational && !usd?.amountOnly
-                ? await converse(
-                    message,
-                    session.turns,
-                    useCatalog ? session.intent : undefined,
-                    product,
-                    useCatalog ? session.lastResults : [],
-                    usd?.note,
-                  )
-                : undefined;
+    // Let Gemini distinguish general questions from shopping, even after a search.
+    // Keep local catalog actions available when the model is offline.
+    const modelReply =
+      conversational &&
+      !reaction &&
+      !links &&
+      !chooseTwo &&
+      !giftAdvice &&
+      !fastSearch &&
+      !anyProduct &&
+      !followUp &&
+      !directConversion &&
+      !usd?.amountOnly &&
+      !(more && /^(xem tiep|xem them|them mau|mau khac)$/.test(question))
+        ? await converse(
+            message,
+            session.turns,
+            session.intent,
+            explicitProduct ? product : undefined,
+            focused ? shortlist : session.lastResults,
+            usd?.note,
+            focused,
+          )
+        : undefined;
+    const action =
+      followUp ??
+      (modelReply?.kind === "search" ? modelReply.action : undefined);
+    const pick = !focused && action === "pick";
+    if (action && !focused) more = action === "more";
+    let reply = modelReply;
+    if (links) reply = { kind: "chat", answer: "" };
+    else if (giftAdvice) reply = { kind: "chat", answer: giftAdvice };
+    else if (chooseTwo)
+      reply = {
+        kind: "chat",
+        answer: "Mình chọn hai mẫu này để bạn cân nhắc nhé.",
+      };
+    else if (focused && modelReply?.kind !== "chat")
+      reply = { kind: "chat", answer: compareResults(shortlist, message) };
+    else if (followUp) reply = { kind: "search", intent: {} };
+    else if (rerank) reply = { kind: "search", intent: {} };
+    else if (reaction) reply = { kind: "chat", answer: reaction };
+    else if (directConversion && usd)
+      reply = { kind: "chat", answer: usd.note };
+    else if (!reply && (more || catalogSearch || (comparing && filters)))
+      reply = { kind: "search", intent: local };
+    else if (!reply && comparing && session.lastResults.length)
+      reply = {
+        kind: "chat",
+        answer: compareResults(session.lastResults, message),
+      };
     if (
       usd?.budgetMax &&
+      (!modelReply || modelReply.kind === "search") &&
       !usd.conversion &&
       (usd.budget || reply?.kind === "search")
     ) {
@@ -189,23 +309,23 @@ export const chat: RequestHandler = async (req: AuthRequest, res, next) => {
     }
     const localProduct =
       !reply &&
-      product &&
       !alternatives &&
-      (!conversational ||
-        /\b(tu van|gop y|nhan xet|mau nay|cai nay|chiec nay|em nay|san pham nay|size|kich co|chat lieu|gia|bao nhieu|con hang|phoi do|bao quan|khac chu)\b/.test(
-          question,
-        ));
+      (conversational ? explicitProduct : useCatalog);
     if (product && (reply?.kind === "product" || localProduct)) {
       const answer =
         reply?.kind === "product"
           ? reply.answer
           : productAdvice(product, message);
+      session.lastTopic = "product";
+      session.lastProductId = String(product._id);
       session.mode = "advisor";
       session.seenIds = Array.from(
         new Set([...session.seenIds, String(product._id)]),
       );
       if (session.lastResults.length < 2)
-        session.lastResults = [resultSummary(product)];
+        session.lastResults = [
+          { ...resultSummary(product), id: String(product._id) },
+        ];
       session.intent = {
         category: product.category,
         material: product.material,
@@ -238,12 +358,42 @@ export const chat: RequestHandler = async (req: AuthRequest, res, next) => {
       });
     }
     if (reply?.kind === "chat" || (!reply && !messageType.hasRequest)) {
-      const answer =
+      let answer =
         reply?.kind === "chat"
           ? reply.answer
           : conversational && messageType.kind === "unrelated"
             ? "Mình tạm thời chưa kết nối được với AI để trò chuyện. Bạn thử gửi lại sau một lát nhé."
             : freshAdvisorAnswer(message);
+      const cards =
+        conversational && session.mode !== "diamond"
+          ? await linkedProducts(
+              links ??
+                (chooseTwo
+                  ? session.lastResults.slice(0, 2)
+                  : focused
+                    ? shortlist
+                    : mentionedResults(answer, session.lastResults)),
+            )
+          : [];
+      if (links) {
+        answer =
+          cards.length === 1
+            ? "Đây nè, bạn bấm vào “" +
+              cards[0].name +
+              "” bên dưới để xem chi tiết nhé."
+            : cards.length
+              ? "Đây là các mẫu mình vừa nhắc đến. Bạn bấm vào từng mẫu để xem chi tiết nhé."
+              : "Mình chưa xác định được đúng mẫu. Bạn gửi mình tên hoặc số thứ tự trong danh sách nhé.";
+      }
+      if (!links && cards.length >= 2)
+        session.lastResults = cards.map((item) => ({
+          ...resultSummary(item),
+          id: String(item._id),
+        }));
+      session.lastTopic =
+        cards.length === 1 ? "product" : cards.length ? "catalog" : "chat";
+      session.lastProductId =
+        cards.length === 1 ? String(cards[0]._id) : undefined;
       session.turns.push(
         { role: "user", text: message },
         { role: "assistant", text: answer },
@@ -257,7 +407,7 @@ export const chat: RequestHandler = async (req: AuthRequest, res, next) => {
           message,
           intent: session.intent || {},
           answer,
-          recommendedProducts: [],
+          recommendedProducts: cards.map((p) => p._id),
           latencyMs: Date.now() - started,
         });
       return res.json({
@@ -268,7 +418,7 @@ export const chat: RequestHandler = async (req: AuthRequest, res, next) => {
         missingCriteria: [],
         optionalCriteria: [],
         answer,
-        products: [],
+        products: cards,
         diamonds: [],
       });
     }
@@ -288,6 +438,7 @@ export const chat: RequestHandler = async (req: AuthRequest, res, next) => {
     const explicitDiamondSwitch =
       /kim cương rời|chuyển.*(?:kim cương|4cs)/i.test(message);
     const isDiamond =
+      !anyProduct &&
       !extracted.category &&
       !/không.*kim cương/i.test(message) &&
       (session.mode === "diamond" ||
@@ -304,10 +455,27 @@ export const chat: RequestHandler = async (req: AuthRequest, res, next) => {
           catalogSearch) &&
         !/\b(giu nguyen|nhu cu|nhu tren|van voi)\b/.test(question),
       );
-    const intent: any = mergeIntent(switched ? {} : previous, extracted);
+    const base = anyProduct
+      ? {
+          budgetMin: previous.budgetMin,
+          budgetMax: previous.budgetMax,
+          exclusiveMax: previous.exclusiveMax,
+        }
+      : switched
+        ? {}
+        : previous;
+    const intent: any = mergeIntent(base, extracted);
     if (extracted.budgetMax != null)
       intent.exclusiveMax = /\b(duoi|it hon|nho hon|thap hon)\b/.test(question);
-    if (more && product && !isDiamond && !intent.category)
+    if (
+      more &&
+      !anyProduct &&
+      product &&
+      !isDiamond &&
+      !intent.category &&
+      !session.lastResults.length &&
+      !session.seenIds.length
+    )
       intent.category = product.category;
     if (clearsAdvisorMaterial(message)) delete intent.material;
     const removable: Record<string, string[]> = {
@@ -331,10 +499,13 @@ export const chat: RequestHandler = async (req: AuthRequest, res, next) => {
     else if (req.body.weights !== undefined && !isDiamond)
       intent.weights = req.body.weights;
     if (!isDiamond) resolveWeights(intent);
-    const seen = new Set<string>(more && !switched ? session.seenIds : []);
+    const seen = new Set<string>(
+      more && !budgetSearch && (!switched || anyProduct) ? session.seenIds : [],
+    );
     // Older sessions stored summaries without product IDs.
     if (
       more &&
+      !budgetSearch &&
       !switched &&
       !isDiamond &&
       !seen.size &&
@@ -351,6 +522,7 @@ export const chat: RequestHandler = async (req: AuthRequest, res, next) => {
     if (more && product && !isDiamond) seen.add(String(product._id));
     const missingCriteria: string[] = [];
     if (
+      !conversational &&
       !more &&
       !isDiamond &&
       !intent.category &&
@@ -360,7 +532,12 @@ export const chat: RequestHandler = async (req: AuthRequest, res, next) => {
     )
       missingCriteria.push("category");
     if (
-      (isDiamond || (!more && !comparing && !catalogSearch && !rerank)) &&
+      (isDiamond ||
+        (!conversational &&
+          !more &&
+          !comparing &&
+          !catalogSearch &&
+          !rerank)) &&
       !intent.budgetMax
     )
       missingCriteria.push("budgetMax");
@@ -383,13 +560,16 @@ export const chat: RequestHandler = async (req: AuthRequest, res, next) => {
         ? advisorRecommendationAnswer(`Kim cương ${diamonds[0].code}`)
         : "Hiện chưa có kim cương còn hàng trong ngân sách này. Bạn muốn tăng ngân sách tối đa không?";
     } else {
-      if (req.user?.id) await rebuildPreference(req.user.id);
       const recommendations = await recommendForAdvisor(
         req.user?.id || "",
-        5,
+        pick ? 1 : 5,
         intent,
         seen,
         conversational || comparing || rerank,
+        conversational && !intent.category,
+        pick
+          ? new Set(session.lastResults.map((item) => item.id).filter(Boolean))
+          : undefined,
       );
       products = recommendations.products;
       alternativeProducts = recommendations.similar;
@@ -412,11 +592,11 @@ export const chat: RequestHandler = async (req: AuthRequest, res, next) => {
         answer =
           count === 1
             ? compareResults(products.map(resultSummary), message)
-            : intro +
-              " " +
-              (comparing
-                ? compareResults(products.map(resultSummary), message)
-                : `Mình gợi ý “${products[0].name}” vì mẫu này đứng đầu theo các tiêu chí bạn chọn.`);
+            : comparing
+              ? intro +
+                " " +
+                compareResults(products.map(resultSummary), message)
+              : intro;
       } else if (products.length)
         answer = advisorRecommendationAnswer(products[0].name);
       else if (comparing)
@@ -443,11 +623,96 @@ export const chat: RequestHandler = async (req: AuthRequest, res, next) => {
         answer =
           "Bạn xem thử các mẫu cùng loại nhưng khác chất liệu hoặc loại đá này nhé.";
     }
+    if (
+      conversational &&
+      products.length &&
+      !comparing &&
+      !alternativeProducts
+    ) {
+      const price = (p: any): number => p.salePrice ?? p.price;
+      const lowest = products.reduce((a, b) => (price(a) <= price(b) ? a : b));
+      const limit = intent.budgetMax
+        ? " " +
+          (intent.exclusiveMax ? "dưới " : "không quá ") +
+          intent.budgetMax.toLocaleString("vi-VN") +
+          " ₫"
+        : "";
+      const types = [...new Set(products.map((p) => p.category.toLowerCase()))];
+      const describe = (p: any) =>
+        p.name + " (" + price(p).toLocaleString("vi-VN") + " ₫)";
+      if (more && !intent.category) {
+        answer =
+          "Mình tìm được " +
+          products.length +
+          " mẫu" +
+          limit +
+          (types.length > 1 ? ", gồm " + types.join(", ") : "") +
+          ".";
+      }
+      if (products.length > 1) {
+        if (products.some((p) => price(p) > price(lowest)))
+          answer +=
+            " Trong nhóm này, " + describe(lowest) + " có giá thấp nhất.";
+        else
+          answer +=
+            " Các mẫu này cùng giá " +
+            price(lowest).toLocaleString("vi-VN") +
+            " ₫.";
+        const other = products.find((p) => p.category !== lowest.category);
+        if (other)
+          answer +=
+            " Nếu muốn đổi kiểu, bạn có thể xem " + describe(other) + ".";
+      }
+    }
+    if (
+      conversational &&
+      products.length &&
+      !comparing &&
+      !alternativeProducts &&
+      (pick || more || budgetSearch)
+    ) {
+      const first = products[0];
+      const cost =
+        (first.salePrice ?? first.price).toLocaleString("vi-VN") + " ₫";
+      const intro = pick
+        ? "Mình chọn " + first.name + " (" + cost + ") cho bạn nhé."
+        : "Mình thích nhất " + first.name + " (" + cost + ") trong nhóm này.";
+      if (pick) {
+        answer = intro;
+        if (intent.budgetMax > (first.salePrice ?? first.price))
+          answer +=
+            " Bạn vẫn còn dư " +
+            (
+              intent.budgetMax - (first.salePrice ?? first.price)
+            ).toLocaleString("vi-VN") +
+            " ₫ so với ngân sách.";
+      } else if (budgetSearch) {
+        answer =
+          intro +
+          (products.length > 1
+            ? " Mình gửi thêm vài lựa chọn cùng tầm giá để bạn so sánh nhé."
+            : "");
+      } else if (more && seen.size) {
+        answer =
+          "Còn nè! Mình tìm thêm được " +
+          products.length +
+          " mẫu. Bạn thử xem " +
+          first.name +
+          " (" +
+          cost +
+          ") nhé.";
+      }
+    }
+    if (pick) for (const id of session.seenIds) seen.add(id);
     for (const item of results) seen.add(String(item._id));
     session.seenIds = Array.from(seen);
     if (usd?.budgetMax) answer = usd.note + " " + answer;
     if (!more || results.length)
-      session.lastResults = results.map(resultSummary);
+      session.lastResults = results.map((item) => ({
+        ...resultSummary(item),
+        id: String(item._id),
+      }));
+    session.lastTopic = "catalog";
     session.mode = mode;
     session.intent = intent;
     session.turns.push(

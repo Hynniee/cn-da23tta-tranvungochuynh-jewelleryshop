@@ -56,3 +56,9 @@ test("totals follow configured shipping threshold and empty cart is free", () =>
   assert.equal(threshold.shipping, 0);
   assert.equal(threshold.total, config.freeShippingFrom);
 });
+
+test("allow gradual reductions when current quantity exceeds available stock", () => {
+  const cart = [{ ...item, stock: 1, quantity: 5 }];
+  assert.equal(changeQuantity(cart, 0, 4)[0].quantity, 4);
+  assert.equal(changeQuantity(cart, 0, 6), cart);
+});

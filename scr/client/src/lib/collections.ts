@@ -16,9 +16,9 @@ export const collections: Record<
     note: "Chọn kích cỡ tại trang sản phẩm hoặc đặt lịch để được tư vấn và đo kích cỡ trực tiếp",
   },
   bac: {
-    title: "Trang sức bạc 925",
+    title: "Trang sức bạc",
     description:
-      "Những thiết kế bạc 925 nhẹ nhàng, dễ kết hợp và phù hợp làm quà tặng",
+      "Những thiết kế bạc nhẹ nhàng, dễ kết hợp và phù hợp làm quà tặng",
     note: "Xem hướng dẫn chăm sóc bạc trong cẩm nang bảo quản trang sức",
   },
   "ngoc-trai": {
@@ -26,6 +26,11 @@ export const collections: Record<
     description:
       "Vẻ đẹp dịu nhẹ của ngọc trai trong những thiết kế dành cho bạn",
     note: "Xem loại ngọc, chất liệu đi kèm và kích cỡ trong thông tin từng sản phẩm",
+  },
+  "kim-cuong": {
+    title: "Trang sức kim cương",
+    description: "Khám phá các thiết kế đính kim cương tại MIRA",
+    note: "So sánh những mẫu có thông tin viên chủ theo tiêu chí 4Cs",
   },
   "da-mau": {
     title: "Trang sức đá màu",
@@ -40,19 +45,24 @@ export function matchesCollection(
     category: string;
     material: string;
     stone?: string;
+    gemstones?: string[];
     occasion?: string[];
   },
   collection: string,
 ) {
   const material = normalizeSearch(product.material);
-  const stone = normalizeSearch(product.stone || "");
+  const stone = normalizeSearch(
+    [product.stone, ...(product.gemstones || [])].join(" "),
+  );
   switch (collection) {
     case "vang":
       return material.includes("vang");
     case "bac":
-      return material.includes("bac") && material.includes("925");
+      return material.includes("bac");
     case "ngoc-trai":
-      return stone === "ngoc trai";
+      return stone.includes("ngoc trai");
+    case "kim-cuong":
+      return stone.includes("kim cuong");
     case "cuoi":
       return (
         product.category === "Nhẫn cưới" ||
@@ -61,8 +71,8 @@ export function matchesCollection(
         )
       );
     case "da-mau":
-      return (
-        !!stone && !["khong dinh da", "ngoc trai", "kim cuong"].includes(stone)
+      return /ruby|sapphire|emerald|amethyst|topaz|citrine|onyx|garnet|peridot|aquamarine|thach anh|hong ngoc|ngoc luc bao|da mau/.test(
+        stone,
       );
     default:
       return true;

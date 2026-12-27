@@ -21,22 +21,7 @@ export default function Support() {
   const matches = Array.isArray(selected)
     ? suggested.filter((p) => selected.includes(p._id)).slice(0, 4)
     : [];
-  const picks = orderId ? [] : matches.length ? matches : suggested.slice(0, 3);
-  const brief = picks.length
-    ? "Mình đang cân nhắc " +
-      picks
-        .map(
-          (p) =>
-            p.name +
-            " (" +
-            Number(p.salePrice ?? p.price).toLocaleString("vi-VN") +
-            "₫, " +
-            p.dssScore +
-            "/100 điểm phù hợp)",
-        )
-        .join(", ") +
-      ". Nhờ MIRA tư vấn thêm về chất liệu và độ phù hợp khi đeo nhé."
-    : undefined;
+  const picks = orderId ? [] : matches;
   return (
     <main className="support-page mira-studio">
       <header className="studio-head">
@@ -63,11 +48,7 @@ export default function Support() {
           <div className="studio-guide-body">
             {picks.length > 0 ? (
               <>
-                <h3>
-                  {matches.length
-                    ? "Các mẫu bạn đang so sánh"
-                    : "Gợi ý gần nhất của bạn"}
-                </h3>
+                <h3>Các mẫu bạn đang so sánh</h3>
                 {picks.map((p) => (
                   <Link
                     className="studio-pick"
@@ -120,7 +101,6 @@ export default function Support() {
               <SupportThread
                 key={orderId || "general"}
                 endpoint="/support/mine"
-                brief={brief}
                 orderId={orderId}
               />
             </>

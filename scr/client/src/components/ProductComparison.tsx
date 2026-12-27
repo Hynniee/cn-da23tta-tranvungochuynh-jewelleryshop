@@ -112,7 +112,7 @@ export default function ProductComparison({
                   <th key={product._id} scope="col">
                     <Link
                       to={
-                        diamond
+                        diamond && !product.slug
                           ? `/diamond/${product._id}`
                           : `/product/${product.slug}`
                       }

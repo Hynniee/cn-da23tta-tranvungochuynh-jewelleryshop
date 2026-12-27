@@ -265,6 +265,7 @@ export default function Header({ showAdmin }: { showAdmin: boolean }) {
                 },
                 { label: "Bông tai", to: "/shop?category=Bông tai" },
                 { label: "Vòng tay", to: "/shop?category=Vòng tay" },
+                { label: "Lắc tay", to: "/shop?category=Lắc tay" },
                 { label: "Bộ trang sức", to: "/shop?category=Bộ trang sức" },
                 { label: "Lắc chân", to: "/shop?category=Lắc chân" },
                 { label: "Charm", to: "/shop?category=Charm" },
@@ -276,10 +277,10 @@ export default function Header({ showAdmin }: { showAdmin: boolean }) {
               items: [
                 { label: "Trang sức vàng", to: "/shop?collection=vang" },
                 { label: "Trang sức cưới", to: "/shop?collection=cuoi" },
-                { label: "Bạc 925", to: "/shop?collection=bac" },
+                { label: "Trang sức bạc", to: "/shop?collection=bac" },
                 { label: "Ngọc trai", to: "/shop?collection=ngoc-trai" },
                 { label: "Đá màu", to: "/shop?collection=da-mau" },
-                { label: "Trang sức kim cương", to: "/shop?stone=Kim cương" },
+                { label: "Trang sức kim cương", to: "/shop?collection=kim-cuong" },
               ],
             },
           ].map((menu) => (

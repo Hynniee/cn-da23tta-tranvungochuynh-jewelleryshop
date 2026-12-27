@@ -18,9 +18,14 @@ export async function request(path: string, options: RequestInit = {}) {
   for (let attempt = 0; ; attempt++) {
     try {
       response = await fetch(API + path, { ...options, headers, signal });
+      // A restarting dev proxy may return an empty 500 before the API is ready.
+      const retryProxyError =
+        attempt === 0 &&
+        response.status === 500 &&
+        !response.headers.get("content-type")?.includes("application/json");
       if (
         !readOnly ||
-        ![502, 503, 504].includes(response.status) ||
+        (!retryProxyError && ![502, 503, 504].includes(response.status)) ||
         attempt >= 5
       )
         break;
@@ -57,7 +62,7 @@ export async function request(path: string, options: RequestInit = {}) {
       new Error(
         error?.message || `Không thể xử lý yêu cầu (${response.status})`,
       ),
-      { status: response.status, code: error?.code },
+      { status: response.status, code: error?.code,stockIndex:error?.stockIndex },
     );
   }
   return response.status === 204 ? null : response.json();

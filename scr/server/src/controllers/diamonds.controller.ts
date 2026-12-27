@@ -7,7 +7,7 @@ export const listDiamonds: RequestHandler = async (_q, res) =>
   res.json(await Diamond.find().sort({ price: 1 }));
 
 export const rankDiamondsForRequest: RequestHandler = async (req, res) =>
-  res.json(await rankDiamonds(req.body));
+  res.json(await rankDiamonds(req.body, new Set(), true));
 
 export const getDiamond: RequestHandler = async (req, res) => {
   if (!mongoose.isValidObjectId(req.params.id))

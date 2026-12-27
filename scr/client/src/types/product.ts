@@ -19,4 +19,7 @@ export type Product = {
   featured?: boolean;
   hotDeal?: boolean;
   rating?: number;
+  sold?: number;
+  reviewCount?: number;
+  hasDemoStats?: boolean;
 };

@@ -134,6 +134,8 @@ export async function recommendForAdvisor(
   criteria: any,
   seen: ReadonlySet<string> = new Set(),
   strict = false,
+  diversify = false,
+  preferredIds?: ReadonlySet<string>,
 ) {
   const { products, pref, weights } = await recommendationCandidates(
     userId,
@@ -145,6 +147,8 @@ export async function recommendForAdvisor(
   );
   const within = eligible.filter((p) => withinBudget(p, criteria));
   const matches = within.filter((p) => matchesRequestedDetails(p, criteria));
+  const preferred =
+    preferredIds && matches.filter((p) => preferredIds.has(String(p._id)));
   // Offer substitutes in the requested category and budget when no exact item is available.
   const similar =
     !strict &&
@@ -182,11 +186,14 @@ export async function recommendForAdvisor(
         ? within.filter(
             (product) => detailsMatched(product) === bestDetailCount,
           )
-        : matches,
+        : preferred?.length
+          ? preferred
+          : matches,
       pref,
       weights,
       criteria,
       limit,
+      diversify,
     ),
     total: matches.length,
     similar,
@@ -200,8 +207,9 @@ function rankRecommendations(
   weights: ReturnType<typeof resolveWeights>,
   criteria: any,
   limit: number,
+  diversify = false,
 ) {
-  return products
+  const ranked = products
     .map((p) => {
       const price = priceOf(p);
       const hasBudget =
@@ -281,7 +289,20 @@ function rankRecommendations(
         b.rankingValue - a.rankingValue ||
         (a.salePrice ?? a.price) - (b.salePrice ?? b.price) ||
         String(a._id).localeCompare(String(b._id)),
-    )
+    );
+  // Preserve the ranking within each category and fill remaining slots in rank order.
+  if (diversify) {
+    const first = new Map<string, (typeof ranked)[number]>();
+    for (const item of ranked) {
+      if (!first.has(item.category)) first.set(item.category, item);
+    }
+    ranked.sort(
+      (a, b) =>
+        Number(first.get(b.category) === b) -
+        Number(first.get(a.category) === a),
+    );
+  }
+  return ranked
     .slice(
       0,
       Number.isFinite(limit) ? Math.max(1, Math.min(50, Math.floor(limit))) : 8,

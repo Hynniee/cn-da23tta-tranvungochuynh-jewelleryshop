@@ -11,6 +11,7 @@ export class PromotionError extends Error {
   constructor(
     message: string,
     public status = 400,
+    public stockIndex?: number,
   ) {
     super(message);
   }
@@ -240,7 +241,11 @@ export async function quoteOrder(
       .lean();
     const quantity = (quantities.get(item.product) || 0) + item.quantity;
     if (!raw || !Number.isFinite(raw.stock) || raw.stock < quantity)
-      throw new PromotionError("Sản phẩm không đủ tồn kho", 409);
+      throw new PromotionError(
+        "Sản phẩm không đủ tồn kho",
+        409,
+        normalized.length,
+      );
     const product = promotedProduct(raw, [], now);
     if (
       !Number.isSafeInteger(product.price) ||
@@ -270,6 +275,7 @@ export async function quoteOrder(
       throw new PromotionError(
         `Kích cỡ ${item.size} của ${product.name} không đủ tồn kho`,
         409,
+        normalized.length,
       );
     normalized.push({
       product: product._id,

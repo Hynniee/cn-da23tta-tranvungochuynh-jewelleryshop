@@ -63,9 +63,7 @@ export default function CatalogFilters({
         title="DANH MỤC"
         values={categories.map((value) => ({ value, label: value }))}
         selected={params.getAll("category")}
-        onToggle={(value) =>
-          change("category", params.get("category") === value ? "" : value)
-        }
+        onToggle={(value) => toggle("category", value)}
       />
       <Filter
         title="CHẤT LIỆU KIM LOẠI"
@@ -95,7 +93,6 @@ export default function CatalogFilters({
             }}
           >
             {bins.map((count, i) => {
-              if (!count) return null;
               const floor =
                 Math.floor((i * scaleMax) / PRICE_BINS) + (i ? 1 : 0);
               const ceiling = Math.floor(((i + 1) * scaleMax) / PRICE_BINS);
@@ -107,15 +104,16 @@ export default function CatalogFilters({
                   title={label}
                   aria-label={label}
                   className={
-                    ceiling >= minPrice && floor <= maxPrice
+                    count > 0 && ceiling >= minPrice && floor <= maxPrice
                       ? "in-budget"
                       : undefined
                   }
-                  disabled={ceiling < minPrice}
+                  disabled={!count || ceiling < minPrice}
                   onClick={() => change("maxPrice", String(ceiling))}
                   style={{
                     gridColumn: i + 1,
-                    height: Math.max(10, Math.sqrt(count / peak) * 100) + "%",
+                    height:
+                      8 + 92 * (Math.log1p(count) / Math.log1p(peak)) + "%",
                   }}
                 />
               );

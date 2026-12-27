@@ -330,7 +330,8 @@ dialog.customer-detail {
   line-height: 1.6;
   overflow-wrap: anywhere;
 }
-.advisor-feedback p, .advisor-criteria p {
+.advisor-feedback p,
+.advisor-criteria p {
   margin: 0;
 }
 .advisor-feedback p + p {
@@ -470,5 +471,55 @@ dialog.customer-detail {
   }
   .advisor-page {
     padding-inline: 16px;
+  }
+}
+
+.diamond-results {
+  scroll-margin-top: 118px;
+}
+.diamond-results .diamond-response {
+  border: 1px solid #e5d8c6;
+  background: #fffaf2;
+  border-radius: 14px;
+  padding: 22px;
+  margin-top: 24px;
+}
+.diamond-results .diamond-response h2 {
+  margin: 0 0 10px;
+  font:
+    400 clamp(22px, 2.2vw, 31px)/1.35 "Noto Serif",
+    serif;
+}
+.diamond-response p {
+  margin: 8px 0 14px;
+  line-height: 1.65;
+}
+.diamond-response a {
+  color: #7c551f;
+  font-weight: 600;
+  font-size: 14px;
+}
+.diamond-results .diamond-table {
+  max-width: none;
+}
+.diamond-results .diamond-table strong {
+  white-space: nowrap;
+  font-size: 16px;
+  color: #78511d;
+}
+@media (min-width: 1051px) {
+  .diamond-results .diamond-table article {
+    grid-template-columns: minmax(155px, 2fr) 60px repeat(
+        3,
+        minmax(70px, 1fr)
+      ) 111px 74px 96px;
+  }
+}
+@media (max-width: 1050px) {
+  .diamond-results .diamond-table article {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .diamond-results .diamond-table article > a:first-child {
+    grid-column: 1/-1;
   }
 }

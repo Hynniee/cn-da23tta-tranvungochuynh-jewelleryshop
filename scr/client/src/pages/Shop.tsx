@@ -1,3 +1,4 @@
+import { ProductStats, byRating } from "../components/ProductStats";
 import { readStoredObject } from "../lib/storage";
 import { token } from "../lib/api";
 import { matchesSearch } from "../../../server/src/services/catalog-search";
@@ -6,8 +7,20 @@ import CatalogFilters from "../components/CatalogFilters";
 import { MAX_BUDGET, PRICE_BINS, PRICE_STEP } from "../lib/catalogFilters";
 import Image from "../components/Image";
 import ProductBuyButton from "../components/ProductBuyButton";
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import {
+  Fragment,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import {
+  Link,
+  useLocation,
+  useNavigationType,
+  useSearchParams,
+} from "react-router-dom";
 import { Heart, RotateCcw, Search, SlidersHorizontal } from "lucide-react";
 import { request } from "../lib/api";
 import type { Product } from "../types/product";
@@ -16,6 +29,9 @@ import { getWishlist, toggleWishlist } from "../store/wishlist";
 import { trackBehavior } from "../lib/behavior";
 
 const PAGE_SIZE = 9;
+// Reserve the previous list height while the API reloads so the browser
+// can restore deep scroll positions before product cards are mounted.
+let previousList: { key: string; height: number } | undefined;
 const price = (p: Product) => Number(p.salePrice ?? p.price);
 
 export default function Shop({
@@ -23,19 +39,26 @@ export default function Shop({
 }: {
   allProducts?: boolean;
 }) {
+  const { key } = useLocation();
+  const navigationType = useNavigationType();
+  const list = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const page = list.current;
+    return () => {
+      if (page) previousList = { key, height: page.offsetHeight };
+    };
+  }, [key]);
   const [params, setParams] = useSearchParams();
   const [filtersOpen, setFiltersOpen] = useState(
     () => window.matchMedia("(min-width: 761px)").matches,
   );
   const [products, setProducts] = useState<Product[]>([]);
-  const [sales, setSales] = useState<Record<string, number>>({});
-  const [salesLoading, setSalesLoading] = useState(true);
-  const [salesError, setSalesError] = useState(false);
   const [loading, setLoading] = useState(true);
   const [notice, setNotice] = useState("");
   const [attempt, setAttempt] = useState(0);
   const [wishlist, setWishlist] = useState(getWishlist);
-  const category = params.get("category") || "";
+  const selectedCategories = params.getAll("category").filter(Boolean);
+  const category = selectedCategories.length === 1 ? selectedCategories[0] : "";
   const selectedMaterials = params.getAll("material");
   const stone = params.get("stone") || "";
   const collection = params.get("collection") || "";
@@ -112,33 +135,6 @@ export default function Shop({
       .finally(() => {
         if (active) setLoading(false);
       });
-    setSalesLoading(true);
-    setSalesError(false);
-    request("/products/home-highlights", { signal: controller.signal })
-      .then((data) => {
-        if (!active) return;
-        setSales(
-          Object.fromEntries(
-            data.sales.map(
-              (sale: {
-                product: string;
-                orders: number;
-                quantity: number;
-                showcaseOrders: number;
-              }) => [sale.product, sale.orders ?? sale.quantity],
-            ),
-          ),
-        );
-      })
-      .catch(() => {
-        if (active) {
-          setSales({});
-          setSalesError(true);
-        }
-      })
-      .finally(() => {
-        if (active) setSalesLoading(false);
-      });
     const update = () => setWishlist(getWishlist());
     window.addEventListener("wishlistchange", update);
     return () => {
@@ -166,17 +162,21 @@ export default function Shop({
     );
   }
   function toggle(key: string, value: string) {
-    setParams((current) => {
-      const next = new URLSearchParams(current);
-      const values = next.getAll(key);
-      next.delete(key);
-      (values.includes(value)
-        ? values.filter((item) => item !== value)
-        : [...values, value]
-      ).forEach((item) => next.append(key, item));
-      next.delete("page");
-      return next;
-    });
+    scrollAfterPagination.current = false;
+    setParams(
+      (current) => {
+        const next = new URLSearchParams(current);
+        const values = next.getAll(key);
+        next.delete(key);
+        (values.includes(value)
+          ? values.filter((item) => item !== value)
+          : [...values, value]
+        ).forEach((item) => next.append(key, item));
+        next.delete("page");
+        return next;
+      },
+      { preventScrollReset: true },
+    );
   }
   const candidates = useMemo(() => {
     return products.filter(
@@ -185,9 +185,10 @@ export default function Shop({
           (group === "featured"
             ? true
             : group === "bestSeller"
-              ? (sales[p._id] || 0) > 0
+              ? (p.sold || 0) > 0
               : p.salePrice != null && p.salePrice < p.price)) &&
-        (!category || p.category === category) &&
+        (!selectedCategories.length ||
+          selectedCategories.includes(p.category)) &&
         (!selectedMaterials.length || selectedMaterials.includes(p.material)) &&
         (!stone || (p.stone || "Không đính đá") === stone) &&
         (!offersOnly || (p.salePrice != null && p.salePrice < p.price)) &&
@@ -205,7 +206,7 @@ export default function Shop({
           search,
         ),
     );
-  }, [products, sales, params.toString()]);
+  }, [products, params.toString()]);
   // The selected price interval highlights the histogram without changing its distribution.
   const prices = candidates.map(price);
   const step = PRICE_STEP * PRICE_BINS;
@@ -227,15 +228,12 @@ export default function Shop({
             : sort === "name"
               ? a.name.localeCompare(b.name, "vi")
               : group === "bestSeller"
-                ? (sales[b._id] || 0) - (sales[a._id] || 0) ||
-                  Object.keys(sales).indexOf(a._id) -
-                    Object.keys(sales).indexOf(b._id)
+                ? (b.sold || 0) - (a.sold || 0) || a._id.localeCompare(b._id)
                 : group === "hotDeal"
                   ? price(a) / a.price - price(b) / b.price
-                  : Number(!!b.featured) - Number(!!a.featured) ||
-                    price(a) - price(b),
+                  : byRating(a, b),
       );
-  }, [candidates, sales, group, minPrice, maxPrice, sort]);
+  }, [candidates, group, minPrice, maxPrice, sort]);
   const pages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const currentPage = Math.min(Math.floor(page), pages);
   const shown = filtered.slice(
@@ -255,7 +253,15 @@ export default function Shop({
     resultsRef.current?.scrollIntoView({ block: "start", behavior: "instant" });
   }, [currentPage]);
   return (
-    <main className="shop-page">
+    <main
+      ref={list}
+      className="shop-page"
+      style={
+        loading && navigationType === "POP" && previousList?.key === key
+          ? { minHeight: previousList.height }
+          : undefined
+      }
+    >
       <div className="shop-breadcrumb">
         <Link to="/">Trang chủ</Link>
         <span>/</span>
@@ -277,7 +283,7 @@ export default function Shop({
               ? "earrings"
               : category === "Dây chuyền" || category === "Mặt dây chuyền"
                 ? "necklaces"
-                : category === "Vòng tay" || category === "Lắc chân"
+                : ["Vòng tay", "Lắc tay", "Lắc chân"].includes(category)
                   ? "bracelets"
                   : category?.startsWith("Nhẫn")
                     ? "rings"
@@ -298,13 +304,11 @@ export default function Shop({
             ? groupLabel
             : offersOnly
               ? "Ưu đãi trang sức"
-              : category
-                ? category
+              : selectedCategories.length
+                ? category || `${selectedCategories.length} danh mục đã chọn`
                 : allProducts
                   ? "Tất cả sản phẩm"
-                  : category ||
-                    collectionLabels[collection] ||
-                    "Bộ sưu tập trang sức MIRA"}
+                  : collectionLabels[collection] || "Bộ sưu tập trang sức MIRA"}
         </h1>
         {group !== "bestSeller" && (
           <p>
@@ -322,6 +326,8 @@ export default function Shop({
                           "Những điểm sáng nhỏ bên gương mặt, từ dáng nụ đến khuyên dài.",
                         "Vòng tay":
                           "Phối một chiếc vòng thanh mảnh hoặc kết hợp nhiều lớp theo cách của bạn.",
+                        "Lắc tay":
+                          "Chọn kiểu mắt dây và độ dài phù hợp để lắc tay ôm nhẹ cổ tay.",
                         "Nhẫn cưới":
                           "Khám phá những thiết kế đồng điệu dành cho hai người.",
                       } as Record<string, string>
@@ -344,16 +350,20 @@ export default function Shop({
           <span>{collectionInfo.note}</span>
           <Link
             to={
-              collection === "cuoi"
-                ? "/appointments?interest=Trang%20s%E1%BB%A9c%20c%C6%B0%E1%BB%9Bi"
-                : collection === "bac" || collection === "ngoc-trai"
-                  ? "/jewelry-care"
-                  : "/appointments"
+              collection === "kim-cuong"
+                ? "/diamond-dss"
+                : collection === "cuoi"
+                  ? "/appointments?interest=Trang%20s%E1%BB%A9c%20c%C6%B0%E1%BB%9Bi"
+                  : collection === "bac" || collection === "ngoc-trai"
+                    ? "/jewelry-care"
+                    : "/appointments"
             }
           >
-            {collection === "bac" || collection === "ngoc-trai"
-              ? "Cẩm nang bảo quản"
-              : "Đặt lịch tư vấn"}{" "}
+            {collection === "kim-cuong"
+              ? "So sánh 4Cs"
+              : collection === "bac" || collection === "ngoc-trai"
+                ? "Cẩm nang bảo quản"
+                : "Đặt lịch tư vấn"}{" "}
             →
           </Link>
         </aside>
@@ -397,7 +407,7 @@ export default function Shop({
               placeholder="Tìm tên trang sức, chất liệu..."
             />
           </div>
-          {(category ||
+          {(selectedCategories.length > 0 ||
             selectedMaterials.length > 0 ||
             minPrice > 0 ||
             inStock ||
@@ -413,7 +423,7 @@ export default function Shop({
               <span>
                 Đang lọc:{" "}
                 {[
-                  category,
+                  ...selectedCategories,
                   ...selectedMaterials,
                   ...selectedSizes.map((s) => "Cỡ " + s),
                   ...occasions,
@@ -462,19 +472,16 @@ export default function Shop({
               </select>
             </label>
           </div>
-          {loading || (group === "bestSeller" && salesLoading) ? (
+          {loading ? (
             <p role="status">Đang tải bộ sưu tập...</p>
-          ) : group === "bestSeller" && salesError ? (
-            <div className="catalog-notice" role="alert">
-              <p>Không tải được dữ liệu bán chạy.</p>
-              <button onClick={() => setAttempt((value) => value + 1)}>
-                Thử lại
-              </button>
-            </div>
           ) : notice ? null : !shown.length ? (
             <section className="lux-empty">
               <h2>Không có sản phẩm phù hợp</h2>
-              <button type="button" className="catalog-reset" onClick={() => setParams({})}>
+              <button
+                type="button"
+                className="catalog-reset"
+                onClick={() => setParams({})}
+              >
                 <RotateCcw size={16} strokeWidth={1.8} aria-hidden="true" />
                 Đặt lại bộ lọc
               </button>
@@ -520,6 +527,7 @@ export default function Shop({
                   <Link to={`/product/${p.slug}`}>
                     <h3>{p.name}</h3>
                   </Link>
+                  <ProductStats product={p} />
                   <div className="card-bottom">
                     <strong>{price(p).toLocaleString("vi-VN")}₫</strong>
                     {p.salePrice != null && p.salePrice < p.price && (

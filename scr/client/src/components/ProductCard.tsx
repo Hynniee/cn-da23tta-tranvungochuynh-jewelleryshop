@@ -1,3 +1,4 @@
+import { ProductStats } from "./ProductStats";
 import Image from "./Image";
 import ProductBuyButton from "./ProductBuyButton";
 import { useEffect, useState } from "react";
@@ -49,6 +50,7 @@ export default function ProductCard({ p }: { p: any }) {
       <Link to={`/product/${p.slug}`}>
         <h3>{p.name}</h3>
       </Link>
+      <ProductStats product={p} />
       <strong>{Number(p.salePrice ?? p.price).toLocaleString("vi-VN")}₫</strong>
       {p.salePrice != null && p.salePrice < p.price && (
         <del className="original-price">

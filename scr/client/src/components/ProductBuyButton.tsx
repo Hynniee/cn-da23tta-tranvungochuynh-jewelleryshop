@@ -33,6 +33,18 @@ export default function ProductBuyButton({ product }: { product: BuyProduct }) {
         Tạm hết hàng
       </button>
     );
+  if (product.category === "Nhẫn cưới")
+    return (
+      <div className="card-purchase">
+        <Link
+          className="product-buy-button"
+          style={{ gridColumn: "1 / -1" }}
+          to={"/product/" + product.slug + "#purchase"}
+        >
+          Chọn ni cặp nhẫn <ArrowUpRight size={16} />
+        </Link>
+      </div>
+    );
   function selection(size: string) {
     return {
       _id: product._id,

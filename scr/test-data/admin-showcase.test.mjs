@@ -97,6 +97,37 @@ try {
   assert.equal((await api("/auth/me/membership")).points, 24);
   assert.equal((await api("/auth/me/reviews")).length, 1);
   token = (await api("/auth/login", admin, "POST")).token;
+  const created = await api(
+    "/editorial/posts",
+    {
+      title: "Bài kiểm thử",
+      body: "Nội dung gốc",
+      cover: "rings",
+      published: true,
+    },
+    "POST",
+  );
+  const guide = (await api("/editorial/blog")).find((row) => row.topic);
+  for (const post of [created, guide]) {
+    for (const published of [false, true]) {
+      await api(
+        "/editorial/posts/" + post._id + "/visibility",
+        { published },
+        "PATCH",
+      );
+      const publicRows = await api("/editorial/blog");
+      assert.equal(
+        publicRows.some((row) => row._id === post._id),
+        published,
+      );
+      const saved = (await api("/editorial/posts")).find(
+        (row) => row._id === post._id,
+      );
+      assert.equal(saved.published, published);
+      assert.equal(saved.body, post.body);
+      assert.equal(saved.cover, post.cover);
+    }
+  }
   for (const featured of [true, false]) {
     const saved = await api(
       "/products/admin/feature-all",

@@ -1,3 +1,4 @@
+import { ArrowUpRight, Gem } from "lucide-react";
 import { Link } from "react-router-dom";
 import { storefrontDescriptions } from "../lib/storefront-product-descriptions";
 import "./product-information.css";
@@ -9,6 +10,8 @@ export type ProductInformationData = {
   category?: string;
   material?: string;
   stone?: string;
+  metalColor?: string;
+  gemstones?: string[];
   shape?: string;
   carat?: number;
   ringStyle?: string;
@@ -29,7 +32,8 @@ const shapeLabels: Readonly<Record<string, string>> = {
 function productDescription(product: ProductInformationData) {
   const description = product.description?.trim();
   const code = product.slug.match(/^trang-suc-(\d{4})$/)?.[1];
-  const imported = code && product.isIllustrative && storefrontDescriptions[code];
+  const imported =
+    code && product.isIllustrative && storefrontDescriptions[code];
   const boilerplate =
     description?.startsWith(`${product.name}. `) &&
     /Chất liệu\/đá quý chỉ ghi|Thông số thương mại chỉ phục vụ/u.test(
@@ -67,7 +71,8 @@ export default function ProductInformation({
         : "Chất liệu",
       material || "Chưa xác định",
     ],
-    ["Đá / điểm nhấn", stoneLabel],
+    ["Màu kim loại", product.metalColor],
+    ["Đá / điểm nhấn", product.gemstones?.join(" · ") || stoneLabel],
     ["Kiểu nhẫn", product.ringStyle],
     ["Dáng đá", product.shape && shapeLabels[product.shape]],
     [
@@ -92,24 +97,32 @@ export default function ProductInformation({
       className="pd-services pd-information"
       aria-labelledby="product-information-title"
     >
-      <h2 id="product-information-title">Thông tin sản phẩm</h2>
       <div className="pd-information-body">
-        {description && (
-          <div className="pd-information-description">
-            <h3>Thiết kế</h3>
-            <p>{description}</p>
-          </div>
-        )}
-        <dl className="product-specs pd-information-specs">
-          {specs.map(([label, value]) =>
-            value ? (
-              <div key={label}>
-                <dt>{label}</dt>
-                <dd>{value}</dd>
-              </div>
-            ) : null,
-          )}
-        </dl>
+        <div className="pd-information-description">
+          <span className="info-kicker">
+            <Gem size={17} aria-hidden="true" /> MIRA JEWELRY
+          </span>
+          <h2 id="product-information-title">Thông tin sản phẩm</h2>
+          {description?.split(/\n\s*\n/).map((paragraph, i) => (
+            <p key={i}>{paragraph}</p>
+          ))}
+        </div>
+        <aside className="info-details">
+          <h3>Chi tiết thiết kế</h3>
+          <dl className="product-specs pd-information-specs">
+            {specs.map(([label, value]) =>
+              value ? (
+                <div key={label}>
+                  <dt>{label}</dt>
+                  <dd>{value}</dd>
+                </div>
+              ) : null,
+            )}
+          </dl>
+          <Link to="/mira-care">
+            Chăm sóc cùng MIRA Care <ArrowUpRight size={17} />
+          </Link>
+        </aside>
       </div>
       <div className="pd-information-support">
         {product.isIllustrative && (
@@ -125,7 +138,6 @@ export default function ProductInformation({
             )}
           </p>
         )}
-        <Link to="/jewelry-care">Hướng dẫn bảo quản trang sức</Link>
       </div>
     </section>
   );

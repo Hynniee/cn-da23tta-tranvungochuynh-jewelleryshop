@@ -1,6 +1,6 @@
 import AdminPager from "./AdminPager";
 import { useEffect, useState, useRef, type FormEvent } from "react";
-import { Crown, Search, Settings2, X } from "lucide-react";
+import { Crown, RefreshCw, Search, Settings2, X } from "lucide-react";
 import { request } from "../lib/api";
 import type { Tier } from "./Membership";
 import "./admin-membership.css";
@@ -58,7 +58,12 @@ export default function AdminMembership() {
             if (!controller.signal.aborted) setData(result);
           })
           .catch((e) => {
-            if (!controller.signal.aborted) setError(e.message);
+            if (!controller.signal.aborted)
+              setError(
+                !e.status || e.status >= 500
+                  ? "Chưa tải được danh sách thành viên. Vui lòng thử lại."
+                  : e.message,
+              );
           })
           .finally(() => {
             if (!controller.signal.aborted) setLoading(false);
@@ -135,10 +140,17 @@ export default function AdminMembership() {
       </div>
       {saved && <p role="status">Đã lưu cấu hình hạng thành viên.</p>}
       {error && (
-        <p role="alert">
-          {error}{" "}
-          <button onClick={() => setReload((n) => n + 1)}>Thử lại</button>
-        </p>
+        <div className="am-retry" role="alert">
+          <span>{error}</span>
+          <button
+            type="button"
+            className="admin-primary"
+            disabled={loading}
+            onClick={() => setReload((n) => n + 1)}
+          >
+            <RefreshCw size={16} aria-hidden="true" /> Thử lại
+          </button>
+        </div>
       )}
       {data && (
         <>

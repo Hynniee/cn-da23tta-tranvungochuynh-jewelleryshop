@@ -32,7 +32,7 @@ export default function Journal() {
       });
     return () => abort.abort();
   }, []);
-  const all = posts;
+  const all = [...posts].sort((a, b) => Number(!!b.topic) - Number(!!a.topic));
   const cover = (s: Story) => journalCover(s.cover);
   if (id) {
     const post = all.find((x) => x._id === id);
@@ -80,7 +80,8 @@ export default function Journal() {
         />
       </header>
       {error && <p role="status">{error}</p>}
-      {!shown.length && <p>Không có bài viết phù hợp.</p>}
+      {loading && <p role="status">Đang tải nhật ký…</p>}
+      {!loading && !error && !shown.length && <p>Không có bài viết phù hợp.</p>}
       <div>
         {shown.map((post) => (
           <Link key={post._id} to={"/blog/" + post._id}>

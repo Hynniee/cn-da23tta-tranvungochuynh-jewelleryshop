@@ -95,6 +95,39 @@ router.put("/banner", requireWritableDatabase, async (req, res) => {
   );
 });
 router.get("/posts", async (_, res) => res.json(await journalPosts()));
+router.patch(
+  "/posts/:id/visibility",
+  requireWritableDatabase,
+  async (req, res) => {
+    const { published } = req.body ?? {};
+    if (typeof published !== "boolean")
+      return res
+        .status(400)
+        .json({ message: "Trạng thái bài viết không hợp lệ" });
+    const id = req.params.id;
+    const guide = guides.find((g) => g._id === id);
+    if (guide) {
+      await Post.updateOne(
+        { guideId: id },
+        {
+          $set: { published },
+          $setOnInsert: {
+            title: guide.title,
+            body: guide.body,
+            cover: guide.cover,
+          },
+        },
+        { upsert: true },
+      );
+    } else {
+      if (!mongoose.isObjectIdOrHexString(id)) return res.sendStatus(400);
+      const result = await Post.updateOne({ _id: id }, { $set: { published } });
+      if (!result.matchedCount)
+        return res.status(404).json({ message: "Không tìm thấy bài viết" });
+    }
+    res.json({ _id: id, published });
+  },
+);
 router.post("/posts", requireWritableDatabase, async (req, res) => {
   const { _id, title, body, published } = req.body;
   const guide = guides.find((g) => g._id === _id);
@@ -118,6 +151,7 @@ router.post("/posts", requireWritableDatabase, async (req, res) => {
     return res.status(400).json({ message: "Không tìm thấy ảnh bìa." });
   const cover =
     custom ||
+    guides.some((g) => g.cover === req.body.cover) ||
     ["atelier", "rings", "necklaces", "earrings", "bracelets", "hero"].includes(
       req.body.cover,
     )

@@ -166,3 +166,63 @@ export function compareResults(
       : "Hai mẫu cùng giá, bạn có thể chọn theo thiết kế mình thích.")
   );
 }
+
+export function understatedGift(
+  items: ReturnType<typeof resultSummary>[],
+  question: string,
+) {
+  if (
+    items.length !== 2 ||
+    !/\b(nhe nhang|thanh lich|toi gian|diu dang|kin dao)\b/.test(question) ||
+    /\b(khong|ko|khong thich|dung|tranh|ngoai tru|nhung|so sanh gia)\b/.test(
+      question,
+    )
+  )
+    return;
+  const options = items
+    .map((item) => {
+      const name = fold(item.name);
+      const style = fold(item.style || "");
+      const subtle =
+        /\b(manh|tron|nho|mini|toi gian|thanh manh|thanh lich)\b/.test(
+          name + " " + style,
+        );
+      const accent = /\b(ngoi sao|dinh da|hoa tiet|ban lon|ca tinh)\b/.test(
+        name,
+      );
+      const wrist = ["Lắc tay", "Vòng tay"].includes(item.category);
+      const reason: Record<string, string> = {
+        "Lắc tay": "một điểm nhấn ở cổ tay rất hợp với áo sơ mi hoặc váy trơn",
+        "Vòng tay": "một điểm nhấn ở cổ tay rất hợp với áo sơ mi hoặc váy trơn",
+        "Bông tai": "chỉ cần vén tóc một bên là có điểm nhấn nhẹ ở gương mặt",
+        Nhẫn: "đeo riêng một chiếc sẽ tạo điểm nhấn gọn gàng trên tay",
+        "Dây chuyền": "đeo một dây với áo cổ mở sẽ tạo điểm nhấn nhẹ ở cổ",
+        "Mặt dây chuyền":
+          "phối với dây mảnh và áo trơn sẽ giữ tổng thể thanh thoát",
+      };
+      return {
+        item,
+        reason: reason[item.category],
+        score: Number(subtle) * 3 + Number(wrist) - Number(accent),
+      };
+    })
+    .sort((a, b) => b.score - a.score);
+  const [best, other] = options;
+  if (!best.reason || best.item.category === other.item.category) return;
+  return (
+    "Với gu nhẹ nhàng, thanh lịch, mình nghiêng về " +
+    best.item.name +
+    " vì " +
+    best.reason +
+    ". " +
+    (other.item.category === "Bông tai"
+      ? "Nếu bạn ấy thích làm nổi bật gương mặt thì mình chọn " +
+        other.item.name +
+        "."
+      : other.item.category === "Nhẫn"
+        ? "Còn " +
+          other.item.name +
+          " sẽ hợp hơn nếu bạn biết chính xác ni nhẫn của bạn ấy."
+        : "Bạn có thể tặng riêng món này để bạn ấy dễ phối hằng ngày.")
+  );
+}

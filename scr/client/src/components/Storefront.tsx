@@ -120,7 +120,7 @@ export default function Storefront() {
             <option value="/shop?promotion=active">Ưu đãi</option>
             <option value="/shop?collection=cuoi">Trang sức cưới</option>
             <option value="/shop?collection=vang">Trang sức vàng</option>
-            <option value="/shop?collection=bac">Bạc 925</option>
+            <option value="/shop?collection=bac">Trang sức bạc</option>
           </select>
         </label>
         <label>

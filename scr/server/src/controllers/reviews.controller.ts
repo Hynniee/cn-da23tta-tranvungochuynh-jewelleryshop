@@ -1,5 +1,5 @@
 import { storage } from "../showcase-storage.js";
-import { sampleReviews } from "../services/showcase.service.js";
+import { ratingStats, sampleReviews } from "../services/showcase.service.js";
 import type { RequestHandler } from "express";
 import mongoose from "mongoose";
 import Product from "../models/Product.js";
@@ -30,12 +30,9 @@ export const listReviews: RequestHandler = async (req: AuthRequest, res) => {
   if (!product)
     return res.status(404).json({ message: "Không tìm thấy sản phẩm" });
   const match = { product: product._id, hidden: { $ne: true } };
-  const stats = await Review.aggregate([
-    { $match: match },
-    { $group: { _id: null, total: { $sum: 1 }, average: { $avg: "$rating" } } },
-  ]);
-  const total = stats[0]?.total || 0;
-  const pages = Math.max(1, Math.ceil(total / 10));
+  const [stats] = await ratingStats(product._id);
+  const total = stats?.total || 0;
+  const pages = Math.max(1, Math.ceil((total - (stats?.samples || 0)) / 10));
   const requestedPage = Number(req.query.page);
   const page = Math.min(
     pages,
@@ -78,7 +75,7 @@ export const listReviews: RequestHandler = async (req: AuthRequest, res) => {
       createdAt: review.createdAt,
     })),
     total,
-    average: stats[0]?.average || 0,
+    average: stats?.average || 0,
     page,
     pages,
     canReview: !!order && !existing,

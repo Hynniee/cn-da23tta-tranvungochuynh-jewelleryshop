@@ -1,3 +1,4 @@
+import OrderBreakdown from "../components/OrderBreakdown";
 import { PageLoading } from "../components/PageState";
 import { readStoredObject } from "../lib/storage";
 import { credentials, rememberOrder } from "./Tracking";
@@ -8,7 +9,13 @@ import ShippingAddressFields, {
 } from "../components/ShippingAddressFields";
 import { FormEvent, useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { Check, CreditCard, LockKeyhole, Truck } from "lucide-react";
+import {
+  Check,
+  ChevronDown,
+  CreditCard,
+  LockKeyhole,
+  Truck,
+} from "lucide-react";
 import {
   getCart,
   saveCart,
@@ -27,6 +34,7 @@ import PaymentTransfer, {
 import { notify } from "../lib/notifications";
 import useAddressBook from "../controllers/useAddressBook";
 
+const previewLimit = 3;
 const money = (value: number) => `${value.toLocaleString("vi-VN")}₫`;
 
 export default function Checkout() {
@@ -35,6 +43,7 @@ export default function Checkout() {
   const buyNow = params.get("buyNow") === "1" && !orderId;
   const [loadingPayment, setLoadingPayment] = useState(Boolean(orderId));
   const [cart, setCart] = useState(() => (buyNow ? getBuyNow() : getCart()));
+  const [expanded, setExpanded] = useState(false);
   const [checkingCart, setCheckingCart] = useState(!orderId);
   const [cartReady, setCartReady] = useState(false);
   const validSizes = cartHasValidSizes(cart);
@@ -106,7 +115,6 @@ export default function Checkout() {
   );
   const subtotal = promotion.quote?.subtotal ?? cartSubtotal;
   const shipping = promotion.quote?.shippingFee ?? shippingFee(subtotal);
-  const discount = promotion.quote?.discountTotal ?? 0;
   const total = promotion.quote?.total ?? subtotal + shipping;
 
   useEffect(() => {
@@ -503,46 +511,58 @@ export default function Checkout() {
           </p>
         </form>
         <aside className="checkout-order-lux">
-          <span className="page-kicker">SẢN PHẨM ĐÃ CHỌN</span>
+          <span className="page-kicker">
+            ĐÃ CHỌN · {cart.reduce((sum, item) => sum + item.quantity, 0)} SẢN
+            PHẨM
+          </span>
           <h2>Đơn hàng của bạn</h2>
-          {cart.map((item, index) => (
-            <div
-              className="checkout-mini"
-              key={`${item._id}-${item.size}-${item.engraving || ""}`}
+          <div
+            id="checkout-lines"
+            className="checkout-lines"
+            data-expanded={expanded}
+          >
+            {cart
+              .slice(0, expanded ? cart.length : previewLimit)
+              .map((item, index) => (
+                <div
+                  className="checkout-mini"
+                  key={`${item._id}-${item.size}-${item.engraving || ""}`}
+                >
+                  <Image src={item.image} />
+                  <div>
+                    <b>{item.name}</b>
+                    <small>
+                      {item.size ? `Kích cỡ ${item.size} · ` : ""}SL{" "}
+                      {item.quantity}
+                    </small>
+                  </div>
+                  <strong>
+                    {money(
+                      (promotion.quote?.items[index]?.price ?? item.price) *
+                        item.quantity,
+                    )}
+                  </strong>
+                </div>
+              ))}
+          </div>
+          {cart.length > previewLimit && (
+            <button
+              type="button"
+              className="checkout-more"
+              aria-expanded={expanded}
+              aria-controls="checkout-lines"
+              onClick={() => setExpanded((value) => !value)}
             >
-              <Image src={item.image} />
-              <div>
-                <b>{item.name}</b>
-                <small>
-                  {item.size ? `Kích cỡ ${item.size} · ` : ""}SL {item.quantity}
-                </small>
-              </div>
-              <strong>
-                {money(
-                  (promotion.quote?.items[index]?.price ?? item.price) *
-                    item.quantity,
-                )}
-              </strong>
-            </div>
-          ))}
-          <hr />
-          <VoucherField promotion={promotion} />
-          <p>
-            <span>Tạm tính</span>
-            <b>{money(subtotal)}</b>
-          </p>
-          <p>
-            <span>Vận chuyển</span>
-            <b>{shipping ? money(shipping) : "Miễn phí"}</b>
-          </p>
-          {discount > 0 && (
-            <p className="voucher-success">
-              <span>Đã giảm bằng voucher</span>
-              <b>−{money(discount)}</b>
-            </p>
+              {expanded
+                ? "Thu gọn"
+                : "Xem thêm " + (cart.length - previewLimit) + " mục"}{" "}
+              <ChevronDown size={16} aria-hidden="true" />
+            </button>
           )}
+          <VoucherField promotion={promotion} />
+          <OrderBreakdown quote={promotion.quote} subtotal={subtotal} shipping={shipping} />
           <p className="checkout-total">
-            <span>TỔNG</span>
+            <span>Tổng thanh toán</span>
             <b>{money(total)}</b>
           </p>
         </aside>

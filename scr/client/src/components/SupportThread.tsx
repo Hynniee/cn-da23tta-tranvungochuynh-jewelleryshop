@@ -32,11 +32,9 @@ export default function SupportThread({
   endpoint,
   admin = false,
   orderId,
-  brief,
   onChange,
 }: {
   endpoint: string;
-  brief?: string;
   admin?: boolean;
   orderId?: string;
   onChange?: (conversation: SupportConversation | null) => void;
@@ -323,19 +321,6 @@ export default function SupportThread({
         <label htmlFor="support-draft">
           {admin ? "Trả lời khách hàng" : "Nhắn cho nhân viên MIRA"}
         </label>
-        {brief && !draft && !admin && (
-          <button
-            type="button"
-            className="studio-brief"
-            disabled={sending}
-            onClick={() => {
-              setDraft(brief);
-              document.getElementById("support-draft")?.focus();
-            }}
-          >
-            + Thêm gợi ý của MIRA vào bản nháp
-          </button>
-        )}
         <textarea
           id="support-draft"
           onKeyDown={sendOnEnter}

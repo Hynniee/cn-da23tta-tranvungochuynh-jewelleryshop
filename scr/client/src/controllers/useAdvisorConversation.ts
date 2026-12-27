@@ -79,7 +79,7 @@ export function useAdvisorConversation(chat?: { productSlug?: string }) {
   async function send(
     text: string,
     weights?: Record<string, number> | null,
-    targetSlug = chat?.productSlug,
+    targetSlug?: string,
     rerank = false,
   ) {
     if (!text.trim() || pending.has(key)) return;
@@ -97,7 +97,13 @@ export function useAdvisorConversation(chat?: { productSlug?: string }) {
         body: JSON.stringify({
           message: text.trim(),
           ...(rerank ? { rerank: true } : {}),
-          ...(chat ? { channel: "chat", productSlug: targetSlug } : {}),
+          ...(chat
+            ? {
+                channel: "chat",
+                productSlug: targetSlug ?? chat.productSlug,
+                selectedSuggestion: Boolean(targetSlug),
+              }
+            : {}),
           conversationId: before.conversationId,
           ...(weights !== undefined ? { weights } : {}),
         }),

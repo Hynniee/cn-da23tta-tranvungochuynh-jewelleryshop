@@ -2,12 +2,17 @@ import { RouteLoading } from "./PageState";
 import { syncWishlist } from "../store/wishlist";
 import { readStoredObject } from "../lib/storage";
 import { token } from "../lib/api";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigationType } from "react-router-dom";
 import { Outlet, ScrollRestoration } from "react-router-dom";
 import Header from "./Header";
 import Footer from "./Footer";
 import MiraAIChat from "./MiraAIChat";
-import { useEffect, useSyncExternalStore } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useSyncExternalStore,
+} from "react";
 import { trackBehavior } from "../lib/behavior";
 function subscribeSession(update: () => void) {
   window.addEventListener("storage", update);
@@ -21,6 +26,21 @@ function isAdminSession() {
 }
 export default function Layout() {
   const { pathname } = useLocation();
+  const previousPath = useRef(pathname);
+  const navigationType = useNavigationType();
+  useLayoutEffect(() => {
+    const fromDetail = /^\/(product|diamond|blog)\/[^/]+\/?$/.test(
+      previousPath.current,
+    );
+    previousPath.current = pathname;
+    if (
+      navigationType === "POP" &&
+      fromDetail &&
+      !/^\/(shop|products)\/?$/.test(pathname)
+    ) {
+      window.scrollTo({ top: 0, behavior: "instant" });
+    }
+  }, [pathname, navigationType]);
   const session = token();
   const showAdmin = useSyncExternalStore(subscribeSession, isAdminSession);
   useEffect(() => {

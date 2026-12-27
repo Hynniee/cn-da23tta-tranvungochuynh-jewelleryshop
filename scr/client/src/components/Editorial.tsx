@@ -1,3 +1,4 @@
+import { Eye, EyeOff, Undo2 } from "lucide-react";
 import AdminPager from "./AdminPager";
 import { journalCover } from "../lib/journalCover";
 import { notify } from "../lib/notifications";
@@ -190,6 +191,32 @@ export function Blog() {
   }, []);
   const [query, setQuery] = useState(""),
     [loading, setLoading] = useState(true);
+  const currentPost = posts.find((p) => p._id === form._id);
+  async function toggleVisibility() {
+    if (!currentPost?._id || busy || uploading) return;
+    setBusy(true);
+    setError("");
+    const published = !currentPost.published;
+    try {
+      await request("/editorial/posts/" + currentPost._id + "/visibility", {
+        method: "PATCH",
+        body: JSON.stringify({ published }),
+      });
+      setPosts((prev) =>
+        prev.map((p) => (p._id === currentPost._id ? { ...p, published } : p)),
+      );
+      setForm((prev) => ({ ...prev, published }));
+      notify(
+        published
+          ? "Đã hiện bài viết trên Nhật ký"
+          : "Đã ẩn bài viết khỏi Nhật ký",
+      );
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Không thể cập nhật bài viết");
+    } finally {
+      setBusy(false);
+    }
+  }
   const shown = posts.filter((p) =>
     p.title
       .toLocaleLowerCase("vi")
@@ -269,7 +296,11 @@ export function Blog() {
                 ...prev.filter((p) => p._id !== post._id),
               ]);
               setForm(post);
-              notify("Đã lưu bài viết");
+              notify(
+                form._id
+                  ? "Đã lưu bài viết"
+                  : "Đã lưu bản nháp. Bấm Hiện bài viết để đăng.",
+              );
             } catch (e: any) {
               setError(e.message);
             } finally {
@@ -297,7 +328,11 @@ export function Blog() {
                 <option value={form.cover}>Ảnh đã tải lên</option>
               )}
               {Object.entries({
-                atelier: "Xưởng chế tác",
+                "discover-rings": "Cận cảnh nhẫn",
+                "discover-earrings": "Bông tai phối đồ",
+                "discover-necklaces": "Mặt dây",
+                "discover-bracelets": "Lắc tay",
+                atelier: "Cặp nhẫn",
                 rings: "Nhẫn",
                 necklaces: "Dây chuyền",
                 earrings: "Bông tai",
@@ -341,28 +376,45 @@ export function Blog() {
               onChange={(e) => setForm({ ...form, body: e.target.value })}
             />
           </label>
-          <label>
-            <input
-              type="checkbox"
-              checked={form.published}
-              onChange={(e) =>
-                setForm({ ...form, published: e.target.checked })
-              }
-            />{" "}
-            Công khai trên website
-          </label>
-          <button disabled={busy || uploading} className="ui-primary">
-            Lưu bài viết
-          </button>
-          {form._id && (
-            <button
-              type="button"
-              disabled={busy || uploading}
-              onClick={() => setForm(empty)}
-            >
-              Hủy sửa
+          <div className="journal-actions">
+            <button disabled={busy || uploading} className="ui-primary">
+              {form._id ? "Lưu bài viết" : "Lưu bản nháp"}
             </button>
-          )}
+            {currentPost && (
+              <>
+                <button
+                  type="button"
+                  className="ui-secondary visibility-toggle"
+                  disabled={busy || uploading}
+                  onClick={toggleVisibility}
+                >
+                  {currentPost.published ? (
+                    <>
+                      <EyeOff size={16} />
+                      Ẩn bài viết
+                    </>
+                  ) : (
+                    <>
+                      <Eye size={16} />
+                      Hiện bài viết
+                    </>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  className="ui-secondary"
+                  disabled={busy || uploading}
+                  onClick={() => {
+                    setForm(empty);
+                    setError("");
+                  }}
+                >
+                  <Undo2 size={16} />
+                  Hủy sửa
+                </button>
+              </>
+            )}
+          </div>
         </form>
         {error && <p role="alert">{error}</p>}
       </div>

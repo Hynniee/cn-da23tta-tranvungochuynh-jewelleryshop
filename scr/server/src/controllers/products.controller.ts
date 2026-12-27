@@ -4,6 +4,7 @@ import type { RequestHandler } from "express";
 import mongoose from "mongoose";
 import Product from "../models/Product.js";
 import {
+  storefrontStats,
   salesRanking,
   storefrontReviews,
 } from "../services/showcase.service.js";
@@ -40,18 +41,24 @@ export const homeHighlights: RequestHandler = async (_req, res) => {
 };
 
 export const listProducts: RequestHandler = async (req, res) => {
-  const products = await Product.find({ visible: { $ne: false } })
-    .sort({ createdAt: -1 })
-    .lean();
   const now = new Date();
-  const promotions = await activeProductPromotions(now);
+  const [products, promotions, stats] = await Promise.all([
+    Product.find({ visible: { $ne: false } })
+      .sort({ createdAt: -1 })
+      .lean(),
+    activeProductPromotions(now),
+    storefrontStats(),
+  ]);
   const search = normalize(String(req.query.search || ""));
   const category = String(req.query.category || "");
   const material = String(req.query.material || "");
   const stone = String(req.query.stone || "");
   res.json(
     products
-      .map((product) => promotedProduct(product, promotions, now))
+      .map((product) => ({
+        ...promotedProduct(product, promotions, now),
+        ...stats(product),
+      }))
       .filter(
         (p) =>
           (!category || p.category === category) &&
@@ -105,9 +112,12 @@ export const getProduct: RequestHandler = async (req, res, next) => {
     const p = await Product.findOne({
       $and: [productLookup(slug), { visible: { $ne: false } }],
     }).lean();
-    return p
-      ? res.json(promotedProduct(p, await activeProductPromotions()))
-      : res.status(404).json({ message: "Không tìm thấy sản phẩm" });
+    if (!p) return res.status(404).json({ message: "Không tìm thấy sản phẩm" });
+    const [promotions, stats] = await Promise.all([
+      activeProductPromotions(),
+      storefrontStats(p._id),
+    ]);
+    return res.json({ ...promotedProduct(p, promotions), ...stats(p) });
   } catch (e) {
     next(e);
   }

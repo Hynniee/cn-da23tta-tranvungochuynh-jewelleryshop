@@ -45,25 +45,33 @@ export function saveCart(items: CartItem[]) {
 }
 
 export function addCart(item: CartItem) {
+  return addCartItems([item]);
+}
+export function addCartItems(items: CartItem[]) {
   const cart = getCart();
-  const index = cart.findIndex(
-    (x) =>
-      x._id === item._id &&
-      x.size === item.size &&
-      x.material === item.material &&
-      x.carat === item.carat &&
-      x.engraving === item.engraving,
-  );
-  const productQuantity = cart
-    .filter((x) => sameStock(item, x))
-    .reduce((sum, x) => sum + x.quantity, 0);
-  if (item.stock !== undefined && productQuantity + item.quantity > item.stock)
-    return false;
-  if (index >= 0 && cart[index].quantity + item.quantity > 100) return false;
-  if (index >= 0) cart[index].quantity += item.quantity;
-  else cart.push(item);
+  for (const item of items) {
+    const index = cart.findIndex(
+      (x) =>
+        x._id === item._id &&
+        x.size === item.size &&
+        x.material === item.material &&
+        x.carat === item.carat &&
+        x.engraving === item.engraving,
+    );
+    const productQuantity = cart
+      .filter((x) => sameStock(item, x))
+      .reduce((sum, x) => sum + x.quantity, 0);
+    if (
+      item.stock !== undefined &&
+      productQuantity + item.quantity > item.stock
+    )
+      return false;
+    if (index >= 0 && cart[index].quantity + item.quantity > 100) return false;
+    if (index >= 0) cart[index].quantity += item.quantity;
+    else cart.push(item);
+  }
   saveCart(cart);
-  trackBehavior("ADD_CART", { product: item._id });
+  for (const item of items) trackBehavior("ADD_CART", { product: item._id });
   return true;
 }
 
@@ -119,16 +127,18 @@ export function reconcileCart(
   saveCart(items);
   return items;
 }
-export function cartHasStock(items: CartItem[]): boolean {
-  return items.every(
-    (item) =>
-      item.stock === undefined ||
-      item.stock >=
-        items
-          .filter((other) => sameStock(item, other))
-          .reduce((sum, other) => sum + other.quantity, 0),
+export function exceedsStock(items: CartItem[], item: CartItem) {
+  return (
+    item.stock !== undefined &&
+    items
+      .filter((other) => sameStock(item, other))
+      .reduce((sum, other) => sum + other.quantity, 0) > item.stock
   );
 }
+export function cartHasStock(items: CartItem[]): boolean {
+  return !items.some((item) => exceedsStock(items, item));
+}
+
 export function cartHasValidSizes(items: CartItem[]): boolean {
   return items.every(
     (item) => !item.sizeOptions?.length || item.sizeOptions.includes(item.size),

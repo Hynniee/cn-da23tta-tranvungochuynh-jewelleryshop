@@ -262,3 +262,58 @@
 .province-control .is-highlighted,
 .province-control [role="option"]:hover { background: #fbf1e2; }
 .province-control [aria-selected="true"] { font-weight: 600; }
+
+.product-stats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin: 6px 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #61574b;
+}
+.product-stats .rating-score { color: #885916; font-weight: 600; }
+.checkout-lines[data-expanded="true"] {
+  max-height: min(46vh, 390px);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #bba88b transparent;
+  padding-right: 8px;
+}
+.checkout-lines .checkout-mini:last-child {border-bottom:0;}
+.checkout-lines .checkout-mini {padding-block:10px;}
+.checkout-order-lux .checkout-more {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  width:100%;
+  margin-top:10px;
+  min-height:42px;
+  border:1px solid #e6dbca;
+  background:#faf6ef;
+  border-radius:8px;
+  color:#76501e;
+  font:600 13px/1.5 "Be Vietnam Pro",sans-serif;
+  cursor:pointer;
+}
+.checkout-order-lux .checkout-more:hover {background:#f4ebdc;}
+.checkout-more[aria-expanded="true"] svg {transform:rotate(180deg);}
+
+.checkout-lines .checkout-mini b { white-space:normal; overflow-wrap:anywhere; line-height:1.5; }
+.checkout-order-lux .checkout-lines + .voucher-field, .checkout-order-lux .checkout-more + .voucher-field { margin-top:18px; }
+
+.wedding-sizes {display:grid;gap:8px;margin:14px 0;container-type:inline-size;}
+.wedding-sizes details {border:1px solid #dfd4c4;border-radius:10px;background:#fffdf9;}
+.wedding-sizes summary {display:flex;align-items:center;gap:12px;cursor:pointer;list-style:none;padding:14px 16px;font-size:14px;}
+.wedding-sizes summary::-webkit-details-marker {display:none;}
+.wedding-sizes summary span {margin-left:auto;color:#78541e;font-weight:500;}
+.wedding-sizes summary svg {color:#78541e;transition:transform .18s;}
+.wedding-sizes details[open] summary svg {transform:rotate(180deg);}
+.wedding-sizes details[open] summary {border-bottom:1px solid #eee5d8;}
+.wedding-sizes details .pd-sizes {padding:12px;}
+.wedding-sizes .pd-sizes {display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;}
+@container (max-width:400px) { .wedding-sizes .pd-sizes {grid-template-columns:repeat(5,minmax(0,1fr));} }
+.wedding-sizes .pd-sizes button {min-width:0;padding-inline:4px;}
+.wedding-sizes p {grid-column:1/-1;margin:0;font-size:13px;line-height:1.6;color:#725427;}

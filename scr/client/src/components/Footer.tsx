@@ -41,7 +41,10 @@ export default function Footer({ compact = false }: { compact?: boolean }) {
       )}
       <footer className="lux-footer">
         <div className="footer-brand">
-          <div className="footer-logo">MIRA</div>
+          <div className="footer-logo">
+            <img src="/mira-mark.svg" width="30" height="26" alt="" />
+            MIRA
+          </div>
           <p>
             Nhà chế tác kim hoàn và trang sức tuyển chọn, tôn vinh vẻ đẹp vượt
             thời gian bằng ngôn ngữ thiết kế tinh giản
@@ -83,12 +86,13 @@ export default function Footer({ compact = false }: { compact?: boolean }) {
           <Link to="/products">Tất cả sản phẩm</Link>
           <Link to="/shop?collection=vang">Nhẫn & trang sức vàng</Link>
           <Link to="/shop?collection=cuoi">Trang sức cưới</Link>
-          <Link to="/shop?collection=bac">Trang sức bạc 925</Link>
+          <Link to="/shop?collection=bac">Trang sức bạc</Link>
           <Link to="/shop?collection=ngoc-trai">Trang sức ngọc trai</Link>
         </div>
         <div>
           <b>DỊCH VỤ & ĐẶC QUYỀN</b>
           <Link to="/services/bespoke">Dịch vụ chế tác riêng</Link>
+          <Link to="/mira-care">MIRA Care</Link>
           <Link to="/services/maintenance">Bảo dưỡng trang sức</Link>
           <Link to="/policies/exchange">Chính sách thu đổi</Link>
           <Link to="/appointments">Đặt lịch tại cửa hàng</Link>

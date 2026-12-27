@@ -1,3 +1,4 @@
+import MiraCare from "./pages/MiraCare";
 import Password from "./pages/Password";
 
 import Tracking from "./pages/Tracking";
@@ -77,6 +78,7 @@ const router = createBrowserRouter([
         }),
         hydrateFallbackElement: <PageLoading />,
       },
+      { path: "/mira-care", element: <MiraCare /> },
       { path: "/jewelry-care", element: <JewelryCare /> },
       { path: "/services/bespoke", element: <ServicePage kind="bespoke" /> },
       {

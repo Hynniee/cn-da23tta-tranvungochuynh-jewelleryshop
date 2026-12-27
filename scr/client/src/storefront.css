@@ -563,3 +563,11 @@
     transition: none;
   }
 }
+
+.journal-desk .journal-actions {grid-column:1/-1;display:flex;align-items:center;flex-wrap:wrap;gap:10px;}
+.journal-desk .journal-actions button {display:inline-flex;justify-content:center;align-items:center;gap:8px;border-radius:8px;min-height:44px;padding:10px 18px;cursor:pointer;font-size:14px;line-height:1.45;}
+.journal-desk .journal-actions .ui-secondary {color:#514536;border:1px solid #d6c8b7;background:#fff;}
+.journal-desk .journal-actions .visibility-toggle {color:#75501f;border-color:#dbc5a1;background:#fcf6ec;}
+.journal-desk .journal-actions .ui-secondary:hover {background:#f3ebde;border-color:#98713c;}
+.journal-desk .journal-actions button:disabled {opacity:.6;cursor:wait;}
+@media(max-width:600px){.journal-desk .journal-actions button {flex:1 1 140px;}}

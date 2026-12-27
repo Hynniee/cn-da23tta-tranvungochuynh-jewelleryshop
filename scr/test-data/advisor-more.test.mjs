@@ -61,6 +61,43 @@ try {
     assert.equal(r.status, 200, JSON.stringify(data));
     return data;
   };
+  const specific = await ask("tv cho t sp này", undefined, "ring-13");
+  assert.deepEqual(
+    specific.products.map((p) => p.slug),
+    ["ring-13"],
+  );
+  const broad = await ask(
+    "tui cần tư vấn sp dưới 2tr",
+    specific.conversationId,
+    "ring-13",
+  );
+  assert.equal(broad.intent.category, undefined);
+  assert.equal(broad.intent.material, undefined);
+  assert.equal(broad.products.length, 5);
+  assert.ok(broad.products.every((p) => p.price < 2000000));
+  assert.ok(broad.products.some((p) => p.category === "Dây chuyền"));
+  const general = await ask(
+    "tư vấn cách học tiếng Anh",
+    broad.conversationId,
+    "ring-13",
+  );
+  assert.equal(general.products.length, 0);
+  assert.doesNotMatch(general.answer, /Nhẫn bạc/);
+  const start = await ask("tui cần tư vấn sp dưới 2tr", undefined, "ring-13");
+  const next = await ask("còn k", start.conversationId, "ring-13");
+  assert.equal(next.products.length, 5);
+  assert.ok(
+    next.products.every(
+      (p) => p.price < 2000000 && !start.products.some((x) => x._id === p._id),
+    ),
+  );
+  const picked = await ask("đại đi", start.conversationId, "ring-13");
+  assert.equal(picked.products.length, 1);
+  assert.ok(next.products.some((p) => p._id === picked.products[0]._id));
+  assert.ok(picked.answer.includes(picked.products[0].name));
+  assert.deepEqual(picked.missingCriteria, []);
+  const afterPick = await ask("còn ko", start.conversationId);
+  assert.equal(afterPick.products.length, 2);
   const first = await ask("tìm nhẫn bạc dưới 1 triệu");
   const id = first.conversationId;
   assert.equal(first.products.length, 5);
@@ -93,6 +130,30 @@ try {
   );
   assert.equal((await ask("còn mẫu nào hong")).products.length, 5);
   const catalog = mongoose.connection.db.collection("products");
+  await catalog.insertMany(
+    Array.from({ length: 8 }, (_, i) => ({
+      name: "Charm " + i,
+      slug: "charm-" + i,
+      category: "Charm",
+      material: "Vàng",
+      price: i === 7 ? 2000000 : 1500000 + i,
+      stock: 1,
+    })),
+  );
+  const other = await ask("vậy sp khác, dưới 2tr thì sao", id, "ring-0");
+  const any = await ask("sản phẩm bất kì", id, "ring-0");
+  const mixed = [...other.products, ...any.products];
+  assert.equal(mixed.length, 8);
+  assert.equal(new Set(mixed.map((p) => p._id)).size, 8);
+  assert.ok(mixed.every((p) => p.category !== "Nhẫn" && p.price < 2000000));
+  assert.equal(other.intent.category, undefined);
+  assert.equal(any.intent.material, undefined);
+  assert.equal(any.intent.budgetMax, 2000000);
+  assert.equal(any.intent.exclusiveMax, true);
+  assert.equal(new Set(other.products.map((p) => p.category)).size, 2);
+  const exhausted = await ask("xem thêm", id, "ring-0");
+  assert.equal(exhausted.intent.category, undefined);
+  assert.equal(exhausted.products.length, 0);
   await catalog.updateMany({}, { $set: { visible: false } });
   const ring = { category: "Nhẫn", material: "Bạc", stock: 2, visible: true };
   await catalog.insertMany([

@@ -1,5 +1,6 @@
 import config from "../../../server/src/data/storeConfig.json";
 export const categories = config.categories;
+export const standardShippingFee = config.shippingFee;
 export const shippingFee = (subtotal: number) =>
   subtotal <= 0 || subtotal >= config.freeShippingFrom ? 0 : config.shippingFee;
 export const freeShippingFrom = config.freeShippingFrom;

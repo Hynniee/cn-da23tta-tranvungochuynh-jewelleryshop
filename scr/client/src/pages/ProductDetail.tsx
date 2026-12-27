@@ -1,3 +1,5 @@
+import { ChevronDown } from "lucide-react";
+import { ProductStats } from "../components/ProductStats";
 import { ErrorPage, PageLoading } from "../components/PageState";
 import { selectedStock } from "../lib/inventory";
 import ProductReviews from "../components/ProductReviews";
@@ -7,7 +9,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { request } from "../lib/api";
 import { freeShippingFrom } from "../lib/commerce";
-import { addCart } from "../store/cart";
+import { addCartItems } from "../store/cart";
 import { BUY_NOW_CHECKOUT, saveBuyNow } from "../store/buy-now";
 import { notify } from "../lib/notifications";
 import { trackBehavior } from "../lib/behavior";
@@ -40,6 +42,7 @@ export default function ProductDetail() {
   const [activeImage, setActiveImage] = useState(0);
   const [quantity, setQuantity] = useState(1);
   const [size, setSize] = useState("");
+  const [secondSize, setSecondSize] = useState("");
   const [sizeError, setSizeError] = useState("");
   const [engraving, setEngraving] = useState("");
   const productSection = useRef<HTMLElement>(null);
@@ -78,6 +81,7 @@ export default function ProductDetail() {
         }
         setProduct(data);
         setSize("");
+        setSecondSize("");
       }
     };
     request(`/products/${encodeURIComponent(slug || "")}`)
@@ -106,11 +110,28 @@ export default function ProductDetail() {
   const images = product.images?.length ? product.images : ["/placeholder.svg"];
   const sizes = productSizes(product);
   const price = product.salePrice ?? product.price;
-  const availableStock = size ? selectedStock(product, size) : product.stock;
+  const pair = product.category === "Nhẫn cưới";
+  const pairStock = (first: string, second: string) => {
+    if (!first || !second) return Math.floor(product.stock / 2);
+    if (first === second || !product.sizeStocks?.length)
+      return Math.floor(selectedStock(product, first) / 2);
+    return Math.min(
+      selectedStock(product, first),
+      selectedStock(product, second),
+    );
+  };
+  const availableStock = pair
+    ? pairStock(size, secondSize)
+    : size
+      ? selectedStock(product, size)
+      : product.stock;
   const soldOut = availableStock <= 0;
-  const needsSize = sizes.length > 0 && !size;
+  const needsSize = sizes.length > 0 && (!size || (pair && !secondSize));
   const quantityDisabled = needsSize || soldOut;
-  const maxQuantity = Math.min(100, availableStock);
+  const maxQuantity = Math.min(
+    pair && size === secondSize ? 50 : 100,
+    availableStock,
+  );
   const matches = related
     .filter(
       (p) =>
@@ -120,8 +141,12 @@ export default function ProductDetail() {
     .slice(0, 4);
   function add(buyNow = false) {
     if (!product || soldOut) return;
-    if (sizes.length && !sizes.includes(size)) {
-      setSizeError("Vui lòng chọn kích cỡ trước khi mua sản phẩm");
+    if (needsSize) {
+      setSizeError(
+        pair
+          ? "Vui lòng chọn cả ni nhẫn nữ và ni nhẫn nam"
+          : "Vui lòng chọn kích cỡ trước khi mua sản phẩm",
+      );
       document
         .getElementById("product-size-options")
         ?.focus({ preventScroll: true });
@@ -147,12 +172,24 @@ export default function ProductDetail() {
       material: product.material,
       stone: product.stone,
       engraving: product.engravingAllowed ? engraving.trim() : "",
-      stock: availableStock,
+      stock: selectedStock(product, size),
       sizeStocks: product.sizeStocks,
     };
+    const items = pair
+      ? size === secondSize
+        ? [{ ...selection, quantity: quantity * 2 }]
+        : [
+            selection,
+            {
+              ...selection,
+              size: secondSize,
+              stock: selectedStock(product, secondSize),
+            },
+          ]
+      : [selection];
     if (buyNow) {
       try {
-        saveBuyNow(selection);
+        saveBuyNow(pair ? items : selection);
         navigate(BUY_NOW_CHECKOUT);
       } catch {
         notify(
@@ -162,7 +199,7 @@ export default function ProductDetail() {
       }
       return;
     }
-    const added = addCart(selection);
+    const added = addCartItems(items);
     if (!added) {
       notify("Số lượng trong giỏ đã đạt tồn kho hiện tại", "info");
       return;
@@ -191,8 +228,12 @@ export default function ProductDetail() {
             </span>
           </div>
           <h1>{product.name}</h1>
+          <ProductStats product={product} />
           <div className="pd-price-box">
-            <h2>{money(price)}</h2>
+            <h2>
+              {money(price)}
+              {pair && " / chiếc"}
+            </h2>
             {price < product.price && (
               <del className="original-price">{money(product.price)}</del>
             )}
@@ -229,7 +270,11 @@ export default function ProductDetail() {
               {product.category === "Nhẫn" ||
               product.category === "Nhẫn cưới" ? (
                 <div className="pd-option-title">
-                  <b>Chọn kích cỡ nhẫn (ni Việt Nam)</b>
+                  <b>
+                    {pair
+                      ? "Chọn ni cặp nhẫn cưới"
+                      : "Chọn kích cỡ nhẫn (ni Việt Nam)"}
+                  </b>
                   <RingSizeGuide selectedSize={size} />
                 </div>
               ) : (
@@ -238,38 +283,98 @@ export default function ProductDetail() {
                   value="Chọn kích thước phù hợp"
                 />
               )}
-              <div
-                className="pd-sizes"
-                id="product-size-options"
-                role="group"
-                aria-label="Chọn kích cỡ sản phẩm"
-                aria-describedby={
-                  sizeError ? "product-size-error" : "product-size-help"
-                }
-                tabIndex={-1}
-              >
-                {sizes.map((value) => (
-                  <button
-                    key={value}
-                    disabled={selectedStock(product, value) <= 0}
-                    title={`Kích cỡ ${value}: còn ${selectedStock(product, value)} sản phẩm`}
-                    aria-pressed={size === value}
-                    className={size === value ? "active" : ""}
-                    onClick={() => {
-                      setSize(value);
-                      setQuantity((q) =>
-                        Math.max(
-                          1,
-                          Math.min(q, 100, selectedStock(product, value)),
-                        ),
-                      );
-                      setSizeError("");
-                    }}
-                  >
-                    {value}
-                  </button>
-                ))}
-              </div>
+              {pair ? (
+                <div
+                  id="product-size-options"
+                  className="wedding-sizes"
+                  tabIndex={-1}
+                >
+                  {["Ni nhẫn nữ", "Ni nhẫn nam"].map((label, i) => (
+                    <details key={product._id + label} name="wedding-ring-size">
+                      <summary>
+                        <b>{label}</b>
+                        <span>{(i ? secondSize : size) || "Chọn ni"}</span>
+                        <ChevronDown size={18} aria-hidden="true" />
+                      </summary>
+                      <div role="group" aria-label={label} className="pd-sizes">
+                        {sizes.map((value) => {
+                          const chosen = (i ? secondSize : size) === value;
+                          const available =
+                            selectedStock(product, value) -
+                            ((i ? size : secondSize) === value ? 1 : 0);
+                          return (
+                            <button
+                              type="button"
+                              key={value}
+                              aria-pressed={chosen}
+                              className={chosen ? "active" : ""}
+                              disabled={available <= 0}
+                              title={
+                                available > 0
+                                  ? "Còn " + available + " chiếc"
+                                  : "Không đủ tồn kho"
+                              }
+                              onClick={(event) => {
+                                const panel =
+                                  event.currentTarget.closest("details");
+                                if (panel) {
+                                  panel.open = false;
+                                  panel
+                                    .querySelector("summary")
+                                    ?.focus({ preventScroll: true });
+                                }
+                                if (i) setSecondSize(value);
+                                else setSize(value);
+                                setSizeError("");
+                                setQuantity(1);
+                              }}
+                            >
+                              {value}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </details>
+                  ))}
+                  <p>
+                    Mỗi cặp gồm 2 chiếc cùng mẫu. Giá một cặp {money(price * 2)}
+                    .
+                  </p>
+                </div>
+              ) : (
+                <div
+                  className="pd-sizes"
+                  id="product-size-options"
+                  role="group"
+                  aria-label="Chọn kích cỡ sản phẩm"
+                  aria-describedby={
+                    sizeError ? "product-size-error" : "product-size-help"
+                  }
+                  tabIndex={-1}
+                >
+                  {sizes.map((value) => (
+                    <button
+                      key={value}
+                      disabled={selectedStock(product, value) <= 0}
+                      title={`Kích cỡ ${value}: còn ${selectedStock(product, value)} sản phẩm`}
+                      aria-pressed={size === value}
+                      className={size === value ? "active" : ""}
+                      onClick={() => {
+                        setSize(value);
+                        setQuantity((q) =>
+                          Math.max(
+                            1,
+                            Math.min(q, 100, selectedStock(product, value)),
+                          ),
+                        );
+                        setSizeError("");
+                      }}
+                    >
+                      {value}
+                    </button>
+                  ))}
+                </div>
+              )}
               {sizeError && (
                 <p
                   id="product-size-error"
@@ -323,7 +428,13 @@ export default function ProductDetail() {
             aria-label="Số lượng và thành tiền"
           >
             <div className="pd-stock-line" aria-live="polite">
-              <span>{size ? `Kích cỡ ${size}` : "Tình trạng kho"}</span>
+              <span>
+                {pair && size && secondSize
+                  ? "Nữ " + size + " · Nam " + secondSize
+                  : size
+                    ? `Kích cỡ ${size}`
+                    : "Tình trạng kho"}
+              </span>
               <span
                 className={`pd-stock-status ${soldOut ? "is-empty" : needsSize ? "is-pending" : "is-available"}`}
               >
@@ -331,12 +442,14 @@ export default function ProductDetail() {
                   ? "Tạm hết hàng"
                   : needsSize
                     ? "Chọn kích cỡ để xem tồn kho"
-                    : `Còn ${availableStock} sản phẩm`}
+                    : `Còn ${availableStock} ${pair ? "cặp" : "sản phẩm"}`}
               </span>
             </div>
             <div className="pd-purchase-row">
               <div className="pd-quantity">
-                <label htmlFor="purchase-quantity">Số lượng</label>
+                <label htmlFor="purchase-quantity">
+                  {pair ? "Số cặp" : "Số lượng"}
+                </label>
                 <div className="quantity-stepper">
                   <button
                     type="button"
@@ -384,7 +497,9 @@ export default function ProductDetail() {
               >
                 <span>Thành tiền</span>
                 <strong>
-                  {quantityDisabled ? "—" : money(price * quantity)}
+                  {quantityDisabled
+                    ? "—"
+                    : money(price * quantity * (pair ? 2 : 1))}
                 </strong>
               </div>
             </div>
@@ -501,7 +616,7 @@ function ProductGallery({
         ))}
       </div>
 
-      <div className="pd-insurance">
+      <Link to="/mira-care" className="pd-insurance">
         <div>
           <b>ĐÓNG GÓI & CHĂM SÓC TRANG SỨC</b>
           <p>
@@ -509,8 +624,8 @@ function ProductGallery({
             liệu
           </p>
         </div>
-        <span>MIRA CARE</span>
-      </div>
+        <span>MIRA CARE ↗</span>
+      </Link>
     </div>
   );
 }

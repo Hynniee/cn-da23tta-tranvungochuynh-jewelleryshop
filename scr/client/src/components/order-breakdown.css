@@ -1,0 +1,28 @@
+.order-breakdown {
+  display: grid;
+  gap: 9px;
+  margin: 12px 0 16px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.order-breakdown > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+.order-breakdown dd {
+  margin: 0;
+  white-space: nowrap;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.order-breakdown .saving {
+  color: #176546;
+}
+@media (max-height: 800px) {
+  .order-breakdown {
+    gap: 5px;
+    margin-block: 8px;
+  }
+}

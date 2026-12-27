@@ -48,7 +48,7 @@
   position: fixed;
   z-index: 30;
   right: calc(var(--mira-inset) + (var(--mira-size) - var(--back-top-size)) / 2);
-  bottom: calc(var(--mira-inset) + var(--mira-size) + var(--mira-gap));
+  bottom: calc(var(--cart-offset, var(--mira-inset)) + var(--mira-size) + var(--mira-gap));
   display: grid;
   place-items: center;
   width: var(--back-top-size);
@@ -60,6 +60,9 @@
   background: #302a24;
   cursor: pointer;
   box-shadow: 0 4px 16px #0003;
+}
+#root:not(:has(.mira-ai-root)) .home-back-top {
+  bottom: var(--cart-offset, var(--mira-inset));
 }
 .home-back-top:focus-visible {
   outline: 3px solid #c6ab79;

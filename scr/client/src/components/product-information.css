@@ -1,66 +1,112 @@
 .pd-services.pd-information {
-  padding-block: clamp(36px, 6vw, 64px);
-  background: var(--surface-raised, #fffdf9);
+  padding: clamp(36px, 6vw, 84px) max(20px, calc((100% - 1160px) / 2));
+  background: #fffdf9;
 }
-
 .pd-information-body {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
-  gap: clamp(20px, 4vw, 56px);
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: clamp(32px, 6vw, 88px);
+  text-align: left;
   align-items: start;
-  max-width: 1060px;
-  margin: 28px auto 0;
-  text-align: start;
 }
-
-.pd-information-description > h3 {
-  margin: 0 0 10px;
-}
-
-.pd-information-description > p {
-  margin: 0;
-  line-height: 1.8;
-  white-space: pre-line;
-}
-
-.pd-information .pd-information-specs {
-  min-width: 0;
-  margin: 0;
-  padding: 0 16px;
-  border: 1px solid var(--line, #e5dacc);
-  border-radius: 8px;
-}
-
-.pd-information .pd-information-specs > div {
-  display: grid;
-  grid-template-columns: minmax(100px, 0.8fr) minmax(0, 1.3fr);
+.info-kicker,
+.mc-kicker {
+  display: flex;
+  align-items: center;
   gap: 10px;
-  padding: 10px 0;
-  border-bottom: 1px solid var(--line, #e5dacc);
+  color: #896127;
+  font:
+    600 11px/1.6 "Be Vietnam Pro",
+    sans-serif;
+  letter-spacing: 0.18em;
+}
+.info-kicker::after {
+  content: "";
+  width: 48px;
+  height: 1px;
+  background: #c8ab79;
+}
+#product-information-title,
+.info-details h3 {
+  font:
+    400 clamp(28px, 3vw, 40px)/1.32 "Noto Serif",
+    serif;
+  margin: 14px 0 22px;
+  letter-spacing: -0.025em;
+}
+.pd-information-description p {
+  margin: 14px 0 0;
+  font-size: 15px;
+  line-height: 1.85;
+  text-wrap: pretty;
+  white-space: pre-line;
   overflow-wrap: anywhere;
 }
-
-.pd-information .pd-information-specs > div:last-child {
-  border-bottom: 0;
+.pd-information .info-details {
+  background: #f7f3ec;
+  padding: clamp(20px, 2.5vw, 36px);
+  border-radius: 16px;
+  min-width: 0;
 }
-
+.info-details h3 {
+  font-size: 23px;
+  margin: 0 0 14px;
+}
+.pd-information .pd-information-specs {
+  display: block;
+  margin: 0;
+  border: 0;
+  padding: 0;
+}
+.pd-information .pd-information-specs > div {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.2fr);
+  gap: 14px;
+  padding: 12px 0;
+  border-bottom: 1px solid #e2dacd;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  line-height: 1.7;
+}
+.pd-information .pd-information-specs dt {
+  color: #706252;
+}
 .pd-information .pd-information-specs dd {
   margin: 0;
-  text-align: start;
+  text-align: right;
+  font-weight: 500;
 }
-
-.pd-information-support {
-  max-width: 1060px;
-  margin: 16px auto 0;
-  text-align: start;
+.info-details > a {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  margin-top: 22px;
+  color: #77521f;
+  font-weight: 600;
+  font-size: 13px;
 }
-
-.pd-information-support p {
-  margin: 0 0 6px;
-  color: var(--muted, #62574c);
-}
-
+.info-details > a:hover,
 .pd-information-support a {
   text-decoration: underline;
-  text-underline-offset: 3px;
+  text-underline-offset: 4px;
+}
+.pd-information-support p {
+  font-size: 12px;
+  text-align: left;
+  margin: 18px 0 0;
+}
+.pd-gallery a.pd-insurance {
+  transition: background 0.2s;
+}
+.pd-gallery a.pd-insurance:hover {
+  background: #ede4d6;
+}
+@media (max-width: 800px) {
+  .pd-information-body {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+  .pd-information-description p {
+    font-size: 14px;
+  }
 }

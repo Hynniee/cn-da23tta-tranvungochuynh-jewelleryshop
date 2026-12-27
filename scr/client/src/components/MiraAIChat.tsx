@@ -69,7 +69,7 @@ export default function MiraAIChat() {
     [input, setInput] = useState("");
   const [greetingId, setGreetingId] = useState(1);
   const [wave, setWave] = useState(0);
-  const { key } = useLocation();
+  const { key, pathname } = useLocation();
   useEffect(() => {
     const loginPending = sessionStorage.getItem("mira_welcome_pending");
     if (!reloadPending && !loginPending) return;
@@ -136,10 +136,7 @@ export default function MiraAIChat() {
           <header>
             <div className="mira-ai-brand">
               <span className="mira-chibi-avatar" aria-hidden="true" style={{ width: 44, height: 44 }} />
-              <div>
-                <b>MIRA AI</b>
-                <small>TRỢ LÝ AI</small>
-              </div>
+              <b>MIRA AI</b>
             </div>
             <button onClick={() => setOpen(false)} aria-label="Đóng">
               <X size={19} />
@@ -157,7 +154,9 @@ export default function MiraAIChat() {
             {messages.map((m, i) => (
               <div key={i} className={`mira-msg ${m.from}`}>
                 <div className="mira-bubble">
-                  {m.text}
+                  {i === 0 && m.from === "ai" && !m.reply
+                    ? "Chào bạn, mình là MIRA 👋 Mình có thể tìm trang sức trong shop, so sánh các mẫu hoặc trò chuyện với bạn về chủ đề khác."
+                    : m.from === "ai" ? m.text.replace(/\*\*([^*]+)\*\*/g, "$1") : m.text}
                 </div>
                 {m.reply?.products?.length ? (
                   <div className="mira-chat-products">
@@ -262,7 +261,7 @@ export default function MiraAIChat() {
               aria-label="Tin nhắn cho MIRA AI"
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Nhắn cho MIRA..."
+              placeholder="Hỏi MIRA bất cứ điều gì..."
               maxLength={2000}
             />
             <button disabled={busy || !input.trim()} aria-label="Gửi">
@@ -276,7 +275,7 @@ export default function MiraAIChat() {
           )}
         </section>
       )}
-      {greetingId > 0 && !open && (
+      {pathname !== "/checkout" && pathname !== "/cart" && greetingId > 0 && !open && (
         <div className="mira-ai-greeting">
           <button
             type="button"
@@ -286,7 +285,7 @@ export default function MiraAIChat() {
               setOpen(true);
             }}
           >
-            <span>Xin chào, mình là <strong>MIRA</strong>!<br />Bạn cần mình tư vấn gì?</span>
+            <span>Xin chào, mình là <strong>MIRA</strong>!<br />Bạn muốn hỏi gì hôm nay?</span>
             <small>Bạn cần gì thì nhắn cho mình nhé!</small>
           </button>
           <button

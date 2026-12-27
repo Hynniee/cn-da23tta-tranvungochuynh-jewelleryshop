@@ -1,5 +1,6 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
+import BackToTop from "./components/BackToTop";
 import App from "./App";
 import Notifications from "./components/Notifications";
 import "@fontsource/be-vietnam-pro/400.css";
@@ -89,6 +90,7 @@ document.addEventListener(
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <App />
+    <BackToTop />
     <Notifications />
   </React.StrictMode>,
 );

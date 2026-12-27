@@ -183,7 +183,9 @@ export default function ProductReviews({ slug }: { slug: string }) {
                 <article className="review-item" key={review._id}>
                   <div className="review-author">
                     <b>{review.name}</b>
-                    {!review.isTest && <span>✓ Đã mua hàng</span>}
+                    <span>
+                      {review.isTest ? "Đánh giá mẫu" : "✓ Đã mua hàng"}
+                    </span>
                     <time dateTime={review.createdAt}>
                       {new Date(review.createdAt).toLocaleDateString("vi-VN")}
                     </time>

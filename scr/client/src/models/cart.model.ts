@@ -22,7 +22,11 @@ export function changeQuantity(
   const others = cart
     .filter((entry, i) => i !== index && sameStock(item, entry))
     .reduce((sum, entry) => sum + entry.quantity, 0);
-  if (quantity > Math.min(100, (item.stock ?? 100) - others)) return cart;
+  if (
+    quantity > item.quantity &&
+    quantity > Math.min(100, (item.stock ?? 100) - others)
+  )
+    return cart;
   return cart.map((entry, i) => (i === index ? { ...entry, quantity } : entry));
 }
 

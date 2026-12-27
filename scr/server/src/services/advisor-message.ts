@@ -21,6 +21,32 @@ const greeting =
 const restart =
   /^(?:bat dau lai(?: tu dau)?|bat dau (?:hoi thoai|tu van) moi|hoi thoai moi|tu van moi|lam lai tu dau|reset|start over|new chat|tu van lai tu dau|doi chu de|quen (?:cac |nhung )?(?:tieu chi|thong tin|nhu cau)(?: cu| truoc do| truoc)?)(?:\s+|$)/;
 
+// A request for another product can cross categories. "Mẫu khác" stays in the same one.
+export function wantsAnyProduct(message: string) {
+  const text = normalizeAdvisorText(message);
+  if (/\b(khong can|khong muon|dung goi y|viet|dich|giai thich)\b/.test(text))
+    return false;
+  return /\b(?:sp|san pham|trang suc|loai san pham|danh muc) (?:nao )?(?:khac|bat ki|bat ky|cung duoc|cung ok|gi cung duoc)\b|\b(?:bat ki|bat ky) (?:sp|san pham|trang suc)\b|\b(?:loai|mon|mau) nao cung (?:duoc|ok)\b/.test(
+    text,
+  );
+}
+
+export function shortShoppingReply(message: string) {
+  const text = normalizeAdvisorText(message);
+  if (
+    /^con(?: gi| mau| cai| nua| them| mau nao| mau nao nua)* (?:k|ko|khong|hong|hem|hok|khum|hông)(?: a| nha| vay| v| shop)*$/.test(
+      text,
+    )
+  )
+    return "more";
+  if (
+    /^(?:(?:ban|mira|shop|cu) )?(?:(?:chon|lay|goi y|tu chon|pick) )?(?:dai|tuy ban|tuy shop|sao cung duoc|gi cung duoc|bat ki|bat ky|ngau nhien|ho (?:minh|t)|giup (?:minh|t|tui)|dum (?:minh|t|tui))(?: mot| 1| mon| cai| mau| di| nha| nhe| cho| t| minh| tui| luon)*$/.test(
+      text,
+    )
+  )
+    return "pick";
+}
+
 export function asksForMore(message: string) {
   // Keep colour and size enquiries on the product-advice path.
   if (/\bmàu(?:\s|$)/iu.test(message) && !message.toLowerCase().includes("mẫu"))
@@ -64,6 +90,13 @@ export function casualReply(message: string) {
     )
   )
     return "Hẹn gặp lại bạn nhé 👋";
+}
+
+export function refersToOpenProduct(message: string) {
+  const text = normalizeAdvisorText(message);
+  return /\b(?:sp|san pham|mau|mon|chiec|cai|em|doi|bo|nhan|bong tai|hoa tai|lac tay|day chuyen|vong tay|charm|trang suc) (?:nay|nay ne|dang (?:mo|xem)|(?:minh|toi|t|tui|em) dang xem)\b|\b(?:this product|this item|this ring)\b/.test(
+    text,
+  );
 }
 
 export function requestsProductContext(message: string) {

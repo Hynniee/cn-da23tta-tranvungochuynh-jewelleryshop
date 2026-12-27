@@ -103,7 +103,9 @@ app.use(
     _next: express.NextFunction,
   ) => {
     if (err instanceof PromotionError) {
-      res.status(err.status).json({ message: err.message });
+      res
+        .status(err.status)
+        .json({ message: err.message, stockIndex: err.stockIndex });
       return;
     }
     if (isDatabaseConnectionError(err)) {

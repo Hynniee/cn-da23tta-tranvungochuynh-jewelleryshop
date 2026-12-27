@@ -1,9 +1,9 @@
+import { byRating } from "../components/ProductStats";
 import { matchesCollection } from "../lib/collections";
 import { useStorefront } from "../components/Storefront";
 import Image from "../components/Image";
 import {
   ArrowRight,
-  ArrowUp,
   Award,
   BookOpen,
   Diamond,
@@ -47,13 +47,6 @@ export default function Home() {
     }[];
   } | null>(null);
   const [highlightsError, setHighlightsError] = useState(false);
-  const [showTop, setShowTop] = useState(false);
-  useEffect(() => {
-    const update = () => setShowTop(window.scrollY > 200);
-    update();
-    window.addEventListener("scroll", update, { passive: true });
-    return () => window.removeEventListener("scroll", update);
-  }, []);
   useEffect(() => {
     const controller = new AbortController();
     setHighlightsError(false);
@@ -84,7 +77,7 @@ export default function Home() {
     return () => controller.abort();
   }, [attempt]);
   const best = [...products]
-    .sort((a, b) => Number(!!b.featured) - Number(!!a.featured))
+    .sort(byRating)
     .slice(0, featuredCount);
   const bestSellers = (highlights?.sales || [])
     .map((sale) => ({
@@ -183,10 +176,10 @@ export default function Home() {
         </div>
         <div className="collection-links">
           {[
-            ["bac", "Trang sức bạc", "Từ 390.000₫"],
+            ["bac", "Trang sức bạc", "Sắc bạc thanh lịch"],
             ["vang", "Trang sức vàng", "Vàng 14K & 18K"],
             ["ngoc-trai", "Ngọc trai", "Thanh lịch mỗi ngày"],
-            ["da-mau", "Đá màu", "Ruby · Sapphire · Emerald"],
+            ["da-mau", "Đá màu", "Ruby · Citrine · Topaz"],
           ].map(([key, title, subtitle]) => {
             const sample = products.find(
               (p) =>
@@ -480,24 +473,6 @@ export default function Home() {
           </div>
         </div>
       </section>
-      {showTop && (
-        <button
-          type="button"
-          className="home-back-top"
-          onClick={() =>
-            window.scrollTo({
-              top: 0,
-              behavior: window.matchMedia("(prefers-reduced-motion: reduce)")
-                .matches
-                ? "instant"
-                : "smooth",
-            })
-          }
-          aria-label="Cuộn về đầu trang"
-        >
-          <ArrowUp size={20} />
-        </button>
-      )}
     </div>
   );
 }

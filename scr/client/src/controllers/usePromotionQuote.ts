@@ -31,6 +31,7 @@ export default function usePromotionQuote(cart: CartItem[], enabled = true) {
   const [appliedCode, setAppliedCode] = useState(readCode);
   const [quote, setQuote] = useState<PromotionQuote | null>(null);
   const [loading, setLoading] = useState(false);
+  const [stockIndex, setStockIndex] = useState<number>();
   const [error, setError] = useState("");
   const [revision, setRevision] = useState(0);
   const items = JSON.stringify(
@@ -42,6 +43,8 @@ export default function usePromotionQuote(cart: CartItem[], enabled = true) {
     })),
   );
   useEffect(() => {
+    setStockIndex(undefined);
+    setError("");
     if (!enabled || !cart.length) {
       setQuote(null);
       setLoading(false);
@@ -49,7 +52,6 @@ export default function usePromotionQuote(cart: CartItem[], enabled = true) {
     }
     const controller = new AbortController();
     setLoading(true);
-    setError("");
     setQuote(null);
     request("/promotions/quote", {
       method: "POST",
@@ -63,8 +65,9 @@ export default function usePromotionQuote(cart: CartItem[], enabled = true) {
         if (!controller.signal.aborted) setQuote(value);
       })
       .catch((e) => {
-        if (!controller.signal.aborted)
-          setError(e instanceof Error ? e.message : "Không tính được ưu đãi");
+        if (controller.signal.aborted) return;
+        if (Number.isInteger(e.stockIndex)) setStockIndex(e.stockIndex);
+        setError(e instanceof Error ? e.message : "Không tính được ưu đãi");
       })
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false);
@@ -88,6 +91,7 @@ export default function usePromotionQuote(cart: CartItem[], enabled = true) {
   return {
     code,
     appliedCode,
+    stockIndex,
     setCode,
     quote,
     loading,

@@ -1,3 +1,8 @@
+import Product from "../models/Product.js";
+import {
+  activeProductPromotions,
+  promotedProduct,
+} from "./promotion.service.js";
 import Diamond from "../models/Diamond.js";
 const CUT = ["Fair", "Good", "Very Good", "Excellent"];
 const COLOR = [
@@ -45,14 +50,51 @@ const diamondLabels = {
   color: "Màu",
   clarity: "Độ tinh khiết",
 };
-const gradeScore = (grades: string[], value: string) =>
-  Math.max(
-    0,
-    grades.findIndex(
-      (grade) => grade.toLowerCase() === value?.trim().toLowerCase(),
-    ),
-  ) /
-  (grades.length - 1);
+function gradeScore(grades: string[], value: string) {
+  // For a reported range, use its lower grade, never the better endpoint.
+  const scores = value
+    .split("-")
+    .map((part) =>
+      grades.findIndex(
+        (grade) => grade.toLowerCase() === part.trim().toLowerCase(),
+      ),
+    );
+  return Math.max(0, Math.min(...scores)) / (grades.length - 1);
+}
+
+async function jewelryCandidates(max: number) {
+  const [products, promotions] = await Promise.all([
+    Product.find({
+      visible: { $ne: false },
+      stock: { $gt: 0 },
+      carat: { $gt: 0 },
+      $or: [
+        { stone: /kim cương/i },
+        { gemstone: /kim cương/i },
+        { gemstones: /kim cương/i },
+      ],
+    }).lean(),
+    activeProductPromotions(),
+  ]);
+  return products.flatMap((raw) => {
+    const p = promotedProduct(raw, promotions);
+    const price = p.salePrice ?? p.price;
+    if (price > max || !p.cut || !p.color || !p.clarity) return [];
+    return [
+      {
+        _id: p._id,
+        code: p.name as string,
+        slug: p.slug as string,
+        carat: p.carat as number,
+        cut: p.cut as string,
+        color: p.color as string,
+        clarity: p.clarity as string,
+        price: Number(price),
+        stock: p.stock,
+      },
+    ];
+  });
+}
 export function diamondCriteria(message: string, previous: any = {}) {
   const next: any = {
     targetCarat: previous.targetCarat,
@@ -92,6 +134,7 @@ const criteria = Object.keys(diamondWeights) as DiamondCriterion[];
 export async function rankDiamonds(
   input: any = {},
   seen: ReadonlySet<string> = new Set(),
+  includeJewelry = false,
 ) {
   if (!input || typeof input !== "object" || Array.isArray(input))
     throw Object.assign(new Error("Tiêu chí xếp hạng không hợp lệ"), {
@@ -133,11 +176,14 @@ export async function rankDiamonds(
       { status: 400 },
     );
   for (const criterion of criteria) w[criterion] /= sum;
-  const ds = await Diamond.find({
-    price: { $lte: max },
-    stock: { $gt: 0 },
-  }).lean();
-  return ds
+  const [loose, jewelry] = await Promise.all([
+    Diamond.find({
+      price: { $lte: max },
+      stock: { $gt: 0 },
+    }).lean(),
+    includeJewelry ? jewelryCandidates(max) : [],
+  ]);
+  return [...loose, ...jewelry]
     .filter((d) => !seen.has(String(d._id)))
     .map((d) => {
       const carat = Math.max(0, 1 - Math.abs(d.carat - target) / target);
