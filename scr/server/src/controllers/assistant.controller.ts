@@ -665,13 +665,14 @@ export const chat: RequestHandler = async (req: AuthRequest, res, next) => {
       !unspecified &&
       !more &&
       !pick &&
-      !!(intent.budgetMax || intent.budgetMin);
+      !(pending && session.askedGender) &&
+      (intent.category === "Nhẫn" || !!(intent.budgetMax || intent.budgetMin));
     const askNext =
       askGender ||
       opening ||
       (pending &&
         details &&
-        !turn.direct &&
+        (!turn.direct || (session.askedGender && turn.anyGender)) &&
         !askedBudget &&
         !intent.budgetMax &&
         !intent.budgetMin &&
@@ -918,6 +919,8 @@ export const chat: RequestHandler = async (req: AuthRequest, res, next) => {
         ...resultSummary(item),
         id: String(item._id),
       }));
+    session.askedGender =
+      askNext && (askGender || (pending && session.askedGender === true));
     session.lastTopic = askNext ? "consult" : "catalog";
     session.mode = mode;
     session.intent = intent;

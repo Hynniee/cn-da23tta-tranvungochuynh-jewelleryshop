@@ -82,6 +82,22 @@ try {
           result.products.every((p) => !p.gender || p.gender === label),
       );
   }
+  const short = await ask("mua nhẫn");
+  assert.equal(short.askingGender, true);
+  assert.equal(short.products.length, 0);
+  const budget = await ask("Cả hai", short.conversationId);
+  assert.match(budget.answer, /tầm giá/);
+  assert.equal(budget.products.length, 0);
+  const bounded = await ask("3tr đổ lại", short.conversationId);
+  assert.ok(!bounded.askingGender && bounded.products.length);
+  assert.equal(bounded.intent.budgetMax, 3000000);
+  assert.ok(
+    bounded.products.every(
+      (p) =>
+        (p.salePrice ?? p.price) * (p.category === "Nhẫn cưới" ? 2 : 1) <=
+        3000000,
+    ),
+  );
   const known = await ask("tui muốn mua nhẫn nam tầm 3tr");
   assert.ok(known.products.length && !known.askingGender);
   const gift = await ask("tui muốn mua quà");

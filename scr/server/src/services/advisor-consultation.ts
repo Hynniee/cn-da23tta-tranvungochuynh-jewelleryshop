@@ -51,6 +51,8 @@ export function consultationTurn(
       text,
     );
   const request =
+    /^(?:(?:tui|minh|t|toi|em|anh|chi) )?mua\b/.test(text) ||
+    (!!local.category && text === normalizeAdvisorText(local.category)) ||
     /\b(muon mua|can mua|muon tim|can tu van|muon tu van|tu van|tv|dang tim|muon sam)\b/.test(
       text,
     );
