@@ -7,6 +7,7 @@ export type AdvisorReply = {
   intent: Record<string, any>;
   missingCriteria: string[];
   optionalCriteria?: string[];
+  askingGender?: boolean;
   automaticWeights?: Record<string, number>;
   answer: string;
   products: any[];

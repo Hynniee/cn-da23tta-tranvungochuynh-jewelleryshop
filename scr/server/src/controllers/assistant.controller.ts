@@ -1,4 +1,14 @@
 import {
+  consultationTurn,
+  nextQuestion,
+  personalAdvice,
+  describeChoice,
+} from "../services/advisor-consultation.js";
+import {
+  advisorPrice,
+  giftAdviceForResults,
+} from "../services/advisor-criteria.js";
+import {
   requestedLinks,
   mentionedResults,
   linkedProducts,
@@ -238,6 +248,58 @@ export const chat: RequestHandler = async (req: AuthRequest, res, next) => {
       !comparing &&
       /\b(tim|cho xem|muon mua|xem mau)\b/.test(question) &&
       !/\b(viet|dich|giai thich|huong dan|cach|tai sao)\b/.test(question);
+    const pending = conversational && session.lastTopic === "consult";
+    const silverChain =
+      session.intent?.category === "Dây chuyền" &&
+      session.intent?.material === "Bạc";
+    const turn = consultationTurn(question, local, pending);
+    const guided =
+      conversational &&
+      turn.start &&
+      !explicitProduct &&
+      !comparing &&
+      !more &&
+      !usd &&
+      !pending;
+    const opening = guided && !local.budgetMax && !local.budgetMin;
+    const unspecified =
+      /\b(chua biet|khong ro|khong biet|chua ro|chua xac dinh|tuy|bat ky|bat ki|gi cung duoc)\b/.test(
+        question,
+      );
+    const details =
+      conversational &&
+      !chooseTwo &&
+      !focused &&
+      !explicitProduct &&
+      !comparing &&
+      !links &&
+      !more &&
+      (pending || session.lastTopic === "catalog") &&
+      !/\b(viet|dich|huong dan|tai sao|giai thich|cach do|so sanh)\b/.test(
+        question,
+      ) &&
+      Boolean(
+        turn.direct ||
+        (pending && turn.start) ||
+        local.budgetMax ||
+        local.budgetMin ||
+        local.size ||
+        local.engraving ||
+        local.recipient ||
+        local.gender ||
+        (pending &&
+          (local.gender ||
+            local.occasion ||
+            local.style ||
+            local.material ||
+            local.category ||
+            unspecified)) ||
+        (unspecified && /\b(dip|gioi tinh|tang ai)\b/.test(question)) ||
+        (silverChain &&
+          /^(?:ca hai|ca 2|day|mat|day thoi|mat thoi|co day roi|chua co day|xem ca hai|con k|con ko|con khong)$/.test(
+            question,
+          )),
+      );
     const directConversion = usd && (usd.conversion || !usd.budgetMax);
     // Let Gemini distinguish general questions from shopping, even after a search.
     // Keep local catalog actions available when the model is offline.
@@ -245,6 +307,9 @@ export const chat: RequestHandler = async (req: AuthRequest, res, next) => {
       conversational &&
       !reaction &&
       !links &&
+      !(guided && local.category) &&
+      !opening &&
+      !details &&
       !chooseTwo &&
       !giftAdvice &&
       !fastSearch &&
@@ -270,6 +335,8 @@ export const chat: RequestHandler = async (req: AuthRequest, res, next) => {
     if (action && !focused) more = action === "more";
     let reply = modelReply;
     if (links) reply = { kind: "chat", answer: "" };
+    else if (opening || details || (guided && local.category))
+      reply = { kind: "search", intent: local };
     else if (giftAdvice) reply = { kind: "chat", answer: giftAdvice };
     else if (chooseTwo)
       reply = {
@@ -452,7 +519,7 @@ export const chat: RequestHandler = async (req: AuthRequest, res, next) => {
         extracted.category &&
         (previous.category !== extracted.category ||
           comparing ||
-          catalogSearch) &&
+          (catalogSearch && !details)) &&
         !/\b(giu nguyen|nhu cu|nhu tren|van voi)\b/.test(question),
       );
     const base = anyProduct
@@ -464,7 +531,40 @@ export const chat: RequestHandler = async (req: AuthRequest, res, next) => {
       : switched
         ? {}
         : previous;
-    const intent: any = mergeIntent(base, extracted);
+    const intent: any = mergeIntent(
+      opening ? {} : pending && details ? previous : base,
+      extracted,
+    );
+    if (conversational) {
+      Object.assign(
+        intent,
+        Object.fromEntries(
+          Object.entries({
+            gender: local.gender,
+            recipient: local.recipient,
+            size: local.size,
+            engraving: local.engraving,
+          }).filter(([, value]) => value !== undefined),
+        ),
+      );
+      if (unspecified && /\b(dip|tang gi|ly do)\b/.test(question))
+        delete intent.occasion;
+      if (
+        turn.anyGender ||
+        (unspecified && /\b(gioi tinh|tang ai)\b/.test(question)) ||
+        /\b(nam va nu|ca nam lan nu)\b/.test(question)
+      )
+        delete intent.gender;
+      if (turn.self && !local.gender) delete intent.gender;
+      if (intent.category === "Nhẫn" && intent.occasion === "Cưới")
+        intent.category = "Nhẫn cưới";
+      if (
+        silverChain &&
+        (/\b(mat thoi|co day roi|chi can mat|da co day)\b/.test(question) ||
+          question === "mat")
+      )
+        intent.category = "Mặt dây chuyền";
+    }
     if (extracted.budgetMax != null)
       intent.exclusiveMax = /\b(duoi|it hon|nho hon|thap hon)\b/.test(question);
     if (
@@ -546,7 +646,46 @@ export const chat: RequestHandler = async (req: AuthRequest, res, next) => {
       diamonds: any[] = [],
       alternativeProducts = false,
       answer: string;
-    if (missingCriteria.length) {
+    const includePendant =
+      conversational &&
+      intent.category === "Dây chuyền" &&
+      intent.material === "Bạc" &&
+      !intent.size &&
+      !/\b(chi day|day thoi|khong mat|day rieng)\b/.test(question) &&
+      question !== "day";
+    const askedBudget = /bao nhiêu|tầm giá/.test(
+      session.turns.at(-1)?.text ?? "",
+    );
+    const askGender =
+      (guided || (pending && details && !turn.direct)) &&
+      !!intent.category &&
+      intent.category !== "Nhẫn cưới" &&
+      !intent.gender &&
+      !turn.anyGender &&
+      !unspecified &&
+      !more &&
+      !pick &&
+      !!(intent.budgetMax || intent.budgetMin);
+    const askNext =
+      askGender ||
+      opening ||
+      (pending &&
+        details &&
+        !turn.direct &&
+        !askedBudget &&
+        !intent.budgetMax &&
+        !intent.budgetMin &&
+        !unspecified &&
+        !pick &&
+        !more);
+    if (askGender) {
+      answer =
+        "Bạn muốn xem " +
+        intent.category.toLowerCase() +
+        " nam, nữ hay cả hai?";
+    } else if (askNext) {
+      answer = nextQuestion(intent, pending, includePendant, turn.gift);
+    } else if (missingCriteria.length) {
       const questions: Record<string, string> = {
         category:
           "Bạn muốn tìm loại trang sức nào (nhẫn, dây chuyền, bông tai…)?",
@@ -562,8 +701,29 @@ export const chat: RequestHandler = async (req: AuthRequest, res, next) => {
     } else {
       const recommendations = await recommendForAdvisor(
         req.user?.id || "",
-        pick ? 1 : 5,
-        intent,
+        pick
+          ? 1
+          : conversational &&
+              !more &&
+              !comparing &&
+              intent.recipient &&
+              !intent.category &&
+              intent.gender
+            ? 2
+            : 5,
+        {
+          ...intent,
+          giftChat: conversational && !comparing && !pick,
+          includePendant,
+          includeWedding:
+            conversational &&
+            !comparing &&
+            intent.category === "Nhẫn" &&
+            (!intent.occasion || intent.occasion === "Quà tặng") &&
+            !intent.gender &&
+            !intent.size &&
+            !/\b(nhan thuong|khong (?:phai )?nhan cuoi)\b/.test(question),
+        },
         seen,
         conversational || comparing || rerank,
         conversational && !intent.category,
@@ -629,7 +789,7 @@ export const chat: RequestHandler = async (req: AuthRequest, res, next) => {
       !comparing &&
       !alternativeProducts
     ) {
-      const price = (p: any): number => p.salePrice ?? p.price;
+      const price = advisorPrice;
       const lowest = products.reduce((a, b) => (price(a) <= price(b) ? a : b));
       const limit = intent.budgetMax
         ? " " +
@@ -672,19 +832,16 @@ export const chat: RequestHandler = async (req: AuthRequest, res, next) => {
       (pick || more || budgetSearch)
     ) {
       const first = products[0];
-      const cost =
-        (first.salePrice ?? first.price).toLocaleString("vi-VN") + " ₫";
+      const cost = advisorPrice(first).toLocaleString("vi-VN") + " ₫";
       const intro = pick
         ? "Mình chọn " + first.name + " (" + cost + ") cho bạn nhé."
         : "Mình thích nhất " + first.name + " (" + cost + ") trong nhóm này.";
       if (pick) {
-        answer = intro;
-        if (intent.budgetMax > (first.salePrice ?? first.price))
+        answer = personalAdvice(products, intent) ?? intro;
+        if (!answer.includes("?") && intent.budgetMax > advisorPrice(first))
           answer +=
             " Bạn vẫn còn dư " +
-            (
-              intent.budgetMax - (first.salePrice ?? first.price)
-            ).toLocaleString("vi-VN") +
+            (intent.budgetMax - advisorPrice(first)).toLocaleString("vi-VN") +
             " ₫ so với ngân sách.";
       } else if (budgetSearch) {
         answer =
@@ -703,6 +860,55 @@ export const chat: RequestHandler = async (req: AuthRequest, res, next) => {
           ") nhé.";
       }
     }
+    if (conversational && !pick && !comparing && products.length) {
+      const advice = giftAdviceForResults(products, intent);
+      if (
+        intent.gender &&
+        products.every((p) => !p.gender || p.gender === "Chưa xác định")
+      ) {
+        answer =
+          "Mình chưa thấy mẫu nào ghi rõ dành cho " +
+          intent.gender.toLowerCase() +
+          " theo yêu cầu của bạn. " +
+          (products.length === 1
+            ? "Mẫu dưới đây chưa ghi giới tính, bạn xem thử kiểu dáng nhé."
+            : "Các mẫu dưới đây chưa ghi giới tính, bạn xem thử kiểu dáng nhé.");
+      } else if (advice) answer = advice;
+      else if (intent.size || intent.engraving)
+        answer =
+          "Mình đã lọc " +
+          products.length +
+          " mẫu" +
+          (intent.size ? " còn hàng ở kích thước " + intent.size : "") +
+          (intent.engraving ? " có hỗ trợ khắc" : "") +
+          ". Bạn xem thử nhé.";
+      else if (
+        includePendant &&
+        products.every((p) => p.category === "Mặt dây chuyền")
+      )
+        answer =
+          "Mẫu này là mặt dây bán riêng, chưa bao gồm dây đeo. Nếu đã có dây, bạn có thể cân nhắc mẫu này.";
+      else if (!more || budgetSearch)
+        answer = personalAdvice(products, intent) ?? answer;
+    }
+    if (
+      conversational &&
+      !askNext &&
+      !more &&
+      !isDiamond &&
+      !products.length &&
+      !comparing &&
+      !missingCriteria.length
+    ) {
+      if (intent.size)
+        answer =
+          "Mình chưa tìm được mẫu còn đúng cỡ " +
+          intent.size +
+          " và hợp các tiêu chí bạn vừa nói. Bạn muốn giữ cỡ này và thử chất liệu khác không?";
+      else if (intent.engraving)
+        answer =
+          "Mình chưa thấy mẫu nào hỗ trợ khắc mà vẫn hợp yêu cầu của bạn. Bạn có muốn xem các mẫu không khắc trong cùng tầm giá không?";
+    }
     if (pick) for (const id of session.seenIds) seen.add(id);
     for (const item of results) seen.add(String(item._id));
     session.seenIds = Array.from(seen);
@@ -712,7 +918,7 @@ export const chat: RequestHandler = async (req: AuthRequest, res, next) => {
         ...resultSummary(item),
         id: String(item._id),
       }));
-    session.lastTopic = "catalog";
+    session.lastTopic = askNext ? "consult" : "catalog";
     session.mode = mode;
     session.intent = intent;
     session.turns.push(
@@ -741,6 +947,7 @@ export const chat: RequestHandler = async (req: AuthRequest, res, next) => {
       intent,
       missingCriteria,
       optionalCriteria,
+      ...(askGender ? { askingGender: true } : {}),
       ...(!isDiamond
         ? {
             automaticWeights: resolveWeights({ ...intent, weights: undefined }),

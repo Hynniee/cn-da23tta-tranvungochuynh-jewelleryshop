@@ -9,9 +9,14 @@ import {
   type AdvisorReply,
 } from "../controllers/useAdvisorConversation";
 
+const chatPrice = (p: any) =>
+  Number(p.salePrice ?? p.price) * (p.category === "Nhẫn cưới" ? 2 : 1);
+
 type FollowUp = { label: string; question: string; slug?: string };
 
 function followUps(reply: AdvisorReply): FollowUp[] {
+  if (reply.askingGender)
+    return ["Nam", "Nữ", "Cả hai"].map((label) => ({ label, question: label }));
   const products = reply.products || [];
   const first = products[0];
   if (!first) {
@@ -32,7 +37,7 @@ function followUps(reply: AdvisorReply): FollowUp[] {
   const add = (label: string, question: string) =>
     options.push({ label, question, slug: first.slug });
   if (products.length > 1) {
-    const price = (p: typeof first) => Number(p.salePrice ?? p.price);
+    const price = chatPrice;
     const cheapest = products.reduce((a, b) => (price(a) <= price(b) ? a : b));
     options.push({
       label: "Mẫu nào hợp hơn?",
@@ -60,8 +65,10 @@ function followUps(reply: AdvisorReply): FollowUp[] {
 }
 // A reload starts a new document. Returning from /advisor only remounts the chat.
 let reloadPending =
-  (performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined)
-    ?.type === "reload";
+  (
+    performance.getEntriesByType("navigation")[0] as
+      PerformanceNavigationTiming | undefined
+  )?.type === "reload";
 
 export default function MiraAIChat() {
   const productSlug = useMatch("/product/:slug")?.params.slug;
@@ -103,7 +110,7 @@ export default function MiraAIChat() {
     !busy && latest?.reply && latest.pageSlug === productSlug
       ? followUps(latest.reply)
           .filter((s) => s.question !== messages[messages.length - 2]?.text)
-          .slice(0, 2)
+          .slice(0, latest.reply.askingGender ? 3 : 2)
       : [];
   const messageList = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -135,7 +142,11 @@ export default function MiraAIChat() {
         <section className="mira-ai-panel" aria-label="MIRA AI Assistant">
           <header>
             <div className="mira-ai-brand">
-              <span className="mira-chibi-avatar" aria-hidden="true" style={{ width: 44, height: 44 }} />
+              <span
+                className="mira-chibi-avatar"
+                aria-hidden="true"
+                style={{ width: 44, height: 44 }}
+              />
               <b>MIRA AI</b>
             </div>
             <button onClick={() => setOpen(false)} aria-label="Đóng">
@@ -155,8 +166,10 @@ export default function MiraAIChat() {
               <div key={i} className={`mira-msg ${m.from}`}>
                 <div className="mira-bubble">
                   {i === 0 && m.from === "ai" && !m.reply
-                    ? "Chào bạn, mình là MIRA 👋 Mình có thể tìm trang sức trong shop, so sánh các mẫu hoặc trò chuyện với bạn về chủ đề khác."
-                    : m.from === "ai" ? m.text.replace(/\*\*([^*]+)\*\*/g, "$1") : m.text}
+                    ? "Chào bạn, mình là MIRA 👋 Hôm nay bạn muốn mình giúp gì nè?"
+                    : m.from === "ai"
+                      ? m.text.replace(/\*\*([^*]+)\*\*/g, "$1")
+                      : m.text}
                 </div>
                 {m.reply?.products?.length ? (
                   <div className="mira-chat-products">
@@ -174,23 +187,19 @@ export default function MiraAIChat() {
                           <div>
                             <b>{p.name}</b>
                             <span>
-                              {Number(p.salePrice ?? p.price).toLocaleString(
-                                "vi-VN",
-                              )}
-                              ₫
+                              {chatPrice(p).toLocaleString("vi-VN")}₫
+                              {p.category === "Nhẫn cưới" ? " / cặp" : ""}
                             </span>
-                            {m.reply?.alternativeProducts ? (
+                            {p.category !== "Nhẫn cưới" &&
+                              ["Nam", "Nữ"].includes(p.gender) && (
+                                <small>{p.gender}</small>
+                              )}
+                            {m.reply?.alternativeProducts && (
                               <small>
                                 {[p.material, p.stone]
                                   .filter(Boolean)
                                   .join(" · ")}
                               </small>
-                            ) : (
-                              p.score != null && (
-                                <small>
-                                  Độ phù hợp {p.score}/100
-                                </small>
-                              )
                             )}
                           </div>
                         </Link>
@@ -242,7 +251,11 @@ export default function MiraAIChat() {
             )}
             {busy && (
               <div className="mira-thinking">
-                <span className="mira-chibi-avatar" aria-hidden="true" style={{ width: 24, height: 24 }} />{" "}
+                <span
+                  className="mira-chibi-avatar"
+                  aria-hidden="true"
+                  style={{ width: 24, height: 24 }}
+                />{" "}
                 MIRA đang trả lời...
               </div>
             )}
@@ -275,29 +288,35 @@ export default function MiraAIChat() {
           )}
         </section>
       )}
-      {pathname !== "/checkout" && pathname !== "/cart" && greetingId > 0 && !open && (
-        <div className="mira-ai-greeting">
-          <button
-            type="button"
-            className="mira-greeting-message"
-            onClick={() => {
-              setGreetingId(0);
-              setOpen(true);
-            }}
-          >
-            <span>Xin chào, mình là <strong>MIRA</strong>!<br />Bạn muốn hỏi gì hôm nay?</span>
-            <small>Bạn cần gì thì nhắn cho mình nhé!</small>
-          </button>
-          <button
-            type="button"
-            className="mira-greeting-close"
-            aria-label="Đóng lời chào của MIRA"
-            onClick={() => setGreetingId(0)}
-          >
-            <X size={17} />
-          </button>
-        </div>
-      )}
+      {pathname !== "/checkout" &&
+        pathname !== "/cart" &&
+        greetingId > 0 &&
+        !open && (
+          <div className="mira-ai-greeting">
+            <button
+              type="button"
+              className="mira-greeting-message"
+              onClick={() => {
+                setGreetingId(0);
+                setOpen(true);
+              }}
+            >
+              <span>
+                Xin chào, mình là <strong>MIRA</strong>!<br />
+                Bạn muốn hỏi gì hôm nay?
+              </span>
+              <small>Bạn cần gì thì nhắn cho mình nhé!</small>
+            </button>
+            <button
+              type="button"
+              className="mira-greeting-close"
+              aria-label="Đóng lời chào của MIRA"
+              onClick={() => setGreetingId(0)}
+            >
+              <X size={17} />
+            </button>
+          </div>
+        )}
       <button
         aria-label={open ? "Thu gọn MIRA" : "Hỏi MIRA"}
         aria-expanded={open}

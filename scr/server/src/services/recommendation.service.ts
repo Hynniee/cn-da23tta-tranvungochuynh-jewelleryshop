@@ -1,3 +1,4 @@
+import { advisorPrice, fitsGift } from "./advisor-criteria.js";
 import mongoose from "mongoose";
 import Product from "../models/Product.js";
 import UserPreference from "../models/UserPreference.js";
@@ -85,7 +86,7 @@ async function recommendationCandidates(userId: string, criteria: any) {
   };
 }
 
-const priceOf = (product: any) => product.salePrice ?? product.price;
+const priceOf = advisorPrice;
 
 function withinBudget(product: any, criteria: any) {
   return (
@@ -143,7 +144,15 @@ export async function recommendForAdvisor(
   );
   const eligible = products.filter(
     (p) =>
-      !seen.has(String(p._id)) && matchesCategoryAndExclusions(p, criteria),
+      !seen.has(String(p._id)) &&
+      fitsGift(p, criteria) &&
+      (matchesCategoryAndExclusions(p, criteria) ||
+        (((criteria.includeWedding && p.category === "Nhẫn cưới") ||
+          (criteria.includePendant && p.category === "Mặt dây chuyền")) &&
+          matchesCategoryAndExclusions(p, {
+            ...criteria,
+            category: undefined,
+          }))),
   );
   const within = eligible.filter((p) => withinBudget(p, criteria));
   const matches = within.filter((p) => matchesRequestedDetails(p, criteria));
@@ -301,6 +310,40 @@ function rankRecommendations(
         Number(first.get(b.category) === b) -
         Number(first.get(a.category) === a),
     );
+  }
+  if (criteria.giftChat) {
+    const priority = new Set<(typeof ranked)[number]>();
+    const take = (test: (p: any) => boolean) => {
+      const found = ranked.find(test);
+      if (found) priority.add(found);
+    };
+    if (criteria.gender)
+      take((p) => p.gender === criteria.gender && p.category !== "Nhẫn cưới");
+    if (!criteria.gender) {
+      take((p) => p.gender === "Nữ" && p.category !== "Nhẫn cưới");
+      take((p) => p.gender === "Nam" && p.category !== "Nhẫn cưới");
+    }
+    if (criteria.includeWedding) {
+      take((p) => p.category === "Nhẫn");
+      take((p) => p.category === "Nhẫn cưới");
+    }
+    if (criteria.includePendant) {
+      take((p) => p.category === "Dây chuyền");
+      take((p) => p.category === "Mặt dây chuyền");
+    }
+    if (criteria.occasion) take((p) => p.occasion?.includes(criteria.occasion));
+    ranked.sort((a, b) => Number(priority.has(b)) - Number(priority.has(a)));
+    if (
+      criteria.recipient &&
+      criteria.recipient !== "self" &&
+      !criteria.category
+    ) {
+      const needsAccessory = (item: (typeof ranked)[number]) =>
+        ["Charm", "Mặt dây chuyền"].includes(item.category);
+      ranked.sort(
+        (a, b) => Number(needsAccessory(a)) - Number(needsAccessory(b)),
+      );
+    }
   }
   return ranked
     .slice(

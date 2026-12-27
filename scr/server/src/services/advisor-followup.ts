@@ -1,3 +1,4 @@
+import { advisorPrice } from "./advisor-criteria.js";
 import { fold } from "./catalog-search.js";
 
 type Rate = { rate: number; date: string };
@@ -79,7 +80,7 @@ export async function dollarAmount(message: string) {
 export function resultSummary(p: any) {
   return {
     name: p.name || p.code,
-    priceVND: p.salePrice ?? p.price,
+    priceVND: advisorPrice(p),
     category: p.category,
     material: p.material,
     stone: p.stone,

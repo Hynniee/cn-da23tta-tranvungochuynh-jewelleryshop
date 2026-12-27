@@ -1,8 +1,13 @@
+import { giftDetails } from "./advisor-criteria.js";
 import storeConfig from "../data/storeConfig.json" with { type: "json" };
 import { normalizeAdvisorText } from "./advisor-message.js";
 
 export type Intent = {
   category?: string;
+  recipient?: string;
+  gender?: string;
+  size?: string;
+  engraving?: boolean;
   material?: string;
   stone?: string;
   excludeStone?: string;
@@ -17,6 +22,10 @@ const goldMaterial = /vàng(?: (trắng|hồng|vàng))?(?:\s+(\d{2})\s*k\b)?/i;
 const fallback = (message: string): Intent => {
   const m = message
     .toLowerCase()
+    .replace(
+      /(\d+)\s*(?:-|–|đến|tới)\s*(\d+)\s*(triệu|tr\b|nghìn|ngàn|k\b)/g,
+      "$1 $3 đến $2 $3",
+    )
     .replace(/(\d+)\s*(?:tr|triệu|trieu)\s*(\d{1,3})\b/g, "$1,$2 triệu")
     .replace(/(\d)\s*trieu\b/g, "$1 triệu")
     .replace(/\b\d{1,3}(?:[.,]\d{3})+(?!\d|\s*(?:tr|m\b|k\b))/g, (value) =>
@@ -58,11 +67,12 @@ const fallback = (message: string): Intent => {
       .join(" ");
   }
   return {
+    ...giftDetails(message),
     category: m.includes("nhẫn cưới")
       ? "Nhẫn cưới"
-      : m.includes("mặt dây chuyền")
+      : normalized.includes("mat day chuyen")
         ? "Mặt dây chuyền"
-        : m.includes("lắc tay")
+        : m.includes("lắc tay") || /\blac(?: bac| vang|$)/.test(normalized)
           ? "Lắc tay"
           : m.includes("bộ trang sức")
             ? "Bộ trang sức"
@@ -106,17 +116,19 @@ const fallback = (message: string): Intent => {
         : /hiện đại/.test(m)
           ? "Hiện đại"
           : undefined,
-    occasion: m.includes("cầu hôn")
-      ? "Cầu hôn"
-      : m.includes("sinh nhật")
-        ? "Sinh nhật"
-        : m.includes("kỷ niệm")
-          ? "Kỷ niệm"
-          : /hằng ngày|hàng ngày/.test(m)
-            ? "Đeo hằng ngày"
-            : /quà tặng|tặng/.test(m)
-              ? "Quà tặng"
-              : undefined,
+    occasion: /đám cưới|lễ cưới|ngày cưới/.test(m)
+      ? "Cưới"
+      : m.includes("cầu hôn")
+        ? "Cầu hôn"
+        : m.includes("sinh nhật")
+          ? "Sinh nhật"
+          : m.includes("kỷ niệm")
+            ? "Kỷ niệm"
+            : /hằng ngày|hàng ngày/.test(m)
+              ? "Đeo hằng ngày"
+              : /quà tặng|tặng/.test(m)
+                ? "Quà tặng"
+                : undefined,
     budgetMin:
       nums.length > 1 ? Math.min(...nums) : lowerOnly ? nums[0] : undefined,
     budgetMax: lowerOnly
@@ -141,6 +153,7 @@ export const extractLocalIntent = fallback;
 export function cleanIntent(value: any): Intent {
   const result: any = {};
   const allowed: Record<string, string[]> = {
+    gender: ["Nam", "Nữ"],
     category: storeConfig.categories,
     stone: [
       "Kim cương",
@@ -155,6 +168,9 @@ export function cleanIntent(value: any): Intent {
   };
   for (const key of [
     "category",
+    "recipient",
+    "gender",
+    "size",
     "material",
     "stone",
     "excludeStone",
@@ -177,6 +193,7 @@ export function cleanIntent(value: any): Intent {
     )
       result[key] = value[key];
   }
+  if (typeof value?.engraving === "boolean") result.engraving = value.engraving;
   if (Array.isArray(value?.priorities))
     result.priorities = value.priorities
       .filter((key: any) =>
