@@ -110,6 +110,8 @@ function matchesCategoryAndExclusions(product: any, criteria: any) {
   return (
     (!criteria.category ||
       categoryKey(product.category) === categoryKey(criteria.category)) &&
+    (!criteria.excludeMaterial ||
+      (product.material && !matchesMaterial(product.material, criteria.excludeMaterial))) &&
     (!criteria.excludeStone ||
       !matchesStone(product.stone, criteria.excludeStone))
   );

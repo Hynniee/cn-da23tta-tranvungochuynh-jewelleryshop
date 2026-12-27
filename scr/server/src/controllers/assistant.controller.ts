@@ -110,6 +110,11 @@ export const chat: RequestHandler = async (req: AuthRequest, res, next) => {
       : casualReply(message);
     const local = extractLocalIntent(message);
     const pending = conversational && session.lastTopic === "consult";
+    const excludeSearch =
+      conversational && !!local.excludeMaterial &&
+      !!(local.category || local.budgetMax || local.budgetMin || pending ||
+        session.lastTopic === "catalog" || /\b(tim|mua|goi y|cho xem)\b/.test(question)) &&
+      !/\b(viet|dich|giai thich|tai sao|phan biet|bao quan|ve sinh)\b/.test(question);
     const choosingBracelet = pending && session.askedBraceletType;
     if (choosingBracelet && !local.category) {
       const choice = question.match(/^(?:(?:minh|tui|chon|lay|deo|o|co) )*(tay|chan)\b/);
@@ -273,6 +278,7 @@ export const chat: RequestHandler = async (req: AuthRequest, res, next) => {
     const turn = consultationTurn(question, local, pending);
     const guided =
       conversational &&
+      !excludeSearch &&
       turn.start &&
       !explicitProduct &&
       !comparing &&
@@ -323,6 +329,7 @@ export const chat: RequestHandler = async (req: AuthRequest, res, next) => {
     // Keep local catalog actions available when the model is offline.
     const modelReply =
       conversational &&
+      !excludeSearch &&
       !askBraceletType &&
       !reaction &&
       !links &&
@@ -370,7 +377,7 @@ export const chat: RequestHandler = async (req: AuthRequest, res, next) => {
           : compareResults(pair, message, session.intent),
       };
     }
-    else if (askBraceletType || opening || details || (guided && local.category))
+    else if (excludeSearch || askBraceletType || opening || details || (guided && local.category))
       reply = { kind: "search", intent: local };
     else if (giftAdvice) reply = { kind: "chat", answer: giftAdvice };
     else if (chooseTwo)
@@ -614,7 +621,10 @@ export const chat: RequestHandler = async (req: AuthRequest, res, next) => {
       !session.seenIds.length
     )
       intent.category = product.category;
-    if (clearsAdvisorMaterial(message)) delete intent.material;
+    if (clearsAdvisorMaterial(message)) {
+      delete intent.material;
+      delete intent.excludeMaterial;
+    }
     const removable: Record<string, string[]> = {
       "phong cách": ["style"],
       "loại đá": ["stone", "excludeStone"],
@@ -694,6 +704,7 @@ export const chat: RequestHandler = async (req: AuthRequest, res, next) => {
       session.turns.at(-1)?.text ?? "",
     );
     const askGender =
+      !excludeSearch &&
       (guided || (pending && details && !turn.direct)) &&
       !!intent.category &&
       intent.category !== "Nhẫn cưới" &&
@@ -941,7 +952,15 @@ export const chat: RequestHandler = async (req: AuthRequest, res, next) => {
       !comparing &&
       !missingCriteria.length
     ) {
-      if (intent.size)
+      if (intent.excludeMaterial) {
+        const category = intent.category?.toLowerCase() || "trang sức";
+        const limit = intent.budgetMax != null
+          ? (intent.exclusiveMax ? " dưới " : " tối đa ") +
+            intent.budgetMax.toLocaleString("vi-VN") + " ₫"
+          : "";
+        answer = "Hiện shop không có mẫu " + category + " nào" + limit +
+          " phù hợp với yêu cầu không dùng " + intent.excludeMaterial.toLowerCase() + " của bạn.";
+      } else if (intent.size)
         answer =
           "Mình chưa tìm được mẫu còn đúng cỡ " +
           intent.size +
