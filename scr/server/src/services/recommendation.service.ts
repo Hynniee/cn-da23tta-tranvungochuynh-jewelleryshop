@@ -209,6 +209,9 @@ export async function recommendForAdvisor(
     total: matches.length,
     similar,
     closestPrice,
+    closestMaterial: closestPrice == null ? undefined : eligible.find(
+      p => priceOf(p) === closestPrice && matchesRequestedDetails(p, criteria),
+    )?.material,
   };
 }
 

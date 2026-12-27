@@ -21,6 +21,12 @@ const people: Record<string, string> = {
   "con gai": "con gái",
 };
 
+// A bare budget is a constraint, not a request to pick a product.
+export function isBudgetOnly(text: string, local: Intent) {
+  if (local.budgetMax == null && local.budgetMin == null) return false;
+  return /^(?:(?:vay|the|thi|con|minh|tui|toi|em|anh|chi|co|ngan sach|gia|tam|khoang|duoi|tren|tu|toi da|toi thieu|nang|tang|len|doi|thanh|la|chi|duoc|den|toi|do lai|tro lai|thoi|di|nhe|nha|a|ha|sao|vnd|dong|d|trieu|tr|k|nghin|ngan|m|\d+(?:trieu|tr|k|m|nghin|ngan|d)?)(?: |$))+$/.test(text);
+}
+
 export function consultationTurn(
   text: string,
   local: Intent,

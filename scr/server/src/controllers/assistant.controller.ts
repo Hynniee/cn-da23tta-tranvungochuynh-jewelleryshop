@@ -1,5 +1,6 @@
 import {
   consultationTurn,
+  isBudgetOnly,
   nextQuestion,
   personalAdvice,
   describeChoice,
@@ -123,6 +124,10 @@ export const chat: RequestHandler = async (req: AuthRequest, res, next) => {
     const explicitProduct =
       Boolean(slug) &&
       (req.body.selectedSuggestion === true || refersToOpenProduct(message));
+    const budgetOnly = conversational && !explicitProduct &&
+      session.mode !== "diamond" && isBudgetOnly(question, local);
+    const changeMaterial = conversational && !explicitProduct &&
+      /^(?:(?:doi|xem|thu|cho xem|con|vay) )?(?:chat lieu|kim loai) khac\b/.test(question);
     const budgetSearch =
       conversational &&
       !explicitProduct &&
@@ -329,6 +334,8 @@ export const chat: RequestHandler = async (req: AuthRequest, res, next) => {
     // Keep local catalog actions available when the model is offline.
     const modelReply =
       conversational &&
+      !budgetOnly &&
+      !changeMaterial &&
       !excludeSearch &&
       !askBraceletType &&
       !reaction &&
@@ -377,7 +384,7 @@ export const chat: RequestHandler = async (req: AuthRequest, res, next) => {
           : compareResults(pair, message, session.intent),
       };
     }
-    else if (excludeSearch || askBraceletType || opening || details || (guided && local.category))
+    else if (budgetOnly || changeMaterial || excludeSearch || askBraceletType || opening || details || (guided && local.category))
       reply = { kind: "search", intent: local };
     else if (giftAdvice) reply = { kind: "chat", answer: giftAdvice };
     else if (chooseTwo)
@@ -579,6 +586,10 @@ export const chat: RequestHandler = async (req: AuthRequest, res, next) => {
       extracted,
     );
     if (askBraceletType) delete intent.category;
+    if (changeMaterial && !local.material && previous.material) {
+      intent.excludeMaterial ??= previous.material;
+      delete intent.material;
+    }
     if (conversational) {
       Object.assign(
         intent,
@@ -703,9 +714,11 @@ export const chat: RequestHandler = async (req: AuthRequest, res, next) => {
     const askedBudget = /bao nhiêu|tầm giá/.test(
       session.turns.at(-1)?.text ?? "",
     );
+    const askCategory = budgetOnly && !intent.category && !intent.recipient &&
+      !intent.gender && !choosingBracelet;
     const askGender =
       !excludeSearch &&
-      (guided || (pending && details && !turn.direct)) &&
+      (guided || budgetOnly || (pending && details && !turn.direct)) &&
       !!intent.category &&
       intent.category !== "Nhẫn cưới" &&
       !intent.gender &&
@@ -716,6 +729,8 @@ export const chat: RequestHandler = async (req: AuthRequest, res, next) => {
       !(pending && session.askedGender) &&
       (intent.category === "Nhẫn" || !!(intent.budgetMax || intent.budgetMin));
     const askNext =
+      askCategory ||
+      (budgetOnly && choosingBracelet) ||
       askBraceletType ||
       askGender ||
       opening ||
@@ -728,8 +743,16 @@ export const chat: RequestHandler = async (req: AuthRequest, res, next) => {
         !unspecified &&
         !pick &&
         !more);
-    if (askBraceletType) {
+    if (askBraceletType || (budgetOnly && choosingBracelet)) {
       answer = "Bạn muốn xem lắc tay hay lắc chân?";
+    } else if (askCategory) {
+      const budget = intent.budgetMax ?? intent.budgetMin;
+      const range = intent.budgetMax == null ? "từ " : intent.exclusiveMax ? "dưới " : "tầm ";
+      const excluded = intent.excludeMaterial
+        ? ", mình vẫn loại các mẫu bằng " + intent.excludeMaterial.toLowerCase()
+        : "";
+      answer = "Ngân sách " + range + budget.toLocaleString("vi-VN") + " ₫" + excluded +
+        " nhé. Bạn muốn xem nhẫn, dây chuyền, bông tai hay loại trang sức nào khác?";
     } else if (askGender) {
       answer =
         "Bạn muốn xem " +
@@ -789,7 +812,29 @@ export const chat: RequestHandler = async (req: AuthRequest, res, next) => {
         recommendations.closestPrice === undefined
           ? ""
           : `Mẫu còn hàng khớp với tiêu chí của bạn có giá từ ${recommendations.closestPrice.toLocaleString("vi-VN")} ₫.`;
-      if (alternativeProducts)
+      if (!products.length && intent.excludeMaterial && !more) {
+        const category = (intent.category || "trang sức").toLowerCase();
+        const gender = intent.gender ? " " + intent.gender.toLowerCase() : "";
+        const limit = intent.budgetMax != null
+          ? (intent.exclusiveMax ? " dưới " : " tối đa ") +
+            intent.budgetMax.toLocaleString("vi-VN") + " ₫"
+          : "";
+        const excluded = intent.excludeMaterial.toLowerCase();
+        answer = changeMaterial
+          ? "Mình đã kiểm tra các chất liệu khác ngoài " + excluded +
+            ". Với ngân sách này, shop chưa có mẫu " + category + gender + " nào phù hợp."
+          : "Hiện shop không có mẫu " + category + gender + " nào" + limit +
+            " đáp ứng yêu cầu không dùng " + excluded + ".";
+        if (recommendations.closestPrice != null) {
+          const extra = recommendations.closestPrice - intent.budgetMax;
+          const material = recommendations.closestMaterial;
+          answer += (material ? " Mẫu " + material + " có giá thấp nhất là " : " Mức thấp nhất hiện có là ") +
+            recommendations.closestPrice.toLocaleString("vi-VN") + " ₫, cao hơn ngân sách " +
+            extra.toLocaleString("vi-VN") + " ₫.";
+          if (changeMaterial) answer += " Bạn muốn giữ ngân sách và xem lại " + excluded +
+            ", hay tăng ngân sách để xem các chất liệu khác?";
+        }
+      } else if (alternativeProducts)
         answer = `${exactPrice || "Mình chưa tìm được mẫu khớp đủ tiêu chí."} Các mẫu dưới đây cùng loại và trong ngân sách, với chất liệu hoặc đá khác để bạn tham khảo.`;
       else if ((conversational || comparing) && products.length) {
         const count = recommendations.total;
@@ -952,15 +997,7 @@ export const chat: RequestHandler = async (req: AuthRequest, res, next) => {
       !comparing &&
       !missingCriteria.length
     ) {
-      if (intent.excludeMaterial) {
-        const category = intent.category?.toLowerCase() || "trang sức";
-        const limit = intent.budgetMax != null
-          ? (intent.exclusiveMax ? " dưới " : " tối đa ") +
-            intent.budgetMax.toLocaleString("vi-VN") + " ₫"
-          : "";
-        answer = "Hiện shop không có mẫu " + category + " nào" + limit +
-          " phù hợp với yêu cầu không dùng " + intent.excludeMaterial.toLowerCase() + " của bạn.";
-      } else if (intent.size)
+      if (intent.size)
         answer =
           "Mình chưa tìm được mẫu còn đúng cỡ " +
           intent.size +
@@ -978,7 +1015,7 @@ export const chat: RequestHandler = async (req: AuthRequest, res, next) => {
         ...resultSummary(item),
         id: String(item._id),
       }));
-    session.askedBraceletType = askBraceletType;
+    session.askedBraceletType = askBraceletType || (budgetOnly && choosingBracelet);
     session.askedGender =
       askNext && (askGender || (pending && session.askedGender === true));
     session.lastTopic = askNext ? "consult" : "catalog";
