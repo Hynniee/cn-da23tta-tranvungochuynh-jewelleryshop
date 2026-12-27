@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
 import { request } from "../lib/api";
+import { getCart } from "../store/cart";
 export type AdvisorReply = {
   conversationId: string;
   conversationReset?: boolean;
+  cartContext?: boolean;
   mode: string;
   intent: Record<string, any>;
   missingCriteria: string[];
@@ -99,10 +101,22 @@ export function useAdvisorConversation(chat?: { productSlug?: string }) {
     ];
     publish(key, { ...before, messages });
     try {
+      const question = text.trim().normalize("NFC").toLowerCase();
+      const asksCart =
+        /(?:^|\s)(?:giỏ|gio hang|cart|trong gio|xem gio|gio cua)(?=$|[\s,.!?])/u.test(
+          question,
+        ) ||
+        (before.messages.at(-1)?.reply?.cartContext &&
+          /^(?:so sánh|so sanh|mẫu nào (?:rẻ|đẹp|hợp|tốt)|cái nào (?:rẻ|đẹp|hợp|tốt)|trong các mẫu vừa gợi ý)/.test(
+            question,
+          ));
       const reply: AdvisorReply = await request("/assistant", {
         method: "POST",
         body: JSON.stringify({
           message: text.trim(),
+          ...(asksCart && !rerank
+            ? { cartProductIds: [...new Set(getCart().map((p) => p._id))] }
+            : {}),
           ...(rerank ? { rerank: true } : {}),
           ...(chat
             ? {

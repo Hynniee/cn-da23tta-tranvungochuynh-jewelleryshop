@@ -1,5 +1,6 @@
 import { collect, reduceState, update } from "./criteria.js";
 import { conflict } from "./budget.js";
+import { cartReply } from "./cart.js";
 import { reconcile, legacyUpdates, type Task } from "./plan.js";
 import { safeText, topics, advice, compose } from "./response.js";
 import { referenceTool } from "./references.js";
@@ -82,6 +83,10 @@ export async function runAssistant(
       ]),
       conversationReset: true,
     };
+  }
+  if (body.cartProductIds !== undefined) {
+    const previous = session.turns.at(-2)?.text ?? "";
+    return cartReply(body.cartProductIds, message, previous);
   }
   const type = classifyAdvisorMessage(message),
     reaction = type.greetingOnly
