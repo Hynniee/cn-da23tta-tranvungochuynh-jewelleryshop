@@ -33,13 +33,13 @@
 
 .mira-about-hero {
   display: grid;
-  grid-template-columns: 1.05fr 1fr;
-  background: #211912;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+  background: linear-gradient(115deg, #241e19, #151415 55%);
   color: #fffaf0;
 }
 
 .mira-about-hero-copy {
-  padding: 28px clamp(24px, 5vw, 72px) clamp(44px, 7vw, 96px);
+  padding: 24px clamp(24px, 3vw, 52px) clamp(40px, 5vw, 80px);
   padding-left: max(clamp(24px, 5vw, 72px), calc((100vw - 1180px) / 2));
 }
 
@@ -47,7 +47,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.65rem;
-  margin-bottom: clamp(32px, 5vw, 72px);
+  margin-bottom: clamp(32px, 4vw, 64px);
   color: #e5d6c4;
   font-size: 0.875rem;
 }
@@ -66,26 +66,42 @@
 }
 
 .mira-about-hero .mira-about-label {
-  color: #e9c879;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: #e1bf87;
+  font-size: clamp(10px, 0.85vw, 13px);
+  letter-spacing: 0.16em;
+  font-weight: 500;
+}
+
+.mira-about-hero .mira-about-label::before {
+  content: "";
+  width: clamp(22px, 3vw, 48px);
+  height: 1px;
+  background: currentColor;
 }
 
 .mira-about-hero h1 {
-  margin: 16px 0 22px;
+  margin: 20px 0 24px;
   color: inherit;
   font-size: clamp(2.25rem, 4.4vw, 4.75rem);
   line-height: 1.15;
-  letter-spacing: -0.045em;
+  letter-spacing: -0.035em;
+  font-weight: 400;
 }
 
 .mira-about-hero h1 em {
   display: block;
-  color: #f1d49a;
+  color: #efd19c;
+  font-size: 1.18em;
   font-weight: 400;
 }
 
 .mira-about-hero-copy > p:last-of-type {
-  max-width: 42ch;
-  color: #eee0d0;
+  max-width: 46ch;
+  color: #dfd7cf;
+  text-wrap: balance;
 }
 
 .mira-about-actions {
@@ -100,6 +116,12 @@
   min-height: 48px;
   padding: 10px 18px;
   text-align: center;
+}
+
+@container (max-width: 390px) {
+  .mira-about-actions a {
+    width: 100%;
+  }
 }
 
 .mira-about-hero > img,
@@ -245,6 +267,12 @@
   }
 }
 
+@media (min-width: 721px) {
+  .mira-about-hero > img {
+    mask-image: linear-gradient(to right, transparent, black 24%);
+  }
+}
+
 @media (max-width: 720px) {
   .mira-about-hero,
   .mira-about-story,
@@ -255,6 +283,7 @@
   .mira-about-hero > img {
     aspect-ratio: 16 / 9;
     height: auto;
+    mask-image: linear-gradient(to bottom, transparent, black 20%);
   }
 
   .mira-about-story > img {

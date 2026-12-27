@@ -41,7 +41,7 @@
   min-width: 0;
 }
 #main-content .mira-about-hero #about-title {
-  font-size: clamp(20px, 11.8cqi, 74px);
+  font-size: clamp(20px, 11.2cqi, 66px);
   max-width: none;
   line-height: 1.18;
 }
