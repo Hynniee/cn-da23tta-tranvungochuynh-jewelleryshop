@@ -30,6 +30,39 @@ export type AdvisorMessage = {
 };
 type Conversation = { conversationId?: string; messages: AdvisorMessage[] };
 const pending = new Set<string>();
+function localCartReply(
+  cart: ReturnType<typeof getCart>,
+  conversationId = "",
+): AdvisorReply {
+  const lines = cart
+    .slice(0, 10)
+    .map((p) =>
+      [
+        p.name,
+        p.material,
+        p.stone,
+        p.price.toLocaleString("vi-VN") + " ₫ × " + p.quantity,
+      ]
+        .filter(Boolean)
+        .join(" · "),
+    );
+  return {
+    conversationId,
+    cartContext: true,
+    mode: "advisor",
+    intent: {},
+    missingCriteria: [],
+    products: [],
+    diamonds: [],
+    answer: cart.length
+      ? "Mình xem được giỏ trên thiết bị này. Giá lưu trong giỏ chưa được xác minh với cửa hàng.\n" +
+        lines.join("\n") +
+        (cart.length > 10
+          ? "\nCòn " + (cart.length - 10) + " dòng khác trong giỏ."
+          : "")
+      : "Giỏ hàng trên thiết bị này đang trống. Bạn thêm mẫu yêu thích rồi mình so sánh nhé.",
+  };
+}
 const greeting: AdvisorMessage = {
   from: "ai",
   text: "Chào bạn, mình là MIRA 👋 Bạn cần mình tư vấn gì?",
@@ -110,12 +143,13 @@ export function useAdvisorConversation(chat?: { productSlug?: string }) {
           /^(?:so sánh|so sanh|mẫu nào (?:rẻ|đẹp|hợp|tốt)|cái nào (?:rẻ|đẹp|hợp|tốt)|trong các mẫu vừa gợi ý)/.test(
             question,
           ));
-      const reply: AdvisorReply = await request("/assistant", {
+      const cart = asksCart && !rerank ? getCart() : undefined;
+      const response: AdvisorReply = await request("/assistant", {
         method: "POST",
         body: JSON.stringify({
           message: text.trim(),
-          ...(asksCart && !rerank
-            ? { cartProductIds: [...new Set(getCart().map((p) => p._id))] }
+          ...(cart
+            ? { cartProductIds: [...new Set(cart.map((p) => p._id))] }
             : {}),
           ...(rerank ? { rerank: true } : {}),
           ...(chat
@@ -128,9 +162,23 @@ export function useAdvisorConversation(chat?: { productSlug?: string }) {
           conversationId: before.conversationId,
           ...(weights !== undefined ? { weights } : {}),
         }),
+      }).catch((error) => {
+        if (
+          cart &&
+          (!error.status || error.status === 404 || error.status >= 500)
+        )
+          return localCartReply(
+            cart,
+            error.status === 404 ? "" : before.conversationId,
+          );
+        throw error;
       });
+      const reply =
+        cart && !response.cartContext && !response.conversationReset
+          ? localCartReply(cart, response.conversationId)
+          : response;
       publish(key, {
-        conversationId: reply.conversationId,
+        conversationId: reply.conversationId || undefined,
         messages: [
           ...(reply.conversationReset ? [greeting] : messages.slice(-39)),
           {

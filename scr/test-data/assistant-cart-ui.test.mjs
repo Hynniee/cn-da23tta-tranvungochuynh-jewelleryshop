@@ -64,6 +64,31 @@ try {
     "Nhẫn vàng MIRA",
   );
   await ask("trong giỏ hàng á", [], "đang trống");
+  const cached = [
+    {
+      _id: String(ring._id),
+      name: "Nhẫn lưu trong giỏ",
+      quantity: 2,
+      price: 1250000,
+    },
+  ];
+  await page.route(
+    "**/api/assistant",
+    (route) =>
+      route.fulfill({
+        json: {
+          answer: "Không có quyền truy cập",
+          conversationId: crypto.randomUUID(),
+        },
+      }),
+    { times: 1 },
+  );
+  await ask("truy cập đc giỏ hàng t k", cached, "1.250.000 ₫ × 2");
+  await expect(panel).not.toContainText("Không có quyền truy cập");
+  await page.route("**/api/assistant", (route) =>
+    route.fulfill({ status: 404, json: {} }),
+  );
+  await ask("xem giỏ hàng", [], "thiết bị này đang trống");
 } finally {
   await browser?.close();
   server?.close();
